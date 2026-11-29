@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { Icon, Notice, PageHeader, Status, type Tone } from "../../ui";
+import { useT } from "@/lib/i18n";
 
 interface Teacher {
   id: string;
@@ -29,14 +30,12 @@ const STATUS_LABEL: Record<string, string> = {
 const STATUS_TONE: Record<string, Tone> = { active: "green", inactive: "gray", pending: "amber" };
 
 export default function TeachersPage() {
+  const { t } = useT();
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [stats, setStats] = useState<TeacherStats | null>(null);
   const [checksStats, setChecksStats] = useState<Record<string, number>>({});
   const [showInvite, setShowInvite] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteName, setInviteName] = useState("");
-  const [creds, setCreds] = useState<{ email: string; password: string } | null>(null);
-  const [copied, setCopied] = useState(false);
   const [editQuotaId, setEditQuotaId] = useState<string | null>(null);
   const [quotaInput, setQuotaInput] = useState("");
   const [msg, setMsg] = useState<{ text: string; kind: "ok" | "err" } | null>(null);
@@ -61,52 +60,29 @@ export default function TeachersPage() {
   async function invite(e: React.FormEvent) {
     e.preventDefault();
     try {
-      const created = await apiFetch<{ email: string; password: string }>("/api/v1/org/teachers", {
+      const inv = await apiFetch<{ token: string }>("/api/v1/org/invitations", {
         method: "POST",
-        body: JSON.stringify({
-          email: inviteEmail.trim(),
-          full_name: inviteName.trim() || undefined,
-        }),
+        body: JSON.stringify({ email: inviteEmail, role: "teacher" }),
       });
-      setCreds({ email: created.email, password: created.password });
-      setMsg({ text: "Учитель создан. Скопируйте логин и пароль — пароль больше не покажется.", kind: "ok" });
+      setMsg({
+        text: t("Приглашение создано. Токен: {token}", { token: inv.token }),
+        kind: "ok",
+      });
       setInviteEmail("");
-      setInviteName("");
       setShowInvite(false);
       fetchData();
     } catch (err) {
       setMsg({
-        text: err instanceof ApiError ? err.message : "Ошибка",
+        text: err instanceof ApiError ? err.message : t("Ошибка"),
         kind: "err",
       });
     }
   }
 
-  async function resetPassword(t: Teacher) {
-    if (!confirm(`Выпустить новый пароль для ${t.email}? Старый перестанет работать.`)) return;
-    try {
-      const created = await apiFetch<{ email: string; password: string }>(
-        `/api/v1/org/teachers/${t.id}/reset-password`,
-        { method: "POST" },
-      );
-      setCreds({ email: created.email, password: created.password });
-      setMsg({ text: "Новый пароль выпущен. Скопируйте его сейчас.", kind: "ok" });
-    } catch (err) {
-      setMsg({ text: err instanceof ApiError ? err.message : "Ошибка", kind: "err" });
-    }
-  }
-
-  async function copyCreds() {
-    if (!creds) return;
-    await navigator.clipboard.writeText(`Логин: ${creds.email}\nПароль: ${creds.password}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-
   async function saveQuota(teacher: Teacher) {
     const val = quotaInput.trim() === "" ? null : parseInt(quotaInput);
     if (quotaInput.trim() !== "" && (isNaN(val!) || val! < 0)) {
-      setMsg({ text: "Лимит должен быть целым числом ≥ 0", kind: "err" });
+      setMsg({ text: t("Лимит должен быть целым числом ≥ 0"), kind: "err" });
       return;
     }
     try {
@@ -116,20 +92,20 @@ export default function TeachersPage() {
       setEditQuotaId(null);
       fetchData();
     } catch (err) {
-      setMsg({ text: err instanceof ApiError ? err.message : "Ошибка", kind: "err" });
+      setMsg({ text: err instanceof ApiError ? err.message : t("Ошибка"), kind: "err" });
     }
   }
 
-  async function toggleStatus(t: Teacher) {
-    const newStatus = t.status === "active" ? "inactive" : "active";
+  async function toggleStatus(teacher: Teacher) {
+    const newStatus = teacher.status === "active" ? "inactive" : "active";
     try {
-      await apiFetch(`/api/v1/org/teachers/${t.id}/status?status=${newStatus}`, {
+      await apiFetch(`/api/v1/org/teachers/${teacher.id}/status?status=${newStatus}`, {
         method: "PATCH",
       });
       fetchData();
     } catch (err) {
       setMsg({
-        text: err instanceof ApiError ? err.message : "Ошибка",
+        text: err instanceof ApiError ? err.message : t("Ошибка"),
         kind: "err",
       });
     }
@@ -139,34 +115,28 @@ export default function TeachersPage() {
 
   return (
     <>
-      <PageHeader title="Учителя">
+      <PageHeader title={t("Учителя")}>
         {stats && (
           <span className="hidden sm:block text-xs text-gray-500 mr-2">
-            Занято {stats.used} из {stats.seats_limit} мест
+            {t("Занято {n} из {total} мест", { n: stats.used, total: stats.seats_limit })}
           </span>
         )}
         <button onClick={() => setShowInvite(!showInvite)} disabled={!canInvite} className="btn btn-primary">
           <Icon name="plus" />
-          Добавить учителя
+          {t("Пригласить учителя")}
         </button>
       </PageHeader>
 
+      {/* Invite form */}
       {showInvite && (
         <form
           onSubmit={invite}
           className="px-4 md:px-6 py-4 border-b bg-gray-50 flex flex-wrap gap-3 items-end"
         >
-          <div className="flex-1 min-w-[180px] max-w-xs">
-            <label className="field-label">Имя</label>
-            <input
-              value={inviteName}
-              onChange={(e) => setInviteName(e.target.value)}
-              placeholder="Иван Иванов"
-              className="field"
-            />
-          </div>
           <div className="flex-1 min-w-[220px] max-w-sm">
-            <label className="field-label">Email (логин)</label>
+            <label className="field-label">
+              {t("Email учителя")}
+            </label>
             <input
               type="email"
               required
@@ -177,44 +147,40 @@ export default function TeachersPage() {
             />
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="btn btn-primary">Создать</button>
-            <button type="button" onClick={() => setShowInvite(false)} className="btn btn-secondary">Отмена</button>
+            <button
+              type="submit"
+              className="btn btn-primary"
+            >
+              {t("Отправить")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowInvite(false)}
+              className="btn btn-secondary"
+            >
+              {t("Отмена")}
+            </button>
           </div>
         </form>
       )}
 
+      {/* Message */}
       {msg && <Notice kind={msg.kind} onClose={() => setMsg(null)}>{msg.text}</Notice>}
-
-      {creds && (
-        <div className="mx-4 md:mx-6 my-4 p-4 border rounded-xl bg-gray-50 space-y-2">
-          <p className="text-sm font-medium text-gray-900">Данные для входа (скопируйте сейчас)</p>
-          <div className="text-sm font-mono break-all">
-            <div>Логин: {creds.email}</div>
-            <div>Пароль: {creds.password}</div>
-          </div>
-          <div className="flex gap-2">
-            <button type="button" onClick={copyCreds} className="btn btn-secondary">
-              {copied ? "Скопировано" : "Копировать"}
-            </button>
-            <button type="button" onClick={() => setCreds(null)} className="btn btn-secondary">Закрыть</button>
-          </div>
-        </div>
-      )}
 
       {/* Teachers table */}
       <div className="overflow-x-auto">
         <table className="data-table">
           <thead>
             <tr>
-              <th>Имя</th>
+              <th>{t("Имя")}</th>
               <th>Email</th>
               <th>
-                Проверок за месяц
+                {t("Проверок за месяц")}
               </th>
               <th>
-                Личный лимит
+                {t("Личный лимит")}
               </th>
-              <th>Статус</th>
+              <th>{t("Статус")}</th>
               <th />
             </tr>
           </thead>
@@ -222,63 +188,58 @@ export default function TeachersPage() {
             {loading ? (
               <tr>
                 <td colSpan={6} className="table-empty">
-                  Загрузка...
+                  {t("Загрузка...")}
                 </td>
               </tr>
             ) : teachers.length === 0 ? (
               <tr>
                 <td colSpan={6} className="table-empty">
-                  Нет учителей. Нажмите «Добавить учителя».
+                  {t("Нет учителей. Нажмите «Пригласить учителя».")}
                 </td>
               </tr>
             ) : (
-              teachers.map((t) => (
-                <tr key={t.id}>
-                  <td className="font-medium text-gray-900">{t.full_name || "—"}</td>
-                  <td className="text-gray-500">{t.email}</td>
+              teachers.map((tc) => (
+                <tr key={tc.id}>
+                  <td className="font-medium text-gray-900">{tc.full_name || "—"}</td>
+                  <td className="text-gray-500">{tc.email}</td>
                   <td className="text-gray-700">
-                    {checksStats[t.id] ?? 0}
+                    {checksStats[tc.id] ?? 0}
                   </td>
                   <td>
-                    {editQuotaId === t.id ? (
+                    {editQuotaId === tc.id ? (
                       <div className="flex items-center gap-1">
                         <input
                           type="number"
                           min={0}
                           className="field !w-28 !min-h-8"
-                          placeholder="Без лимита"
-                          aria-label="Личный лимит"
+                          placeholder={t("Без лимита")}
+                          aria-label={t("Личный лимит")}
                           value={quotaInput}
                           onChange={(e) => setQuotaInput(e.target.value)}
                           autoFocus
                         />
-                        <button onClick={() => saveQuota(t)} className="link ml-2">Сохранить</button>
-                        <button onClick={() => setEditQuotaId(null)} className="link-danger ml-2">Отмена</button>
+                        <button onClick={() => saveQuota(tc)} className="link ml-2">{t("Сохранить")}</button>
+                        <button onClick={() => setEditQuotaId(null)} className="link-danger ml-2">{t("Отмена")}</button>
                       </div>
                     ) : (
                       <button
-                        onClick={() => { setEditQuotaId(t.id); setQuotaInput(t.personal_quota?.toString() ?? ""); }}
+                        onClick={() => { setEditQuotaId(tc.id); setQuotaInput(tc.personal_quota?.toString() ?? ""); }}
                         className="text-sm text-gray-700 hover:text-blue-700 hover:underline"
                       >
-                        {t.personal_quota != null ? `${t.personal_quota} в месяц` : "Без лимита"}
+                        {tc.personal_quota != null ? t("{n} в месяц", { n: tc.personal_quota }) : t("Без лимита")}
                       </button>
                     )}
                   </td>
                   <td>
-                    <Status tone={STATUS_TONE[t.status]}>{STATUS_LABEL[t.status] ?? t.status}</Status>
+                    <Status tone={STATUS_TONE[tc.status]}>{STATUS_LABEL[tc.status] ? t(STATUS_LABEL[tc.status]) : tc.status}</Status>
                   </td>
-                  <td className="space-x-3 whitespace-nowrap">
-                    {t.status !== "pending" && (
+                  <td>
+                    {tc.status !== "pending" && (
                       <button
-                        onClick={() => toggleStatus(t)}
-                        className={t.status === "active" ? "link-danger" : "link"}
+                        onClick={() => toggleStatus(tc)}
+                        className={tc.status === "active" ? "link-danger" : "link"}
                       >
-                        {t.status === "active" ? "Отключить" : "Включить"}
-                      </button>
-                    )}
-                    {t.status === "active" && (
-                      <button onClick={() => resetPassword(t)} className="link">
-                        Новый пароль
+                        {tc.status === "active" ? t("Отключить") : t("Включить")}
                       </button>
                     )}
                   </td>

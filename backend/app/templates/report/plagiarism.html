@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" data-verify="{{ verify }}" data-sid="{{ sid }}">
+<head>
+  <meta charset="utf-8" />
+  <title>Markly — {{ kind_title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>{{ css }}</style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="running-header">
+      <img class="logo" src="{{ logo_data_uri }}" alt="Markly" />
+      <div class="meta">
+        <div class="kind">{{ kind_title }}</div>
+        <div class="sid">{{ check_id_label }}</div>
+      </div>
+    </div>
+
+    <h1 class="title">{{ title }}</h1>
+
+    <div class="meta-grid">
+      {% for lab, val in meta %}
+      <div>
+        <div class="lab">{{ lab }}</div>
+        <div class="val">{{ val }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="score-row">
+      <div class="pct">{{ sim }}%</div>
+      <div class="lbl">{{ L.similarity_label }}</div>
+    </div>
+    <p class="hint">{{ L.similarity_hint }}</p>
+
+    <div class="bar">
+      {% for r in rows %}
+      <div class="seg" style="width:{{ r.bar_pct }}%;background:#{{ r.badge }}"></div>
+      {% endfor %}
+    </div>
+
+    <div class="two-col">
+      <div>
+        <h2>{{ L.by_source_type }}</h2>
+        {% for t in types %}
+        <div class="type-row">
+          <img src="{{ t.icon }}" alt="" />
+          <span>{{ t.label }}</span>
+          <span class="pct">{{ t.pct }}%</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div>
+        <h2>{{ L.bypass_signs }}</h2>
+        {% for f in flags %}
+        <div class="flag-row">
+          <img src="{{ f.icon }}" alt="" />
+          <span>{{ f.label }}</span>
+          <span class="right">
+            {% if f.sev %}<span class="sev">{{ f.sev }}</span>{% endif %}
+            <strong>{{ f.value }}</strong>
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="sources">
+      <h2>{{ L.sources_heading }}</h2>
+      {% if rows %}
+        {% for r in rows %}
+        <div class="src">
+          <div class="badge" style="background:#{{ r.badge }}">{{ r.num }}</div>
+          <div>
+            <div class="src-domain">
+              {% if r.url %}<a href="{{ r.url }}">{{ r.domain }}</a>{% else %}{{ r.domain }}{% endif %}
+            </div>
+            <div class="src-meta">
+              <img src="{{ r.icon }}" alt="" />
+              <span>{{ r.type_label }}&nbsp;&nbsp;{{ r.title }}</span>
+            </div>
+          </div>
+          <div class="src-pct">{{ r.share }}%</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="empty">{{ L.no_matches }}</p>
+      {% endif %}
+    </div>
+
+    <div class="footer-line">
+      <span>{{ verify_label }}</span>
+      <span>{{ sid }}</span>
+    </div>
+  </div>
+
+  {% if body_html %}
+  <div class="sheet page-break">
+    <div class="running-header">
+      <img class="logo" src="{{ logo_data_uri }}" alt="Markly" />
+      <div class="meta">
+        <div class="kind">{{ kind_title }}</div>
+        <div class="sid">{{ check_id_label }}</div>
+      </div>
+    </div>
+    <div class="body-sec">
+      <h2>{{ L.work_text }}</h2>
+      <p class="hint">{{ L.plagiarism_body_hint }}</p>
+      <div class="body-text">{{ body_html | safe }}</div>
+    </div>
+    <div class="footer-line">
+      <span>{{ verify_label }}</span>
+      <span>{{ sid }}</span>
+    </div>
+  </div>
+  {% endif %}
+</body>
+</html>

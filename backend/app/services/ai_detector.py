@@ -22,6 +22,7 @@ from dataclasses import dataclass
 class AiDetectorResult:
     ai_percent: float
     model_version: str
+    spans: list[tuple[int, int]] | None = None
 
 
 _MODEL_VERSION = "heuristic-v1"
@@ -164,7 +165,11 @@ def detect_ai(text: str, language: str = "unknown") -> AiDetectorResult:
             from app.services.en_ai_detector import detect_en
             en = detect_en(text)
             if en is not None:
-                return AiDetectorResult(ai_percent=en.ai_percent, model_version=en.model_version)
+                return AiDetectorResult(
+                    ai_percent=en.ai_percent,
+                    model_version=en.model_version,
+                    spans=list(en.spans or []),
+                )
         except Exception:  # noqa: BLE001
             pass
 
@@ -200,10 +205,70 @@ def _sentence_ai_score(sent: str, doc_cv: float) -> float:
     return _logistic(z)
 
 
-def ai_spans(text: str, language: str = "unknown") -> list[tuple[int, int]]:
-    """Char-спаны предложений, похожих на ИИ-текст — для подсветки в отчёте."""
+# Кэш подсветки ИИ — PDF иначе гоняет ONNX по предложениям дважды (~30–60 с).
+_AI_SPANS_CACHE: dict[str, list[tuple[int, int]]] = {}
+_AI_SPANS_CACHE_MAX = 64
+
+
+def _ai_spans_disk_path(check_id) -> "Path":
+    from pathlib import Path
+    from app.config import settings
+    return Path(settings.UPLOAD_DIR) / str(check_id) / "ai_spans.json"
+
+
+def save_ai_spans(check_id, spans: list[tuple[int, int]]) -> None:
+    import json
+    path = _ai_spans_disk_path(check_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps([[int(a), int(b)] for a, b in spans]), encoding="utf-8")
+
+
+def load_ai_spans(check_id) -> list[tuple[int, int]] | None:
+    import json
+    path = _ai_spans_disk_path(check_id)
+    if not path.is_file():
+        return None
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        return [(int(a), int(b)) for a, b in raw]
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def ai_spans(text: str, language: str = "unknown", check_id=None) -> list[tuple[int, int]]:
+    """Char-спаны предложений, похожих на ИИ-текст — для подсветки в отчёте.
+
+    Если есть ONNX-модель — оцениваем каждое предложение ею (как общий %).
+    Иначе — эвристика heuristic-v1.
+    """
+    if check_id is not None:
+        disk = load_ai_spans(check_id)
+        if disk is not None:
+            return disk
+
     if not text or len(text.strip()) < 100:
         return []
+
+    import hashlib
+    cache_key = hashlib.sha256(f"{language}\0{text}".encode("utf-8", errors="ignore")).hexdigest()
+    cached = _AI_SPANS_CACHE.get(cache_key)
+    if cached is not None:
+        return list(cached)
+
+    result = _ai_spans_uncached(text, language)
+    if len(_AI_SPANS_CACHE) >= _AI_SPANS_CACHE_MAX:
+        # простой FIFO: выкинуть первый ключ
+        _AI_SPANS_CACHE.pop(next(iter(_AI_SPANS_CACHE)), None)
+    _AI_SPANS_CACHE[cache_key] = result
+    if check_id is not None:
+        try:
+            save_ai_spans(check_id, result)
+        except Exception:  # noqa: BLE001
+            pass
+    return list(result)
+
+
+def _ai_spans_uncached(text: str, language: str) -> list[tuple[int, int]]:
     if language == "en":
         try:
             from app.services.en_ai_detector import detect_en
@@ -212,9 +277,39 @@ def ai_spans(text: str, language: str = "unknown") -> list[tuple[int, int]]:
                 return en.spans
         except Exception:  # noqa: BLE001
             pass
+
     sents = _sentences(text)
     if len(sents) < 2:
         return []
+
+    # ONNX per-sentence (порог чуть ниже документного, чтобы подсветка не была пустой)
+    try:
+        from app.services.ai_model import predict_ai_prob
+        onnx_spans: list[tuple[int, int]] = []
+        used_onnx = False
+        scored: list[tuple[float, int, int]] = []
+        for start, end, s in sents:
+            if len(_words(s)) < 8:
+                continue
+            p = predict_ai_prob(s, max_len=256)
+            if p is None:
+                break
+            used_onnx = True
+            scored.append((p, start, end))
+            if p >= 0.45:
+                onnx_spans.append((start, end))
+        if used_onnx:
+            # если документ явно ИИ, а порог отсёк всё — подсветим топ-предложения
+            # (без повторного прогона модели — берём уже посчитанные scored)
+            if not onnx_spans and scored:
+                scored.sort(reverse=True)
+                for p, start, end in scored[: max(3, len(scored) // 3)]:
+                    if p >= 0.35:
+                        onnx_spans.append((start, end))
+            return onnx_spans
+    except Exception:  # noqa: BLE001
+        pass
+
     lens = [len(_words(s)) for _, _, s in sents]
     mean_len = statistics.mean(lens) if lens else 1
     doc_cv = (statistics.pstdev(lens) / mean_len) if mean_len else 1.0

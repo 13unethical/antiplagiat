@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { Icon, Notice, PageHeader } from "../../ui";
+import { useT } from "@/lib/i18n";
 
 interface CorpusDoc {
   id: string;
@@ -29,6 +30,7 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 export default function CorpusPage() {
+  const { t, num, date } = useT();
   const [docs, setDocs] = useState<CorpusDoc[]>([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ text: string; kind: "ok" | "err" } | null>(null);
@@ -68,12 +70,12 @@ export default function CorpusPage() {
           source_type: form.source_type,
         }),
       });
-      setMsg({ text: "Документ добавлен и проиндексирован", kind: "ok" });
+      setMsg({ text: t("Документ добавлен и проиндексирован"), kind: "ok" });
       setShowAdd(false);
       setForm({ title: "", content: "", url: "", language: "ru", source_type: "web" });
       fetchDocs();
     } catch (err) {
-      setMsg({ text: err instanceof ApiError ? err.message : "Ошибка", kind: "err" });
+      setMsg({ text: err instanceof ApiError ? err.message : t("Ошибка"), kind: "err" });
     } finally {
       setAdding(false);
     }
@@ -85,7 +87,7 @@ export default function CorpusPage() {
       await apiFetch(`/api/v1/corpus/${id}`, { method: "DELETE" });
       setDocs((prev) => prev.filter((d) => d.id !== id));
     } catch (err) {
-      setMsg({ text: err instanceof ApiError ? err.message : "Ошибка удаления", kind: "err" });
+      setMsg({ text: err instanceof ApiError ? err.message : t("Ошибка удаления"), kind: "err" });
     } finally {
       setDeleting(null);
     }
@@ -93,32 +95,32 @@ export default function CorpusPage() {
 
   return (
     <>
-      <PageHeader title="Корпус антиплагиата">
+      <PageHeader title={t("Корпус антиплагиата")}>
         <button onClick={() => setShowAdd(!showAdd)} className="btn btn-primary">
           <Icon name="plus" />
-          Добавить документ
+          {t("Добавить документ")}
         </button>
       </PageHeader>
       <p className="px-4 md:px-6 py-3 border-b text-gray-600">
-        Документов: {docs.length}. По ним проверяются все работы
+        {t("Документов: {n}. По ним проверяются все работы", { n: docs.length })}
       </p>
 
       {/* Add form */}
       {showAdd && (
         <form onSubmit={addDoc} className="form-block">
-          <h2 className="font-semibold text-base">Новый документ</h2>
+          <h2 className="font-semibold text-base">{t("Новый документ")}</h2>
           <div>
-            <label className="field-label">Название *</label>
+            <label className="field-label">{t("Название *")}</label>
             <input
               required
               className="field"
-              placeholder="Статья / книга / работа"
+              placeholder={t("Статья / книга / работа")}
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
             />
           </div>
           <div>
-            <label className="field-label">URL источника</label>
+            <label className="field-label">{t("URL источника")}</label>
             <input
               type="url"
               className="field"
@@ -129,43 +131,43 @@ export default function CorpusPage() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="field-label">Язык</label>
+              <label className="field-label">{t("Язык")}</label>
               <select
                 className="field"
                 value={form.language}
                 onChange={(e) => setForm({ ...form, language: e.target.value })}
               >
-                <option value="ru">Русский</option>
-                <option value="uz-Latn">Узбекский (лат.)</option>
-                <option value="uz-Cyrl">Узбекский (кир.)</option>
+                <option value="ru">{t("Русский")}</option>
+                <option value="uz-Latn">{t("Узбекский (лат.)")}</option>
+                <option value="uz-Cyrl">{t("Узбекский (кир.)")}</option>
               </select>
             </div>
             <div>
-              <label className="field-label">Тип источника</label>
+              <label className="field-label">{t("Тип источника")}</label>
               <select
                 className="field"
                 value={form.source_type}
                 onChange={(e) => setForm({ ...form, source_type: e.target.value })}
               >
-                <option value="web">Интернет</option>
-                <option value="academic">Академический</option>
-                <option value="school">Школьный</option>
-                <option value="book">Книга</option>
+                <option value="web">{t("Интернет")}</option>
+                <option value="academic">{t("Академический")}</option>
+                <option value="school">{t("Школьный")}</option>
+                <option value="book">{t("Книга")}</option>
               </select>
             </div>
           </div>
           <div>
             <label className="field-label">
-              Текст документа *{" "}
+              {t("Текст документа")} *{" "}
               <span className="font-normal text-gray-500">
-                ({form.content.split(/\s+/).filter(Boolean).length} слов)
+                ({t("{n} сл.", { n: form.content.split(/\s+/).filter(Boolean).length })})
               </span>
             </label>
             <textarea
               required
               rows={8}
               className="field font-mono resize-y"
-              placeholder="Вставьте текст документа..."
+              placeholder={t("Вставьте текст документа...")}
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}
             />
@@ -176,14 +178,14 @@ export default function CorpusPage() {
               disabled={adding}
               className="btn btn-primary"
             >
-              {adding ? "Индексирование..." : "Добавить и проиндексировать"}
+              {adding ? t("Индексирование...") : t("Добавить и проиндексировать")}
             </button>
             <button
               type="button"
               onClick={() => setShowAdd(false)}
               className="btn btn-secondary"
             >
-              Отмена
+              {t("Отмена")}
             </button>
           </div>
         </form>
@@ -197,24 +199,24 @@ export default function CorpusPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>Название</th>
+              <th>{t("Название")}</th>
               <th>URL</th>
-              <th>Язык</th>
-              <th>Тип</th>
-              <th>Слов</th>
-              <th>Добавлен</th>
+              <th>{t("Язык")}</th>
+              <th>{t("Тип")}</th>
+              <th>{t("Слов")}</th>
+              <th>{t("Добавлен")}</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} className="table-empty">Загрузка...</td>
+                <td colSpan={7} className="table-empty">{t("Загрузка...")}</td>
               </tr>
             ) : docs.length === 0 ? (
               <tr>
                 <td colSpan={7} className="table-empty">
-                  Корпус пуст. Добавьте первый документ — по нему будут проверяться работы.
+                  {t("Корпус пуст. Добавьте первый документ — по нему будут проверяться работы.")}
                 </td>
               </tr>
             ) : (
@@ -230,15 +232,15 @@ export default function CorpusPage() {
                       <span className="text-gray-300">—</span>
                     )}
                   </td>
-                  <td className="text-gray-600">{LANG_LABEL[doc.language] ?? doc.language}</td>
+                  <td className="text-gray-600">{LANG_LABEL[doc.language] ? t(LANG_LABEL[doc.language]) : doc.language}</td>
                   <td>
                     <span className="text-gray-700">
-                      {SOURCE_LABEL[doc.source_type] ?? doc.source_type}
+                      {SOURCE_LABEL[doc.source_type] ? t(SOURCE_LABEL[doc.source_type]) : doc.source_type}
                     </span>
                   </td>
-                  <td className="text-gray-600">{doc.word_count.toLocaleString("ru")}</td>
+                  <td className="text-gray-600">{num(doc.word_count)}</td>
                   <td className="text-gray-500 text-xs whitespace-nowrap">
-                    {new Date(doc.created_at).toLocaleDateString("ru")}
+                    {date(doc.created_at)}
                   </td>
                   <td>
                     <button
@@ -246,7 +248,7 @@ export default function CorpusPage() {
                       disabled={deleting === doc.id}
                       className="link-danger"
                     >
-                      {deleting === doc.id ? "..." : "Удалить"}
+                      {deleting === doc.id ? "..." : t("Удалить")}
                     </button>
                   </td>
                 </tr>

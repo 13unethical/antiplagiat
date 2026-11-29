@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { Icon, PageHeader, Stats } from "../ui";
+import { useT } from "@/lib/i18n";
 
 interface PlatformStats {
   orgs_total: number;
@@ -35,6 +36,7 @@ interface User {
 }
 
 export default function SuperOverviewPage() {
+  const { t, num } = useT();
   const router = useRouter();
   const [platformStats, setPlatformStats] = useState<PlatformStats | null>(null);
   const [orgs, setOrgs] = useState<Organization[]>([]);
@@ -59,35 +61,35 @@ export default function SuperOverviewPage() {
 
   return (
     <>
-      <PageHeader title="Обзор платформы">
+      <PageHeader title={t("Обзор платформы")}>
         <button onClick={() => router.push("/super/schools")} className="btn btn-primary">
           <Icon name="plus" />
-          Создать школу
+          {t("Создать школу")}
         </button>
       </PageHeader>
       <Stats
         items={[
-          { label: "Школы", value: loading ? "—" : platformStats?.orgs_total ?? 0, note: "на платформе" },
+          { label: t("Школы"), value: loading ? "—" : platformStats?.orgs_total ?? 0, note: t("на платформе") },
           {
-            label: "Учителя",
+            label: t("Учителя"),
             value: loading ? "—" : platformStats?.teachers_total ?? 0,
-            note: `администраторов: ${platformStats?.admins_total ?? 0}`,
+            note: t("администраторов: {n}", { n: platformStats?.admins_total ?? 0 }),
           },
-          { label: "Проверки", value: loading ? "—" : platformStats?.checks_this_month ?? 0, note: "за этот месяц" },
-          { label: "Попытки обхода", value: loading ? "—" : platformStats?.flagged_this_month ?? 0, note: "работ за этот месяц" },
+          { label: t("Проверки"), value: loading ? "—" : platformStats?.checks_this_month ?? 0, note: t("за этот месяц") },
+          { label: t("Попытки обхода"), value: loading ? "—" : platformStats?.flagged_this_month ?? 0, note: t("работ за этот месяц") },
         ]}
       />
       <div className="px-4 md:px-6 py-3 border-b flex flex-wrap gap-x-6 gap-y-1 text-gray-600 tabular">
-        <span className="font-medium text-gray-900">Веб-поиск за месяц</span>
-        <span>запросов к Brave: {loading ? "—" : platformStats?.web_queries_this_month ?? 0}</span>
-        <span>страниц скачано: {loading ? "—" : platformStats?.web_urls_fetched_this_month ?? 0}</span>
-        <span>совпадений: {loading ? "—" : platformStats?.web_matches_this_month ?? 0}</span>
+        <span className="font-medium text-gray-900">{t("Веб-поиск за месяц")}</span>
+        <span>{t("запросов к Brave:")} {loading ? "—" : platformStats?.web_queries_this_month ?? 0}</span>
+        <span>{t("страниц скачано:")} {loading ? "—" : platformStats?.web_urls_fetched_this_month ?? 0}</span>
+        <span>{t("совпадений:")} {loading ? "—" : platformStats?.web_matches_this_month ?? 0}</span>
       </div>
 
       <div className="section-title">
-        <h2>Школы</h2>
+        <h2>{t("Школы")}</h2>
         <button onClick={() => router.push("/super/schools")} className="link">
-          Все школы
+          {t("Все школы")}
         </button>
       </div>
 
@@ -95,23 +97,23 @@ export default function SuperOverviewPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>Школа</th>
-              <th>Админ</th>
-              <th>Учителя</th>
-              <th>Лимит проверок</th>
-              <th>Тариф</th>
+              <th>{t("Школа")}</th>
+              <th>{t("Админ")}</th>
+              <th>{t("Учителя")}</th>
+              <th>{t("Лимит проверок")}</th>
+              <th>{t("Тариф")}</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} className="table-empty">Загрузка...</td>
+                <td colSpan={6} className="table-empty">{t("Загрузка...")}</td>
               </tr>
             ) : orgs.length === 0 ? (
               <tr>
                 <td colSpan={6} className="table-empty">
-                  Нет школ. Нажмите «Создать школу».
+                  {t("Нет школ. Нажмите «Создать школу».")}
                 </td>
               </tr>
             ) : (
@@ -122,13 +124,13 @@ export default function SuperOverviewPage() {
                   <tr key={org.id}>
                     <td className="font-medium text-gray-900">{org.name}</td>
                     <td className="text-gray-500 text-xs">
-                      {admin?.email ?? <span className="text-gray-500">Не назначен</span>}
+                      {admin?.email ?? <span className="text-gray-500">{t("Не назначен")}</span>}
                     </td>
                     <td className="text-gray-700">
                       {teacherCount} / {org.seats_limit}
                     </td>
                     <td className="text-gray-500">
-                      {org.monthly_quota.toLocaleString("ru")} / мес
+                      {num(org.monthly_quota)} / {t("мес")}
                     </td>
                     <td>
                       <span className="text-gray-700">
@@ -140,7 +142,7 @@ export default function SuperOverviewPage() {
                         onClick={() => router.push("/super/schools")}
                         className="link"
                       >
-                        Лимиты
+                        {t("Лимиты")}
                       </button>
                     </td>
                   </tr>

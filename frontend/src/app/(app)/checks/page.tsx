@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { apiFetch, ApiError } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { Icon, PageHeader, Ring } from "../ui";
+import { useT } from "@/lib/i18n";
 
 interface Check {
   id: string;
@@ -50,6 +51,7 @@ interface MyStats {
 
 export default function ChecksHistoryPage() {
   const router = useRouter();
+  const { t, num, date } = useT();
   const [checks, setChecks] = useState<Check[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -99,33 +101,33 @@ export default function ChecksHistoryPage() {
     ...(myStats
       ? [
           {
-            label: "Проверок в этом месяце",
-            value: myStats.checks_this_month.toLocaleString("ru"),
+            label: t("Проверок в этом месяце"),
+            value: num(myStats.checks_this_month),
             note:
               myStats.quota_limit != null
-                ? `осталось ${Math.max(0, myStats.quota_limit - myStats.checks_this_month).toLocaleString("ru")}`
-                : "без лимита",
+                ? t("осталось {n}", { n: num(Math.max(0, myStats.quota_limit - myStats.checks_this_month)) })
+                : t("без лимита"),
           },
         ]
       : []),
-    { label: "Требуют внимания", value: String(attention.length), note: "совпадения от 20% или попытки обхода" },
+    { label: t("Требуют внимания"), value: String(attention.length), note: t("совпадения от 20% или попытки обхода") },
     {
-      label: "Средние совпадения",
+      label: t("Средние совпадения"),
       value: withSim.length
         ? `${Math.round(withSim.reduce((a, c) => a + (c.similarity_percent ?? 0), 0) / withSim.length)}%`
         : "0%",
-      note: "по готовым работам",
+      note: t("по готовым работам"),
     },
-    { label: "Всего работ", value: String(checks.length), note: `готово ${done.length}` },
+    { label: t("Всего работ"), value: String(checks.length), note: t("готово {n}", { n: done.length }) },
   ];
 
   async function handleDelete(id: string) {
-    if (!confirm("Удалить проверку? Это действие необратимо.")) return;
+    if (!confirm(t("Удалить проверку? Это действие необратимо."))) return;
     try {
       await apiFetch(`/api/v1/checks/${id}`, { method: "DELETE" });
       setChecks((prev) => prev.filter((c) => c.id !== id));
     } catch (err) {
-      alert(err instanceof ApiError ? err.message : "Ошибка удаления");
+      alert(err instanceof ApiError ? err.message : t("Ошибка удаления"));
     }
   }
 
@@ -147,49 +149,16 @@ export default function ChecksHistoryPage() {
     } catch {}
   }
 
-  async function downloadReport(
-    checkId: string,
-    kind: "plagiarism" | "ai" | "flagged",
-  ) {
-    if (process.env.NEXT_PUBLIC_DEMO === "1") {
-      alert("Демо-режим: скачивание отчётов доступно после подключения бэкенда.");
-      return;
-    }
-    const token = localStorage.getItem("access_token");
-    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-    try {
-      const res = await fetch(
-        `${apiBase}/api/v1/checks/${checkId}/report?format=pdf&kind=${kind}`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.detail ?? "Ошибка генерации PDF");
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      const kindLabel =
-        kind === "ai" ? "ИИ" : kind === "flagged" ? "обход" : "совпадения";
-      a.href = url;
-      a.download = `Markly-${kindLabel}-${checkId.slice(0, 8).toUpperCase()}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Ошибка");
-    }
-  }
-
   return (
     <>
-      <PageHeader title="История проверок">
+      <PageHeader title={t("История проверок")}>
         <button onClick={downloadCSV} className="btn btn-secondary">
           <Icon name="download" className="text-gray-500" />
-          Экспорт CSV
+          {t("Экспорт CSV")}
         </button>
         <button onClick={() => router.push("/checks/new")} className="btn btn-primary">
           <Icon name="plus" />
-          Новая проверка
+          {t("Новая проверка")}
         </button>
       </PageHeader>
 
@@ -209,40 +178,40 @@ export default function ChecksHistoryPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Работа или студент"
-            aria-label="Поиск"
+            placeholder={t("Работа или студент")}
+            aria-label={t("Поиск")}
             className="w-full h-8 border rounded-lg pl-8 pr-3 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
           />
         </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          aria-label="Статус"
+          aria-label={t("Статус")}
           className="h-8 border rounded-lg px-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-200"
         >
-          <option value="">Все статусы</option>
-          <option value="done">Готово</option>
-          <option value="processing">Обработка</option>
-          <option value="pending">В очереди</option>
-          <option value="failed">Ошибка</option>
+          <option value="">{t("Все статусы")}</option>
+          <option value="done">{t("Готово")}</option>
+          <option value="processing">{t("Обработка")}</option>
+          <option value="pending">{t("В очереди")}</option>
+          <option value="failed">{t("Ошибка")}</option>
         </select>
       </div>
 
       {loading ? (
-        <p className="px-6 py-4 text-gray-500 text-sm">Загрузка...</p>
+        <p className="px-6 py-4 text-gray-500 text-sm">{t("Загрузка...")}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b">
               <tr>
-                <th className="text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">Работа</th>
-                <th className="hidden sm:table-cell text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">Студент</th>
-                <th className="hidden sm:table-cell text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">Группа</th>
-                <th className="hidden sm:table-cell text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">Дата</th>
-                <th className="text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">Совпадения</th>
-                <th className="text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">ИИ</th>
-                <th className="text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">Обход</th>
-                <th className="text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">Статус</th>
+                <th className="text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">{t("Работа")}</th>
+                <th className="hidden sm:table-cell text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">{t("Студент")}</th>
+                <th className="hidden sm:table-cell text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">{t("Группа")}</th>
+                <th className="hidden sm:table-cell text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">{t("Дата")}</th>
+                <th className="text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">{t("Совпадения")}</th>
+                <th className="text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">{t("ИИ")}</th>
+                <th className="text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">{t("Обход")}</th>
+                <th className="text-left px-3 first:pl-4 md:first:pl-6 h-9 text-xs font-medium text-gray-500 whitespace-nowrap">{t("Статус")}</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -251,8 +220,8 @@ export default function ChecksHistoryPage() {
                 <tr>
                   <td colSpan={9} className="px-4 py-10 text-center text-gray-400 text-sm">
                     {search || statusFilter
-                      ? "Ничего не найдено"
-                      : "Проверок пока нет. Загрузите первый файл."}
+                      ? t("Ничего не найдено")
+                      : t("Проверок пока нет. Загрузите первый файл.")}
                   </td>
                 </tr>
               ) : (
@@ -266,7 +235,7 @@ export default function ChecksHistoryPage() {
                         </p>
                         {c.student_name && <p className="sm:hidden text-xs text-gray-700 truncate">{c.student_name}</p>}
                         {c.word_count != null && (
-                          <p className="text-xs text-gray-400 mt-0.5">{c.word_count} слов</p>
+                          <p className="text-xs text-gray-400 mt-0.5">{t("{n} сл.", { n: c.word_count })}</p>
                         )}
                       </td>
                       <td className="hidden sm:table-cell px-3 first:pl-4 md:first:pl-6 py-2.5 text-gray-700 text-xs">
@@ -276,30 +245,14 @@ export default function ChecksHistoryPage() {
                         {c.group_name || <span className="text-gray-300">—</span>}
                       </td>
                       <td className="hidden sm:table-cell px-3 first:pl-4 md:first:pl-6 py-2.5 text-gray-500 whitespace-nowrap text-xs">
-                        {new Date(c.created_at).toLocaleDateString("ru", {
+                        {date(c.created_at, {
                           day: "2-digit",
                           month: "2-digit",
                           year: "numeric",
                         })}
                       </td>
                       <td className="px-3 first:pl-4 md:first:pl-6 py-2.5">
-                        {c.status === "done" && c.similarity_percent != null ? (
-                          <div className="flex flex-col items-start gap-0.5">
-                            <span className={`inline-flex items-center gap-2 ${simColor(c.similarity_percent)}`}>
-                              <Ring value={c.similarity_percent} />
-                              {c.similarity_percent.toFixed(1)}%
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => downloadReport(c.id, "plagiarism")}
-                              className="p-0.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-                              aria-label="Скачать отчёт совпадений"
-                              title="Скачать PDF"
-                            >
-                              <Icon name="download" className="!w-3.5 !h-3.5" />
-                            </button>
-                          </div>
-                        ) : c.similarity_percent != null ? (
+                        {c.similarity_percent != null ? (
                           <span className={`inline-flex items-center gap-2 ${simColor(c.similarity_percent)}`}>
                             <Ring value={c.similarity_percent} />
                             {c.similarity_percent.toFixed(1)}%
@@ -309,22 +262,7 @@ export default function ChecksHistoryPage() {
                         )}
                       </td>
                       <td className="px-3 first:pl-4 md:first:pl-6 py-2.5">
-                        {c.status === "done" && c.ai_percent != null ? (
-                          <div className="flex flex-col items-start gap-0.5">
-                            <span className={c.ai_percent >= 50 ? "text-gray-900" : "text-gray-500"}>
-                              {c.ai_percent.toFixed(0)}%
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => downloadReport(c.id, "ai")}
-                              className="p-0.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-                              aria-label="Скачать отчёт ИИ"
-                              title="Скачать PDF"
-                            >
-                              <Icon name="download" className="!w-3.5 !h-3.5" />
-                            </button>
-                          </div>
-                        ) : c.ai_percent != null ? (
+                        {c.ai_percent != null ? (
                           <span className={c.ai_percent >= 50 ? "text-gray-900" : "text-gray-500"}>
                             {c.ai_percent.toFixed(0)}%
                           </span>
@@ -333,31 +271,8 @@ export default function ChecksHistoryPage() {
                         )}
                       </td>
                       <td className="px-3 first:pl-4 md:first:pl-6 py-2.5">
-                        {c.status === "done" ? (
-                          <div className="flex flex-col items-start gap-0.5">
-                            {flagCount > 0 ? (
-                              <span className="inline-flex items-center gap-1.5 text-orange-700 font-medium">
-                                <Icon name="flag" />
-                                {flagCount}
-                              </span>
-                            ) : (
-                              <span className="text-gray-300">—</span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => downloadReport(c.id, "flagged")}
-                              className="p-0.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-                              aria-label="Скачать отчёт по обходу"
-                              title="Скачать PDF"
-                            >
-                              <Icon name="download" className="!w-3.5 !h-3.5" />
-                            </button>
-                          </div>
-                        ) : flagCount > 0 ? (
-                          <span className="inline-flex items-center gap-1.5 text-orange-700 font-medium">
-                            <Icon name="flag" />
-                            {flagCount}
-                          </span>
+                        {flagCount > 0 ? (
+                          <span className="inline-flex items-center gap-1.5 text-orange-700 font-medium"><Icon name="flag" />{flagCount}</span>
                         ) : (
                           <span className="text-gray-300">—</span>
                         )}
@@ -367,7 +282,7 @@ export default function ChecksHistoryPage() {
                           className="inline-flex items-center gap-2 text-xs text-gray-700 whitespace-nowrap"
                         >
                           <span className={`w-2 h-2 rounded-full ${STATUS_COLOR[c.status] ?? "bg-gray-300"}`} />
-                          {STATUS_LABEL[c.status] ?? c.status}
+                          {STATUS_LABEL[c.status] ? t(STATUS_LABEL[c.status]) : c.status}
                         </span>
                       </td>
                       <td className="px-3 first:pl-4 md:first:pl-6 py-2.5">
@@ -377,12 +292,12 @@ export default function ChecksHistoryPage() {
                             disabled={c.status !== "done"}
                             className="text-blue-700 text-sm font-medium hover:underline disabled:text-gray-300 disabled:cursor-default"
                           >
-                            Открыть
+                            {t("Открыть")}
                           </button>
                           <button
                             onClick={() => handleDelete(c.id)}
                             className="p-1.5 rounded-md text-gray-400 hover:text-red-700 hover:bg-red-50 transition-colors"
-                           aria-label="Удалить" title="Удалить"><Icon name="trash" /></button>
+                           aria-label={t("Удалить")} title={t("Удалить")}><Icon name="trash" /></button>
                         </div>
                       </td>
                     </tr>
@@ -393,7 +308,7 @@ export default function ChecksHistoryPage() {
           </table>
           {filtered.length > 0 && (
             <div className="px-4 md:px-6 py-3 border-t text-xs text-gray-500">
-              Показано {filtered.length} из {checks.length}
+              {t("Показано {n} из {total}", { n: filtered.length, total: checks.length })}
             </div>
           )}
         </div>

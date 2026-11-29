@@ -15,6 +15,17 @@ from app.services.lti_keys import get_jwks
 # Создаём папку для загрузок при старте
 Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
 
+if settings.SENTRY_DSN:
+    import sentry_sdk
+
+    # sentry-sdk 3.x: data_collection вместо send_default_pii
+    sentry_sdk.init(
+        dsn=settings.SENTRY_DSN,
+        environment=settings.SENTRY_ENVIRONMENT,
+        traces_sample_rate=settings.SENTRY_TRACES_SAMPLE_RATE,
+        data_collection={"user_info": False},
+    )
+
 app = FastAPI(
     title="Markly API",
     version="0.3.0",
@@ -27,16 +38,40 @@ async def _startup_corpus() -> None:
     """Наполняет стартовый корпус, загружает кэш шинглов и индексирует семантику."""
     import asyncio
     import logging
+    from datetime import datetime, timedelta, timezone
+
+    from sqlalchemy import select
+
     from app.database import AsyncSessionLocal
+    from app.models.check import Check
+    from app.services.check_queue import enqueue_check
     from app.services.seed_corpus import seed_and_load, index_semantics
 
+    log = logging.getLogger(__name__)
     try:
         async with AsyncSessionLocal() as db:
             await seed_and_load(db)
+            cutoff = datetime.now(timezone.utc) - timedelta(minutes=2)
+            stuck = (
+                await db.execute(
+                    select(Check.id).where(
+                        Check.status == "processing",
+                        Check.created_at < cutoff,
+                    )
+                )
+            ).scalars().all()
+        for cid in stuck:
+            enqueue_check(cid)
+        if stuck:
+            log.info("Re-queued %d stuck checks", len(stuck))
         # семантику индексируем в фоне, чтобы не держать старт сервера
-        asyncio.create_task(index_semantics())
+        import os
+        if os.environ.get("SKIP_SEMANTIC_STARTUP", "1") != "0":
+            log.info("Skipping semantic startup index (SKIP_SEMANTIC_STARTUP)")
+        else:
+            asyncio.create_task(index_semantics())
     except Exception as exc:  # noqa: BLE001
-        logging.getLogger(__name__).warning("Corpus startup init failed: %s", exc)
+        log.warning("Corpus startup init failed: %s", exc)
 
 app.add_middleware(
     CORSMiddleware,

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { apiFetch, ApiError } from "@/lib/api";
+import { LangSwitch, useT } from "@/lib/i18n";
 
 interface InvitationInfo {
   id: string;
@@ -18,6 +19,7 @@ const roleLabel: Record<string, string> = {
 };
 
 export default function InvitePage() {
+  const { t } = useT();
   const { token } = useParams<{ token: string }>();
   const router = useRouter();
 
@@ -35,17 +37,17 @@ export default function InvitePage() {
     if (!token) return;
     apiFetch<InvitationInfo>(`/api/v1/invitations/${token}`)
       .then(setInvitation)
-      .catch((err) => setFetchError(err instanceof ApiError ? err.message : "Ошибка"));
+      .catch((err) => setFetchError(err instanceof ApiError ? err.message : t("Ошибка")));
   }, [token]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (password !== password2) {
-      setSubmitError("Пароли не совпадают");
+      setSubmitError(t("Пароли не совпадают"));
       return;
     }
     if (password.length < 8) {
-      setSubmitError("Пароль должен быть минимум 8 символов");
+      setSubmitError(t("Пароль должен быть минимум 8 символов"));
       return;
     }
     setSubmitError("");
@@ -57,7 +59,7 @@ export default function InvitePage() {
       });
       setSuccess(true);
     } catch (err) {
-      setSubmitError(err instanceof ApiError ? err.message : "Ошибка");
+      setSubmitError(err instanceof ApiError ? err.message : t("Ошибка"));
     } finally {
       setLoading(false);
     }
@@ -66,15 +68,16 @@ export default function InvitePage() {
   if (success) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
+        <LangSwitch className="fixed top-4 right-4 w-[168px]" />
         <div className="bg-white p-8 rounded-2xl shadow-sm border w-full max-w-sm text-center">
           <div className="text-4xl mb-3">✓</div>
-          <h2 className="text-xl font-bold mb-2">Аккаунт создан!</h2>
-          <p className="text-gray-500 text-sm mb-6">Теперь вы можете войти в систему.</p>
+          <h2 className="text-xl font-bold mb-2">{t("Аккаунт создан")}</h2>
+          <p className="text-gray-500 text-sm mb-6">{t("Теперь вы можете войти в систему.")}</p>
           <button
             onClick={() => router.push("/login")}
             className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 font-medium text-sm"
           >
-            Войти
+            {t("Войти")}
           </button>
         </div>
       </div>
@@ -84,9 +87,10 @@ export default function InvitePage() {
   if (fetchError) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
+        <LangSwitch className="fixed top-4 right-4 w-[168px]" />
         <div className="bg-white p-8 rounded-2xl shadow-sm border w-full max-w-sm text-center">
           <div className="text-4xl mb-3">✗</div>
-          <h2 className="text-xl font-bold mb-2 text-red-600">Ссылка недействительна</h2>
+          <h2 className="text-xl font-bold mb-2 text-red-600">{t("Ссылка недействительна")}</h2>
           <p className="text-gray-500 text-sm">{fetchError}</p>
         </div>
       </div>
@@ -96,48 +100,49 @@ export default function InvitePage() {
   if (!invitation) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-400">Загрузка...</p>
+        <p className="text-gray-400">{t("Загрузка...")}</p>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
+      <LangSwitch className="fixed top-4 right-4 w-[168px]" />
       <div className="bg-white p-8 rounded-2xl shadow-sm border w-full max-w-sm">
-        <h1 className="text-2xl font-bold mb-1">Принять приглашение</h1>
+        <h1 className="text-2xl font-bold mb-1">{t("Принять приглашение")}</h1>
         <p className="text-sm text-gray-500 mb-1">
-          Роль: <span className="font-medium text-gray-700">{roleLabel[invitation.role] ?? invitation.role}</span>
+          {t("Роль:")} <span className="font-medium text-gray-700">{roleLabel[invitation.role] ? t(roleLabel[invitation.role]) : invitation.role}</span>
         </p>
         <p className="text-sm text-gray-500 mb-6">
-          Email: <span className="font-medium text-gray-700">{invitation.email}</span>
+          {t("Email")}: <span className="font-medium text-gray-700">{invitation.email}</span>
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Ваше имя</label>
+            <label className="block text-sm font-medium mb-1">{t("Ваше имя")}</label>
             <input
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Иванов Иван Иванович"
+              placeholder={t("Иванов Иван Иванович")}
               required
               autoFocus
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Пароль</label>
+            <label className="block text-sm font-medium mb-1">{t("Пароль")}</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Минимум 8 символов"
+              placeholder={t("Минимум 8 символов")}
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Повторите пароль</label>
+            <label className="block text-sm font-medium mb-1">{t("Повторите пароль")}</label>
             <input
               type="password"
               value={password2}
@@ -158,7 +163,7 @@ export default function InvitePage() {
             disabled={loading}
             className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 font-medium text-sm transition-colors"
           >
-            {loading ? "Создание аккаунта..." : "Создать аккаунт"}
+            {loading ? t("Создание аккаунта...") : t("Создать аккаунт")}
           </button>
         </form>
       </div>

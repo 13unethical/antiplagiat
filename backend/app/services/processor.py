@@ -29,7 +29,7 @@ from app.models.mt_segment import MTSegment
 from app.models.organization import Organization
 from app.models.repository_document import RepositoryDocument
 from app.models.web_search_log import WebSearchLog
-from app.services.ai_detector import detect_ai
+from app.services.ai_detector import detect_ai, ai_spans, save_ai_spans
 from app.services.flagged import run_flagged_checks
 from app.services.language import resolve_language
 from app.services.mt_detector import detect_mt
@@ -44,6 +44,7 @@ from app.services.webhook import build_check_payload, fire_webhook
 
 
 async def process_check(check_id: uuid.UUID) -> None:
+    after: Check | None = None
     async with AsyncSessionLocal() as db:
         result = await db.execute(select(Check).where(Check.id == check_id))
         check = result.scalar_one_or_none()
@@ -76,7 +77,18 @@ async def process_check(check_id: uuid.UUID) -> None:
             )
 
             # 6b. ИИ-детектор (stub-v0 → будет заменён реальной моделью в Stage 7)
-            ai_result = await asyncio.to_thread(detect_ai, normalized, language)
+            def _ai_detect_and_spans():
+                result = detect_ai(normalized, language)
+                spans = result.spans
+                if spans is None:
+                    spans = ai_spans(normalized, language)
+                return result, spans
+
+            ai_result, ai_span_ranges = await asyncio.to_thread(_ai_detect_and_spans)
+            try:
+                save_ai_spans(check_id, ai_span_ranges)
+            except Exception:  # noqa: BLE001
+                pass
 
             # 7. Семантический поиск (Qdrant + BGE-M3) — paraphrase + cross_lingual
             shingle_covered = {
@@ -164,12 +176,36 @@ async def process_check(check_id: uuid.UUID) -> None:
                     )
                 )
 
-            # Сохраняем совпадения (шинглы + семантика)
+            # Сохраняем совпадения (шинглы + семантика).
+            # Демо example.org и битые corpus_doc_id отбрасываем — иначе FK валит всю проверку.
+            from app.models.corpus import CorpusDocument
+
+            wanted_ids = {
+                m.corpus_doc_id for m in all_matches if m.corpus_doc_id
+            }
+            existing_ids: set[uuid.UUID] = set()
+            if wanted_ids:
+                existing_ids = set(
+                    (
+                        await db.execute(
+                            select(CorpusDocument.id).where(
+                                CorpusDocument.id.in_(wanted_ids)
+                            )
+                        )
+                    ).scalars().all()
+                )
+
+            kept_matches = []
             for match in all_matches:
+                url = (match.source_url or "").lower()
+                if "example.org" in url or "example.com" in url:
+                    continue
+                cid = match.corpus_doc_id if match.corpus_doc_id in existing_ids else None
+                kept_matches.append(match)
                 db.add(
                     CheckMatch(
                         check_id=check_id,
-                        corpus_doc_id=match.corpus_doc_id,
+                        corpus_doc_id=cid,
                         start_char=match.start_char,
                         end_char=match.end_char,
                         matched_text=match.matched_text,
@@ -180,6 +216,20 @@ async def process_check(check_id: uuid.UUID) -> None:
                         score=match.score,
                     )
                 )
+
+            # Пересчёт % без демо-совпадений
+            if len(kept_matches) != len(all_matches):
+                covered = {
+                    i for m in kept_matches
+                    for i in range(m.start_char, m.end_char)
+                }
+                total = max(len(normalized), 1)
+                combined_sim = round(100.0 * len(covered) / total, 1)
+                combined_sources = len({
+                    ((m.source_url or "").strip(), (m.source_title or "").strip())
+                    for m in kept_matches
+                    if (m.source_url or m.source_title)
+                })
 
             # 9. Детектор машинного перевода
             mt_result = await asyncio.to_thread(detect_mt, normalized, language)
@@ -258,18 +308,37 @@ async def process_check(check_id: uuid.UUID) -> None:
                 ))
                 await db.commit()
 
-            await _after_check(check)
+            after = check
 
         except Exception as exc:
+            try:
+                await db.rollback()
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                import sentry_sdk
+                sentry_sdk.capture_exception(exc)
+            except Exception:  # noqa: BLE001
+                pass
+            result = await db.execute(select(Check).where(Check.id == check_id))
+            check = result.scalar_one_or_none()
+            if not check:
+                return
             check.status = "failed"
             check.error_message = str(exc)[:500]
             await db.commit()
+            after = check
 
-            await _after_check(check)
+    # Вне сессии и вне try/failed: webhook/PDF не должны откатывать результат
+    if after is not None:
+        try:
+            await _after_check(after)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[after_check] {after.id}: {exc}")
 
 
 async def _after_check(check: Check) -> None:
-    """Fire LMS webhook and push Canvas originality report if linked."""
+    """Fire LMS webhook and Canvas originality. PDF — только при скачивании."""
     secret: str | None = None
     async with AsyncSessionLocal() as db:
         org_q = await db.execute(select(Organization).where(Organization.id == check.org_id))

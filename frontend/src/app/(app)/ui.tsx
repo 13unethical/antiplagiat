@@ -1,4 +1,5 @@
 import { ICONS } from "./icons";
+import { useT } from "@/lib/i18n";
 
 export type IconName = keyof typeof ICONS;
 
@@ -77,6 +78,7 @@ export function Status({ tone = "gray", children }: { tone?: Tone; children: Rea
 }
 
 export function Notice({ kind, children, onClose }: { kind: "ok" | "err"; children: React.ReactNode; onClose?: () => void }) {
+  const { t } = useT();
   return (
     <div
       role={kind === "err" ? "alert" : "status"}
@@ -86,7 +88,7 @@ export function Notice({ kind, children, onClose }: { kind: "ok" | "err"; childr
     >
       <span className="flex-1">{children}</span>
       {onClose && (
-        <button type="button" onClick={onClose} aria-label="Закрыть" className="opacity-60 hover:opacity-100">
+        <button type="button" onClick={onClose} aria-label={t("Закрыть")} className="opacity-60 hover:opacity-100">
           <Icon name="close" />
         </button>
       )}
@@ -125,19 +127,6 @@ export function Tabs<T extends string>({ value, onChange, options }: { value: T;
   );
 }
 
-export function Logo({ className = "h-6" }: { className?: string }) {
-  return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <span
-        className="inline-flex items-center justify-center rounded-[4px] bg-teal-700 text-white shrink-0"
-        style={{ width: "1.1em", height: "1.1em" }}
-        aria-hidden
-      >
-        <svg viewBox="0 0 16 16" className="w-[70%] h-[70%]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M3.5 8.2 6.4 11l6-7" />
-        </svg>
-      </span>
-      <span className="font-semibold tracking-tight text-gray-900 text-[1.05em] leading-none">Markly</span>
-    </span>
-  );
+export function Logo({ className = "h-7" }: { className?: string }) {
+  return <img src="/logo.png" width={384} height={144} alt="Markly" className={`w-auto ${className}`} />;
 }

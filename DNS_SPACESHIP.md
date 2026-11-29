@@ -1,22 +1,29 @@
-# DNS markly.study (Spaceship)
+# DNS markly.study (Spaceship) → Hostinger VPS
 
 Войти: https://www.spaceship.com/auth/  
-Launchpad → **Advanced DNS** → `markly.study`  
-Удалить parking/redirect на `@` и `www` (сейчас A → 54.149.79.189 / 34.216.117.25).
+Launchpad → **Advanced DNS** → `markly.study`
+
+Удалить старые записи Vercel/Render (`216.198.79.1`, `64.29.17.1`, CNAME на vercel / onrender).
 
 | Type | Host | Value |
 |------|------|-------|
-| A | `@` | `216.198.79.1` |
-| A | `@` | `64.29.17.1` |
-| CNAME | `www` | `3e12ea0a3477b4b3.vercel-dns-017.com` |
-| CNAME | `api` | `antiplagiat-backend.onrender.com` |
+| A | `@` | `76.13.248.62` |
+| A | `www` | `76.13.248.62` |
+| A | `api` | `76.13.248.62` |
 
-После DNS:
+После DNS (5–30 мин) на VPS:
+
+```bash
+certbot --nginx -d markly.study -d www.markly.study -d api.markly.study
+```
+
+Проверка:
 - https://markly.study
 - https://api.markly.study/docs
 
-Пока без DNS:
-- https://markly-indol.vercel.app
-- https://antiplagiat-backend.onrender.com/docs
-
 Логин: `admin@antiplagiat.uz` / `changeme123`
+
+Стек на VPS (рядом с DocMaxxing, без Docker):
+- `markly-api` → `127.0.0.1:8001`
+- `markly-web` → `127.0.0.1:3000`
+- nginx `sites-enabled/markly`

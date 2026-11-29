@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { Icon, PageHeader, Similarity, Status, type Tone } from "../../ui";
+import { useT } from "@/lib/i18n";
 
 interface OrgCheck {
   id: string;
@@ -29,6 +30,7 @@ const STATUS_TONE: Record<string, Tone> = { done: "green", processing: "blue", p
 
 export default function AdminChecksPage() {
   const router = useRouter();
+  const { t, date } = useT();
   const [checks, setChecks] = useState<OrgCheck[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -63,7 +65,7 @@ export default function AdminChecksPage() {
 
   return (
     <>
-      <PageHeader title="Все проверки школы" />
+      <PageHeader title={t("Все проверки школы")} />
 
       <div className="flex flex-wrap gap-2 px-4 md:px-6 py-3 border-b">
         <div className="relative flex-1 max-w-xs">
@@ -71,39 +73,39 @@ export default function AdminChecksPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Работа, студент, учитель"
-            aria-label="Поиск"
+            placeholder={t("Работа, студент, учитель")}
+            aria-label={t("Поиск")}
             className="w-full h-8 border rounded-lg pl-8 pr-3 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
           />
         </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          aria-label="Статус"
+          aria-label={t("Статус")}
           className="h-8 border rounded-lg px-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-200"
         >
-          <option value="">Все статусы</option>
-          <option value="done">Готово</option>
-          <option value="processing">Обработка</option>
-          <option value="pending">В очереди</option>
-          <option value="failed">Ошибка</option>
+          <option value="">{t("Все статусы")}</option>
+          <option value="done">{t("Готово")}</option>
+          <option value="processing">{t("Обработка")}</option>
+          <option value="pending">{t("В очереди")}</option>
+          <option value="failed">{t("Ошибка")}</option>
         </select>
       </div>
 
       {loading ? (
-        <p className="px-4 md:px-6 py-4 text-gray-500">Загрузка...</p>
+        <p className="px-4 md:px-6 py-4 text-gray-500">{t("Загрузка...")}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="data-table">
             <thead>
               <tr>
-                <th>Работа</th>
-                <th>Студент</th>
-                <th>Группа</th>
-                <th>Учитель</th>
-                <th>Дата</th>
-                <th>Совпадения</th>
-                <th>Статус</th>
+                <th>{t("Работа")}</th>
+                <th>{t("Студент")}</th>
+                <th>{t("Группа")}</th>
+                <th>{t("Учитель")}</th>
+                <th>{t("Дата")}</th>
+                <th>{t("Совпадения")}</th>
+                <th>{t("Статус")}</th>
                 <th />
               </tr>
             </thead>
@@ -111,7 +113,7 @@ export default function AdminChecksPage() {
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="table-empty">
-                    {search || statusFilter ? "Ничего не найдено" : "Проверок в организации нет."}
+                    {search || statusFilter ? t("Ничего не найдено") : t("Проверок в организации нет.")}
                   </td>
                 </tr>
               ) : (
@@ -122,7 +124,7 @@ export default function AdminChecksPage() {
                         {c.work_title || c.filename}
                       </p>
                       {c.word_count != null && (
-                        <p className="text-xs text-gray-500 mt-0.5">{c.word_count} слов</p>
+                        <p className="text-xs text-gray-500 mt-0.5">{t("{n} сл.", { n: c.word_count })}</p>
                       )}
                     </td>
                     <td className="text-gray-700 text-xs">
@@ -135,7 +137,7 @@ export default function AdminChecksPage() {
                       {c.teacher_email || <span className="text-gray-300">—</span>}
                     </td>
                     <td className="text-gray-500 whitespace-nowrap text-xs">
-                      {new Date(c.created_at).toLocaleDateString("ru", {
+                      {date(c.created_at, {
                         day: "2-digit", month: "2-digit", year: "numeric",
                       })}
                     </td>
@@ -143,7 +145,7 @@ export default function AdminChecksPage() {
                       <Similarity value={c.similarity_percent} />
                     </td>
                     <td>
-                      <Status tone={STATUS_TONE[c.status]}>{STATUS_LABEL[c.status] ?? c.status}</Status>
+                      <Status tone={STATUS_TONE[c.status]}>{STATUS_LABEL[c.status] ? t(STATUS_LABEL[c.status]) : c.status}</Status>
                     </td>
                     <td>
                       <button
@@ -151,7 +153,7 @@ export default function AdminChecksPage() {
                         disabled={c.status !== "done"}
                         className="link"
                       >
-                        Открыть
+                        {t("Открыть")}
                       </button>
                     </td>
                   </tr>
@@ -161,7 +163,7 @@ export default function AdminChecksPage() {
           </table>
           {filtered.length > 0 && (
             <div className="px-4 md:px-6 py-3 text-xs text-gray-500">
-              Показано {filtered.length} из {checks.length}
+              {t("Показано {n} из {total}", { n: filtered.length, total: checks.length })}
             </div>
           )}
         </div>

@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { getUser, clearAuth } from "@/lib/auth";
 import { DEMO } from "@/lib/demo";
+import { LangSwitch, useT } from "@/lib/i18n";
 import type { AuthUser } from "@/lib/auth";
 import { Icon, Logo, type IconName } from "./ui";
 
@@ -23,8 +24,23 @@ function stopImpersonation() {
 }
 
 function ImpersonationBanner() {
-  // Плашку убрали по просьбе: возврат к суперадмину — в переключателе ролей сайдбара.
-  return null;
+  const { t } = useT();
+  const [name, setName] = useState<string | null>(null);
+
+  useEffect(() => {
+    setName(localStorage.getItem("impersonation_target_name"));
+  }, []);
+
+  if (!name) return null;
+
+  return (
+    <div className="fixed top-0 left-0 right-0 z-50 bg-purple-600 text-white text-xs px-4 py-2 flex items-center justify-between">
+      <span>{t("Вы вошли от имени:")} <strong>{name}</strong></span>
+      <button onClick={stopImpersonation} className="underline hover:no-underline ml-4">
+        {t("Вернуться к суперадмину")}
+      </button>
+    </div>
+  );
 }
 
 interface PickerUser { id: string; email: string; full_name: string; role: string; status: string; }
@@ -36,6 +52,7 @@ const ROLES: { key: AuthUser["role"]; label: string; icon: IconName; home: strin
 ];
 
 function AccountMenu({ user }: { user: AuthUser }) {
+  const { t } = useT();
   const router = useRouter();
   const pathname = usePathname();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -136,19 +153,19 @@ function AccountMenu({ user }: { user: AuthUser }) {
         <div className="absolute inset-x-2 bottom-full max-h-[70dvh] overflow-y-auto p-1.5 bg-white rounded-2xl shadow-[0_0_0_1px_rgba(24,24,27,0.05),0_2px_4px_rgba(24,24,27,0.03),0_8px_16px_rgba(24,24,27,0.04),0_24px_48px_rgba(24,24,27,0.08)]">
           <Link href="/settings" onClick={() => setOpen(false)} className={row}>
             <Icon name="settings" className="text-gray-500" />
-            Настройки
+            {t("Настройки")}
           </Link>
 
           {isImpersonating && (
             <button type="button" onClick={stopImpersonation} className={row}>
               <Icon name="shield" className="text-gray-500" />
-              Вернуться к суперадмину
+              {t("Вернуться к суперадмину")}
             </button>
           )}
 
           {canSwitch && !isImpersonating && (
             <div className="my-1 py-1 border-y">
-              <p className="px-2.5 py-1 text-xs text-gray-500">Войти как</p>
+              <p className="px-2.5 py-1 text-xs text-gray-500">{t("Войти как")}</p>
               {ROLES.map((r) => (
                 <div key={r.key}>
                   <button
@@ -159,7 +176,7 @@ function AccountMenu({ user }: { user: AuthUser }) {
                     className={`${row} ${r.key === user.role ? "font-medium" : ""}`}
                   >
                     <Icon name={r.icon} className="text-gray-500" />
-                    <span className="flex-1">{r.label}</span>
+                    <span className="flex-1">{t(r.label)}</span>
                     {r.key === user.role && <Icon name="check" className="text-green-600" />}
                     {!DEMO && r.key !== user.role && (
                       <Icon name="chevron" className={`text-gray-400 ${pickerRole === r.key ? "rotate-180" : ""}`} />
@@ -168,9 +185,9 @@ function AccountMenu({ user }: { user: AuthUser }) {
                   {pickerRole === r.key && (
                     <div className="max-h-48 overflow-y-auto pl-6">
                       {loading ? (
-                        <p className="text-xs text-gray-500 px-2.5 py-2">Загрузка...</p>
+                        <p className="text-xs text-gray-500 px-2.5 py-2">{t("Загрузка...")}</p>
                       ) : pickerUsers.length === 0 ? (
-                        <p className="text-xs text-gray-500 px-2.5 py-2">Нет активных пользователей</p>
+                        <p className="text-xs text-gray-500 px-2.5 py-2">{t("Нет активных пользователей")}</p>
                       ) : (
                         pickerUsers.map((u) => (
                           <button
@@ -197,7 +214,7 @@ function AccountMenu({ user }: { user: AuthUser }) {
             className={`${row} !text-red-700`}
           >
             <Icon name="logout" />
-            Выйти
+            {t("Выйти")}
           </button>
         </div>
       )}
@@ -214,7 +231,7 @@ function AccountMenu({ user }: { user: AuthUser }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium truncate">{user.full_name || user.email}</span>
-          <span className="block text-xs text-gray-500">{ROLE_LABELS[user.role]}</span>
+          <span className="block text-xs text-gray-500">{t(ROLE_LABELS[user.role])}</span>
         </span>
         <Icon name="updown" className="text-gray-500" />
       </button>
@@ -237,7 +254,6 @@ const NAV: Record<AuthUser["role"], NavItem[]> = {
     { href: "/admin/checks", label: "Все проверки школы", icon: "clock" },
     { href: "/admin/repository", label: "Репозиторий работ", icon: "library" },
     { href: "/admin/api-keys", label: "API-ключи", icon: "key" },
-    { href: "/admin/integrations", label: "Интеграции LMS", icon: "server" },
     { href: "/settings", label: "Настройки", icon: "settings" },
   ],
   superadmin: [
@@ -261,6 +277,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const { t } = useT();
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -297,7 +314,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           type="button"
           onClick={() => setMenuOpen(!menuOpen)}
           aria-expanded={menuOpen}
-          aria-label={menuOpen ? "Закрыть меню" : "Меню"}
+          aria-label={menuOpen ? t("Закрыть меню") : t("Меню")}
           className="p-3 -mr-3 text-gray-700"
         >
           <Icon name={menuOpen ? "close" : "menu"} />
@@ -322,7 +339,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 className="flex items-center gap-2.5 h-8 px-2 text-sm text-gray-400 cursor-not-allowed select-none"
               >
                 <Icon name={item.icon} />
-                {item.label}
+                {t(item.label)}
               </span>
             ) : (
               <Link
@@ -336,12 +353,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <Icon name={item.icon} className={isActive(item.href) ? "text-gray-800" : "text-gray-500"} />
-                {item.label}
+                {t(item.label)}
               </Link>
             )
           )}
         </nav>
 
+        <div className="px-4 pt-2">
+          <LangSwitch className="w-full" />
+        </div>
         <AccountMenu user={user} />
       </aside>
 

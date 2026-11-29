@@ -67,5 +67,10 @@ class Settings(BaseSettings):
     # Public base URL of this API (used in JWKS, OIDC redirects, Canvas launch URLs)
     API_PUBLIC_URL: str = "http://localhost:8000"
 
+    # Monitoring — пустой DSN → Sentry выключен
+    SENTRY_DSN: str = ""
+    SENTRY_ENVIRONMENT: str = "production"
+    SENTRY_TRACES_SAMPLE_RATE: float = 0.05
+
 
 settings = Settings()

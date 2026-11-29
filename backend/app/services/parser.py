@@ -92,6 +92,30 @@ def _parse_docx(path: str) -> ParseResult:
     )
 
 
+_OCR_LANG = "uzb+uzb_cyrl+rus+eng"
+
+
+def _ocr_pdf_page(path: str, page_index: int) -> str | None:
+    """Рендер страницы PDF → Tesseract (uz/ru). None если OCR недоступен."""
+    try:
+        import pypdfium2 as pdfium
+        import pytesseract
+        from PIL import Image
+    except ImportError:
+        return None
+    try:
+        doc = pdfium.PdfDocument(path)
+        page = doc[page_index]
+        bitmap = page.render(scale=2)
+        pil = bitmap.to_pil()
+        if not isinstance(pil, Image.Image):
+            pil = Image.fromarray(pil)
+        text = pytesseract.image_to_string(pil, lang=_OCR_LANG) or ""
+        return text.strip() or None
+    except Exception:
+        return None
+
+
 def _parse_pdf(path: str) -> ParseResult:
     from pypdf import PdfReader
 
@@ -104,18 +128,12 @@ def _parse_pdf(path: str) -> ParseResult:
     for page_num, page in enumerate(reader.pages):
         text = page.extract_text() or ""
 
-        # If page has very little text, try OCR (optional — requires Tesseract)
+        # Мало текста — вероятно скан → OCR (uz-Latn / uz-Cyrl / ru)
         if len(text.strip()) < 50:
-            try:
-                import io
-                import pytesseract
-                from PIL import Image
-
-                # pypdf doesn't render pages to images; skip OCR here
-                # OCR will be added in a future stage with a rendering library
-                pass
-            except Exception:
-                pass
+            ocr_text = _ocr_pdf_page(path, page_num)
+            if ocr_text:
+                text = ocr_text
+                ocr_used = True
 
         if text.strip():
             start = char_offset

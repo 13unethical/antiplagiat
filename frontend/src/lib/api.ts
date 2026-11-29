@@ -83,6 +83,25 @@ async function apiFetchInternal<T>(
   return res.json() as Promise<T>;
 }
 
+export async function downloadPdfReport(
+  checkId: string,
+  kind: "plagiarism" | "ai" | "flagged",
+): Promise<void> {
+  if (DEMO) {
+    throw new Error("Демо-режим: скачивание отчётов доступно после подключения бэкенда.");
+  }
+  const { token, filename } = await apiFetch<{ token: string; filename: string }>(
+    `/api/v1/checks/${checkId}/pdf-ticket?kind=${kind}`,
+  );
+  const a = document.createElement("a");
+  a.href = `${BASE_URL}/api/v1/checks/pdf-file/${encodeURIComponent(token)}`;
+  a.download = filename;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 export async function apiFetch<T = unknown>(
   path: string,
   options: RequestInit & { authToken?: string } = {},

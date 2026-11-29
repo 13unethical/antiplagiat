@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { PageHeader, Stats, Status, type Tone } from "../../ui";
+import { useT } from "@/lib/i18n";
 
 interface ApiLogEntry {
   id: string;
@@ -30,6 +31,7 @@ function statusTone(code: number): Tone {
 }
 
 export default function ApiLogPage() {
+  const { t, dateTime } = useT();
   const [logs, setLogs] = useState<ApiLogEntry[]>([]);
   const [stats, setStats] = useState<ApiLogStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -48,13 +50,13 @@ export default function ApiLogPage() {
 
   return (
     <>
-      <PageHeader title="API и журнал запросов" />
+      <PageHeader title={t("API и журнал запросов")} />
       <Stats
         items={[
-          { label: "Запросы", value: stats?.requests_today ?? "—", note: "сегодня, по ключам школ" },
-          { label: "Ошибки 4xx и 5xx", value: stats?.errors_today ?? "—", note: "сегодня" },
-          { label: "Превышен лимит (429)", value: stats?.limit_hits_today ?? "—", note: "сегодня" },
-          { label: "Среднее время ответа", value: stats ? `${stats.avg_response_ms} мс` : "—", note: "сегодня" },
+          { label: t("Запросы"), value: stats?.requests_today ?? "—", note: t("сегодня, по ключам школ") },
+          { label: t("Ошибки 4xx и 5xx"), value: stats?.errors_today ?? "—", note: t("сегодня") },
+          { label: t("Превышен лимит (429)"), value: stats?.limit_hits_today ?? "—", note: t("сегодня") },
+          { label: t("Среднее время ответа"), value: stats ? `${stats.avg_response_ms} ${t("мс")}` : "—", note: t("сегодня") },
         ]}
       />
 
@@ -62,32 +64,32 @@ export default function ApiLogPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>Время</th>
-              <th>Школа</th>
-              <th>Ключ</th>
-              <th>Запрос</th>
-              <th>Статус</th>
-              <th>Длительность</th>
+              <th>{t("Время")}</th>
+              <th>{t("Школа")}</th>
+              <th>{t("Ключ")}</th>
+              <th>{t("Запрос")}</th>
+              <th>{t("Статус")}</th>
+              <th>{t("Длительность")}</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
                 <td colSpan={6} className="table-empty">
-                  Загрузка...
+                  {t("Загрузка...")}
                 </td>
               </tr>
             ) : logs.length === 0 ? (
               <tr>
                 <td colSpan={6} className="table-empty">
-                  Нет API-запросов
+                  {t("Нет API-запросов")}
                 </td>
               </tr>
             ) : (
               logs.map((r) => (
                 <tr key={r.id}>
                   <td className="text-gray-500 text-xs whitespace-nowrap">
-                    {new Date(r.created_at).toLocaleString("ru")}
+                    {dateTime(r.created_at)}
                   </td>
                   <td className="text-gray-700 text-xs">
                     {r.org_name ?? "—"}
@@ -100,7 +102,7 @@ export default function ApiLogPage() {
                     <Status tone={statusTone(r.status_code)}>{r.status_code}</Status>
                   </td>
                   <td className="text-gray-500 text-xs">
-                    {r.response_ms != null ? `${r.response_ms} мс` : "—"}
+                    {r.response_ms != null ? `${r.response_ms} ${t("мс")}` : "—"}
                   </td>
                 </tr>
               ))
@@ -109,7 +111,7 @@ export default function ApiLogPage() {
         </table>
         {logs.length > 0 && (
           <div className="px-4 md:px-6 py-3 text-xs text-gray-500">
-            Показано запросов: {logs.length}
+            {t("Показано запросов: {n}", { n: logs.length })}
           </div>
         )}
       </div>

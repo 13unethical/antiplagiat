@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { Icon, PageHeader, Stats, Status } from "../../ui";
+import { useT } from "@/lib/i18n";
 
 interface ModelVersion {
   id: string;
@@ -22,6 +23,7 @@ interface DatasetStats {
 }
 
 export default function ModelsPage() {
+  const { t, date } = useT();
   const [versions, setVersions] = useState<ModelVersion[]>([]);
   const [datasetStats, setDatasetStats] = useState<DatasetStats>({});
   const [loading, setLoading] = useState(true);
@@ -61,7 +63,7 @@ export default function ModelsPage() {
       await apiFetch(`/api/v1/admin/model-versions/${id}/activate`, { method: "PATCH" });
       await fetchData();
     } catch (e) {
-      alert(e instanceof ApiError ? e.message : "Ошибка активации");
+      alert(e instanceof ApiError ? e.message : t("Ошибка активации"));
     } finally {
       setActivating(null);
     }
@@ -69,7 +71,7 @@ export default function ModelsPage() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.version.trim()) { setFormError("Укажите версию"); return; }
+    if (!form.version.trim()) { setFormError(t("Укажите версию")); return; }
     setSaving(true);
     setFormError("");
     try {
@@ -95,7 +97,7 @@ export default function ModelsPage() {
       setForm({ model_type: "ai_detector", version: "", description: "", fpr: "", tpr_at_1: "", auroc: "", f1: "", dataset_size: "", languages: "" });
       await fetchData();
     } catch (e) {
-      setFormError(e instanceof ApiError ? e.message : "Ошибка");
+      setFormError(e instanceof ApiError ? e.message : t("Ошибка"));
     } finally {
       setSaving(false);
     }
@@ -107,17 +109,17 @@ export default function ModelsPage() {
 
   return (
     <>
-      <PageHeader title="Модели детектора">
+      <PageHeader title={t("Модели детектора")}>
         <button onClick={() => setShowForm(!showForm)} className="btn btn-primary">
           <Icon name="plus" />
-          Добавить версию
+          {t("Добавить версию")}
         </button>
       </PageHeader>
 
       <div className="grid md:grid-cols-2 gap-px bg-gray-200 border-b">
         <div className="bg-white px-4 md:px-6 py-4">
-          <p className="text-xs text-gray-500">ИИ-детектор</p>
-          <p className="mt-1.5 text-base font-semibold">{activeAi?.version ?? "Нет активной версии"}</p>
+          <p className="text-xs text-gray-500">{t("ИИ-детектор")}</p>
+          <p className="mt-1.5 text-base font-semibold">{activeAi?.version ?? t("Нет активной версии")}</p>
           {activeAi && (
             <p className="mt-0.5 text-xs text-gray-500">
               {[
@@ -129,31 +131,31 @@ export default function ModelsPage() {
           )}
         </div>
         <div className="bg-white px-4 md:px-6 py-4">
-          <p className="text-xs text-gray-500">Детектор машинного перевода</p>
-          <p className="mt-1.5 text-base font-semibold">{activeMt?.version ?? "Нет активной версии"}</p>
-          <p className="mt-0.5 text-xs text-gray-500">{activeMt ? activeMt.description : "используется heuristic-v0"}</p>
+          <p className="text-xs text-gray-500">{t("Детектор машинного перевода")}</p>
+          <p className="mt-1.5 text-base font-semibold">{activeMt?.version ?? t("Нет активной версии")}</p>
+          <p className="mt-0.5 text-xs text-gray-500">{activeMt ? activeMt.description : t("используется heuristic-v0")}</p>
         </div>
       </div>
 
       {/* Add version form */}
       {showForm && (
         <div className="form-block">
-          <h2 className="font-semibold text-base">Добавить версию модели</h2>
+          <h2 className="font-semibold text-base">{t("Добавить версию модели")}</h2>
           <form onSubmit={handleCreate} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="field-label">Тип модели</label>
+                <label className="field-label">{t("Тип модели")}</label>
                 <select
                   value={form.model_type}
                   onChange={(e) => setForm((f) => ({ ...f, model_type: e.target.value }))}
                   className="field"
                 >
-                  <option value="ai_detector">ИИ-детектор</option>
-                  <option value="mt_detector">MT-детектор</option>
+                  <option value="ai_detector">{t("ИИ-детектор")}</option>
+                  <option value="mt_detector">{t("MT-детектор")}</option>
                 </select>
               </div>
               <div>
-                <label className="field-label">Версия</label>
+                <label className="field-label">{t("Версия")}</label>
                 <input
                   value={form.version}
                   onChange={(e) => setForm((f) => ({ ...f, version: e.target.value }))}
@@ -163,11 +165,11 @@ export default function ModelsPage() {
               </div>
             </div>
             <div>
-              <label className="field-label">Описание</label>
+              <label className="field-label">{t("Описание")}</label>
               <input
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                placeholder="XLM-RoBERTa large, аугментации NLLB"
+                placeholder={t("XLM-RoBERTa large, аугментации NLLB")}
                 className="field"
               />
             </div>
@@ -181,7 +183,7 @@ export default function ModelsPage() {
                 { key: "languages", label: "Языки" },
               ].map(({ key, label }) => (
                 <div key={key}>
-                  <label className="field-label">{label}</label>
+                  <label className="field-label">{t(label)}</label>
                   <input
                     value={(form as Record<string, string>)[key]}
                     onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
@@ -198,14 +200,14 @@ export default function ModelsPage() {
                 disabled={saving}
                 className="btn btn-primary"
               >
-                {saving ? "Сохранение..." : "Добавить"}
+                {saving ? t("Сохранение...") : t("Добавить")}
               </button>
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
                 className="btn btn-secondary"
               >
-                Отмена
+                {t("Отмена")}
               </button>
             </div>
           </form>
@@ -213,33 +215,33 @@ export default function ModelsPage() {
       )}
 
       <div className="section-title">
-        <h2>Датасет для дообучения</h2>
-        <span className="text-xs font-normal text-gray-500">всего записей: {totalDataset}</span>
+        <h2>{t("Датасет для дообучения")}</h2>
+        <span className="text-xs font-normal text-gray-500">{t("всего записей: {n}", { n: totalDataset })}</span>
       </div>
       <Stats
         items={[
-          { label: "Написано человеком", value: loading ? "—" : datasetStats.human_written ?? 0 },
-          { label: "Написано ИИ", value: loading ? "—" : datasetStats.ai_generated ?? 0 },
-          { label: "Машинный перевод", value: loading ? "—" : datasetStats.machine_translated ?? 0 },
+          { label: t("Написано человеком"), value: loading ? "—" : datasetStats.human_written ?? 0 },
+          { label: t("Написано ИИ"), value: loading ? "—" : datasetStats.ai_generated ?? 0 },
+          { label: t("Машинный перевод"), value: loading ? "—" : datasetStats.machine_translated ?? 0 },
         ]}
       />
       <p className="px-4 md:px-6 py-3 border-b text-xs text-gray-500">
-        Записи добавляются вердиктом «Добавить в датасет» в разделе споров
+        {t("Записи добавляются вердиктом «Добавить в датасет» в разделе споров")}
       </p>
 
-      <h2 className="section-title">Все версии</h2>
+      <h2 className="section-title">{t("Все версии")}</h2>
       <div className="overflow-x-auto">
         <table className="data-table">
           <thead>
             <tr>
-              <th>Версия</th>
-              <th>Тип</th>
+              <th>{t("Версия")}</th>
+              <th>{t("Тип")}</th>
               <th>FPR</th>
               <th>TPR@1%</th>
               <th>F1</th>
-              <th>Датасет</th>
-              <th>Добавлена</th>
-              <th>Статус</th>
+              <th>{t("Датасет")}</th>
+              <th>{t("Добавлена")}</th>
+              <th>{t("Статус")}</th>
               <th />
             </tr>
           </thead>
@@ -247,7 +249,7 @@ export default function ModelsPage() {
             {loading || versions.length === 0 ? (
               <tr>
                 <td colSpan={9} className="table-empty">
-                  {loading ? "Загрузка..." : "Нет зарегистрированных версий. Сейчас работает эвристика"}
+                  {loading ? t("Загрузка...") : t("Нет зарегистрированных версий. Сейчас работает эвристика")}
                 </td>
               </tr>
             ) : (
@@ -257,19 +259,19 @@ export default function ModelsPage() {
                     <p className="font-medium text-gray-900">{v.version}</p>
                     {v.description && <p className="text-xs text-gray-500">{v.description}</p>}
                   </td>
-                  <td className="text-gray-700 whitespace-nowrap">{v.model_type === "ai_detector" ? "ИИ-детектор" : "Машинный перевод"}</td>
+                  <td className="text-gray-700 whitespace-nowrap">{v.model_type === "ai_detector" ? t("ИИ-детектор") : t("Машинный перевод")}</td>
                   <td>{v.metrics.fpr !== undefined ? `${((v.metrics.fpr as number) * 100).toFixed(1)}%` : "—"}</td>
                   <td>{v.metrics.tpr_at_1pct !== undefined ? `${((v.metrics.tpr_at_1pct as number) * 100).toFixed(0)}%` : "—"}</td>
                   <td>{v.metrics.f1 !== undefined ? `${((v.metrics.f1 as number) * 100).toFixed(0)}%` : "—"}</td>
                   <td>{v.metrics.dataset_size !== undefined ? (v.metrics.dataset_size as number).toLocaleString("ru") : "—"}</td>
-                  <td className="text-gray-500 text-xs whitespace-nowrap">{new Date(v.created_at).toLocaleDateString("ru")}</td>
+                  <td className="text-gray-500 text-xs whitespace-nowrap">{date(v.created_at)}</td>
                   <td>
-                    <Status tone={v.is_active ? "green" : "gray"}>{v.is_active ? "Активна" : "Не активна"}</Status>
+                    <Status tone={v.is_active ? "green" : "gray"}>{v.is_active ? t("Активна") : t("Не активна")}</Status>
                   </td>
                   <td>
                     {!v.is_active && (
                       <button onClick={() => activate(v.id)} disabled={activating === v.id} className="link">
-                        {activating === v.id ? "Запуск..." : "Развернуть"}
+                        {activating === v.id ? t("Запуск...") : t("Развернуть")}
                       </button>
                     )}
                   </td>

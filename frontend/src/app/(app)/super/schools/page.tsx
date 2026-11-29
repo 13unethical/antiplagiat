@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { apiFetch, ApiError } from "@/lib/api";
 import { Icon, Notice, PageHeader, Status } from "../../ui";
+import { useT } from "@/lib/i18n";
 
 interface Organization {
   id: string;
@@ -26,18 +27,17 @@ interface User {
 type MsgState = { text: string; kind: "ok" | "err" } | null;
 
 export default function SchoolsPage() {
+  const { t, num, date } = useT();
   const router = useRouter();
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [showCreate, setShowCreate] = useState(false);
-  const [inviteForm, setInviteForm] = useState<{ orgId: string; email: string; full_name: string } | null>(null);
+  const [inviteForm, setInviteForm] = useState<{ orgId: string; email: string } | null>(null);
   const [editForm, setEditForm] = useState<Organization | null>(null);
   const [newOrg, setNewOrg] = useState({ name: "", seats_limit: 10, monthly_quota: 1000 });
   const [msg, setMsg] = useState<MsgState>(null);
   const [loading, setLoading] = useState(true);
   const [expandedOrg, setExpandedOrg] = useState<string | null>(null);
-  const [creds, setCreds] = useState<{ email: string; password: string; role: string } | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -62,10 +62,10 @@ export default function SchoolsPage() {
       });
       setShowCreate(false);
       setNewOrg({ name: "", seats_limit: 10, monthly_quota: 1000 });
-      setMsg({ text: "Школа создана", kind: "ok" });
+      setMsg({ text: t("Школа создана"), kind: "ok" });
       fetchData();
     } catch (err) {
-      setMsg({ text: err instanceof ApiError ? err.message : "Ошибка", kind: "err" });
+      setMsg({ text: err instanceof ApiError ? err.message : t("Ошибка"), kind: "err" });
     }
   }
 
@@ -83,10 +83,10 @@ export default function SchoolsPage() {
         }),
       });
       setEditForm(null);
-      setMsg({ text: "Лимиты обновлены", kind: "ok" });
+      setMsg({ text: t("Лимиты обновлены"), kind: "ok" });
       fetchData();
     } catch (err) {
-      setMsg({ text: err instanceof ApiError ? err.message : "Ошибка", kind: "err" });
+      setMsg({ text: err instanceof ApiError ? err.message : t("Ошибка"), kind: "err" });
     }
   }
 
@@ -116,7 +116,7 @@ export default function SchoolsPage() {
       }
       window.location.href = targetUser.role === "teacher" ? "/checks" : "/admin";
     } catch (err) {
-      setMsg({ text: err instanceof ApiError ? err.message : "Ошибка имперсонации", kind: "err" });
+      setMsg({ text: err instanceof ApiError ? err.message : t("Ошибка имперсонации"), kind: "err" });
     }
   }
 
@@ -124,72 +124,48 @@ export default function SchoolsPage() {
     e.preventDefault();
     if (!inviteForm) return;
     try {
-      const created = await apiFetch<{ email: string; password: string; role: string }>(
-        `/api/v1/admin/organizations/${inviteForm.orgId}/admins`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            email: inviteForm.email.trim(),
-            full_name: inviteForm.full_name.trim() || undefined,
-          }),
-        },
-      );
-      setCreds({ email: created.email, password: created.password, role: created.role });
-      setMsg({ text: "Админ создан. Скопируйте логин и пароль — пароль больше не покажется.", kind: "ok" });
+      const inv = await apiFetch<{ token: string }>("/api/v1/admin/invitations", {
+        method: "POST",
+        body: JSON.stringify({
+          email: inviteForm.email,
+          role: "school_admin",
+          org_id: inviteForm.orgId,
+        }),
+      });
+      setMsg({ text: t("Приглашение создано. Токен: {token}", { token: inv.token }), kind: "ok" });
       setInviteForm(null);
       fetchData();
     } catch (err) {
-      setMsg({ text: err instanceof ApiError ? err.message : "Ошибка", kind: "err" });
+      setMsg({ text: err instanceof ApiError ? err.message : t("Ошибка"), kind: "err" });
     }
-  }
-
-  async function resetPassword(userId: string) {
-    if (!confirm("Выпустить новый пароль? Старый перестанет работать.")) return;
-    try {
-      const created = await apiFetch<{ email: string; password: string; role: string }>(
-        `/api/v1/admin/users/${userId}/reset-password`,
-        { method: "POST" },
-      );
-      setCreds({ email: created.email, password: created.password, role: created.role });
-      setMsg({ text: "Новый пароль выпущен. Скопируйте его сейчас.", kind: "ok" });
-    } catch (err) {
-      setMsg({ text: err instanceof ApiError ? err.message : "Ошибка", kind: "err" });
-    }
-  }
-
-  async function copyCreds() {
-    if (!creds) return;
-    await navigator.clipboard.writeText(`Логин: ${creds.email}\nПароль: ${creds.password}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   }
 
   return (
     <>
-      <PageHeader title="Школы и админы">
+      <PageHeader title={t("Школы и админы")}>
         <button onClick={() => setShowCreate(!showCreate)} className="btn btn-primary">
           <Icon name="plus" />
-          Создать школу
+          {t("Создать школу")}
         </button>
       </PageHeader>
 
       {/* Create form */}
       {showCreate && (
         <form onSubmit={createOrg} className="form-block">
-          <h2 className="font-semibold text-base">Новая школа</h2>
+          <h2 className="font-semibold text-base">{t("Новая школа")}</h2>
           <div>
-            <label className="field-label">Название</label>
+            <label className="field-label">{t("Название")}</label>
             <input
               required
               className="field"
-              placeholder="Школа №1"
+              placeholder={t("Школа №1")}
               value={newOrg.name}
               onChange={(e) => setNewOrg({ ...newOrg, name: e.target.value })}
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="field-label">Лимит учителей</label>
+              <label className="field-label">{t("Лимит учителей")}</label>
               <input
                 type="number" min={1}
                 className="field"
@@ -198,7 +174,7 @@ export default function SchoolsPage() {
               />
             </div>
             <div>
-              <label className="field-label">Проверок в месяц</label>
+              <label className="field-label">{t("Проверок в месяц")}</label>
               <input
                 type="number" min={1}
                 className="field"
@@ -208,8 +184,8 @@ export default function SchoolsPage() {
             </div>
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="btn btn-primary">Создать</button>
-            <button type="button" onClick={() => setShowCreate(false)} className="btn btn-secondary">Отмена</button>
+            <button type="submit" className="btn btn-primary">{t("Создать")}</button>
+            <button type="button" onClick={() => setShowCreate(false)} className="btn btn-secondary">{t("Отмена")}</button>
           </div>
         </form>
       )}
@@ -217,10 +193,10 @@ export default function SchoolsPage() {
       {/* Edit limits modal */}
       {editForm && (
         <form onSubmit={saveOrgLimits} className="form-block">
-          <h2 className="font-semibold text-base">Лимиты: {editForm.name}</h2>
+          <h2 className="font-semibold text-base">{t("Лимиты")}: {editForm.name}</h2>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="field-label">Лимит учителей</label>
+              <label className="field-label">{t("Лимит учителей")}</label>
               <input
                 type="number" min={1}
                 className="field"
@@ -229,7 +205,7 @@ export default function SchoolsPage() {
               />
             </div>
             <div>
-              <label className="field-label">Проверок в месяц</label>
+              <label className="field-label">{t("Проверок в месяц")}</label>
               <input
                 type="number" min={1}
                 className="field"
@@ -238,7 +214,7 @@ export default function SchoolsPage() {
               />
             </div>
             <div>
-              <label className="field-label">Тариф</label>
+              <label className="field-label">{t("Тариф")}</label>
               <select
                 className="field"
                 value={editForm.plan}
@@ -250,7 +226,7 @@ export default function SchoolsPage() {
               </select>
             </div>
             <div>
-              <label className="field-label">Действует до</label>
+              <label className="field-label">{t("Действует до")}</label>
               <input
                 type="date"
                 className="field"
@@ -260,22 +236,16 @@ export default function SchoolsPage() {
             </div>
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="btn btn-primary">Сохранить</button>
-            <button type="button" onClick={() => setEditForm(null)} className="btn btn-secondary">Отмена</button>
+            <button type="submit" className="btn btn-primary">{t("Сохранить")}</button>
+            <button type="button" onClick={() => setEditForm(null)} className="btn btn-secondary">{t("Отмена")}</button>
           </div>
         </form>
       )}
 
+      {/* Invite admin form */}
       {inviteForm && (
-        <form onSubmit={sendInvite} className="form-block space-y-3">
-          <h2 className="font-semibold text-base">Создать администратора школы</h2>
-          <p className="text-xs text-gray-500">Сразу выдадим логин (email) и пароль — передайте их админу.</p>
-          <input
-            value={inviteForm.full_name}
-            onChange={(e) => setInviteForm({ ...inviteForm, full_name: e.target.value })}
-            placeholder="Имя"
-            className="field"
-          />
+        <form onSubmit={sendInvite} className="form-block">
+          <h2 className="font-semibold text-base">{t("Пригласить администратора школы")}</h2>
           <input
             type="email" required
             value={inviteForm.email}
@@ -284,54 +254,37 @@ export default function SchoolsPage() {
             className="field"
           />
           <div className="flex gap-2">
-            <button type="submit" className="btn btn-primary">Создать</button>
-            <button type="button" onClick={() => setInviteForm(null)} className="btn btn-secondary">Отмена</button>
+            <button type="submit" className="btn btn-primary">{t("Отправить")}</button>
+            <button type="button" onClick={() => setInviteForm(null)} className="btn btn-secondary">{t("Отмена")}</button>
           </div>
         </form>
       )}
 
+      {/* Message */}
       {msg && <Notice kind={msg.kind} onClose={() => setMsg(null)}>{msg.text}</Notice>}
-
-      {creds && (
-        <div className="mx-4 md:mx-6 my-4 p-4 border rounded-xl bg-gray-50 space-y-2">
-          <p className="text-sm font-medium text-gray-900">
-            Данные для входа ({creds.role === "teacher" ? "учитель" : "админ школы"})
-          </p>
-          <div className="text-sm font-mono break-all">
-            <div>Логин: {creds.email}</div>
-            <div>Пароль: {creds.password}</div>
-          </div>
-          <div className="flex gap-2">
-            <button type="button" onClick={copyCreds} className="btn btn-secondary">
-              {copied ? "Скопировано" : "Копировать"}
-            </button>
-            <button type="button" onClick={() => setCreds(null)} className="btn btn-secondary">Закрыть</button>
-          </div>
-        </div>
-      )}
 
       {/* Table */}
       <div className="overflow-x-auto">
         <table className="data-table">
           <thead>
             <tr>
-              <th>Школа</th>
-              <th>Админ</th>
-              <th>Учителя</th>
-              <th>Лимит проверок</th>
-              <th>Тариф</th>
-              <th>Действует до</th>
+              <th>{t("Школа")}</th>
+              <th>{t("Админ")}</th>
+              <th>{t("Учителя")}</th>
+              <th>{t("Лимит проверок")}</th>
+              <th>{t("Тариф")}</th>
+              <th>{t("Действует до")}</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} className="table-empty">Загрузка...</td>
+                <td colSpan={7} className="table-empty">{t("Загрузка...")}</td>
               </tr>
             ) : orgs.length === 0 ? (
               <tr>
-                <td colSpan={7} className="table-empty">Нет школ. Нажмите «Создать школу».</td>
+                <td colSpan={7} className="table-empty">{t("Нет школ. Нажмите «Создать школу».")}</td>
               </tr>
             ) : (
               orgs.map((org) => {
@@ -344,33 +297,37 @@ export default function SchoolsPage() {
                       <td className="font-medium text-gray-900">{org.name}</td>
                       <td className="text-xs text-gray-500">
                         {admin ? (
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex items-center gap-2">
                             <span>{admin.email}</span>
-                            <button onClick={() => handleImpersonate(admin)} className="link">Войти</button>
-                            <button onClick={() => resetPassword(admin.id)} className="link">Пароль</button>
+                            <button
+                              onClick={() => handleImpersonate(admin)}
+                              className="link"
+                            >
+                              {t("Войти")}
+                            </button>
                           </div>
                         ) : (
-                          <span className="text-gray-500">Не назначен</span>
+                          <span className="text-gray-500">{t("Не назначен")}</span>
                         )}
                       </td>
                       <td className="text-gray-700">
                         <button
                           onClick={() => setExpandedOrg(isExpanded ? null : org.id)}
                           aria-expanded={isExpanded}
-                          aria-label={`Учителя школы ${org.name}`}
+                          aria-label={t("Учителя школы {name}", { name: org.name })}
                           className="flex items-center gap-1 whitespace-nowrap hover:text-blue-700 transition-colors"
                         >
                           <span>{teachers.length} / {org.seats_limit}</span>
                           <Icon name="chevron" className={`text-gray-500 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
                         </button>
                       </td>
-                      <td className="text-gray-500">{org.monthly_quota.toLocaleString("ru")} / мес</td>
+                      <td className="text-gray-500">{num(org.monthly_quota)} / {t("мес")}</td>
                       <td>
                         <span className="text-gray-700">{org.plan}</span>
                       </td>
                       <td className="text-gray-500 text-xs">
                         {org.valid_until
-                          ? new Date(org.valid_until).toLocaleDateString("ru")
+                          ? date(org.valid_until)
                           : <span className="text-gray-300">—</span>}
                       </td>
                       <td>
@@ -379,13 +336,13 @@ export default function SchoolsPage() {
                             onClick={() => setEditForm({ ...org })}
                             className="link"
                           >
-                            Лимиты
+                            {t("Лимиты")}
                           </button>
                           <button
-                            onClick={() => setInviteForm({ orgId: org.id, email: "", full_name: "" })}
+                            onClick={() => setInviteForm({ orgId: org.id, email: "" })}
                             className="link"
                           >
-                            {admin ? "Ещё админ" : "Создать админа"}
+                            {admin ? t("Сменить админа") : t("Пригласить админа")}
                           </button>
                         </div>
                       </td>
@@ -394,26 +351,24 @@ export default function SchoolsPage() {
                       <tr className="bg-gray-50">
                         <td colSpan={7} className="px-6 py-3">
                           {teachers.length === 0 ? (
-                            <p className="text-xs text-gray-500">Нет учителей в этой школе</p>
+                            <p className="text-xs text-gray-500">{t("Нет учителей в этой школе")}</p>
                           ) : (
                             <div className="space-y-1">
-                              <p className="text-xs font-medium text-gray-500 mb-2">Учителя школы</p>
-                              {teachers.map((t) => (
-                                <div key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                                  <span className="text-gray-700 w-48 truncate">{t.email}</span>
-                                  <span className="text-gray-500">{t.full_name || "—"}</span>
-                                  <Status tone={t.status === "active" ? "green" : t.status === "pending" ? "amber" : "gray"}>
-                                    {t.status === "active" ? "Активен" : t.status === "pending" ? "Приглашён" : "Отключён"}
+                              <p className="text-xs font-medium text-gray-500 mb-2">{t("Учителя школы")}</p>
+                              {teachers.map((tc) => (
+                                <div key={tc.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                                  <span className="text-gray-700 w-48 truncate">{tc.email}</span>
+                                  <span className="text-gray-500">{tc.full_name || "—"}</span>
+                                  <Status tone={tc.status === "active" ? "green" : tc.status === "pending" ? "amber" : "gray"}>
+                                    {tc.status === "active" ? t("Активен") : tc.status === "pending" ? t("Приглашён") : t("Отключён")}
                                   </Status>
-                                  {t.status === "active" && (
-                                    <>
-                                      <button onClick={() => handleImpersonate(t)} className="link">
-                                        Войти как учитель
-                                      </button>
-                                      <button onClick={() => resetPassword(t.id)} className="link">
-                                        Пароль
-                                      </button>
-                                    </>
+                                  {tc.status === "active" && (
+                                    <button
+                                      onClick={() => handleImpersonate(tc)}
+                                      className="link"
+                                    >
+                                      {t("Войти как учитель")}
+                                    </button>
                                   )}
                                 </div>
                               ))}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { PageHeader, Stats, Status, type Tone } from "../../ui";
+import { useT } from "@/lib/i18n";
 
 interface FlaggedItem {
   id: string;
@@ -40,6 +41,7 @@ const SEVERITY_LABELS: Record<string, string> = {
 const SEVERITY_TONE: Record<string, Tone> = { high: "red", medium: "amber", low: "gray" };
 
 export default function FlaggedPage() {
+  const { t, date } = useT();
   const [items, setItems] = useState<FlaggedItem[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -59,12 +61,12 @@ export default function FlaggedPage() {
 
   return (
     <>
-      <PageHeader title="Попытки обхода" />
+      <PageHeader title={t("Попытки обхода")} />
       <Stats
         items={[
-          { label: "Работ с обходом", value: loading ? "—" : stats?.flagged_this_month ?? 0, note: "за этот месяц, все школы" },
-          { label: "Критичных", value: loading ? "—" : stats?.high_severity_this_month ?? 0, note: "высокая серьёзность" },
-          { label: "Школ с нарушениями", value: loading ? "—" : stats?.orgs_with_flagged ?? 0, note: "за этот месяц" },
+          { label: t("Работ с обходом"), value: loading ? "—" : stats?.flagged_this_month ?? 0, note: t("за этот месяц, все школы") },
+          { label: t("Критичных"), value: loading ? "—" : stats?.high_severity_this_month ?? 0, note: t("высокая серьёзность") },
+          { label: t("Школ с нарушениями"), value: loading ? "—" : stats?.orgs_with_flagged ?? 0, note: t("за этот месяц") },
         ]}
       />
 
@@ -72,12 +74,12 @@ export default function FlaggedPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>Работа</th>
-              <th>Студент</th>
-              <th>Школа</th>
-              <th>Что найдено</th>
-              <th>Серьёзность</th>
-              <th>Дата</th>
+              <th>{t("Работа")}</th>
+              <th>{t("Студент")}</th>
+              <th>{t("Школа")}</th>
+              <th>{t("Что найдено")}</th>
+              <th>{t("Серьёзность")}</th>
+              <th>{t("Дата")}</th>
               <th />
             </tr>
           </thead>
@@ -85,13 +87,13 @@ export default function FlaggedPage() {
             {loading ? (
               <tr>
                 <td colSpan={7} className="table-empty">
-                  Загрузка...
+                  {t("Загрузка...")}
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
                 <td colSpan={7} className="table-empty">
-                  Попыток обхода не найдено
+                  {t("Попыток обхода не найдено")}
                 </td>
               </tr>
             ) : (
@@ -107,20 +109,20 @@ export default function FlaggedPage() {
                     {item.org_name ?? <span className="text-gray-300">—</span>}
                   </td>
                   <td>
-                    <span className="text-gray-700">{item.flags.map((f) => FLAG_LABELS[f] ?? f).join(", ").toLowerCase()}</span>
+                    <span className="text-gray-700">{item.flags.map((f) => (FLAG_LABELS[f] ? t(FLAG_LABELS[f]) : f)).join(", ").toLowerCase()}</span>
                   </td>
                   <td>
-                    <Status tone={SEVERITY_TONE[item.severity]}>{SEVERITY_LABELS[item.severity] ?? item.severity}</Status>
+                    <Status tone={SEVERITY_TONE[item.severity]}>{SEVERITY_LABELS[item.severity] ? t(SEVERITY_LABELS[item.severity]) : item.severity}</Status>
                   </td>
                   <td className="text-gray-500 text-xs">
-                    {new Date(item.created_at).toLocaleDateString("ru")}
+                    {date(item.created_at)}
                   </td>
                   <td>
                     <Link
                       href={`/checks/${item.id}`}
                       className="link"
                     >
-                      Открыть
+                      {t("Открыть")}
                     </Link>
                   </td>
                 </tr>

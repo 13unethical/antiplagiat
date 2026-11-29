@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { Icon, PageHeader } from "../ui";
+import { useT } from "@/lib/i18n";
 
 interface Student {
   id: string;
@@ -17,6 +18,7 @@ interface Group {
 }
 
 export default function GroupsPage() {
+  const { t, p } = useT();
   const [groups, setGroups] = useState<Group[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [showAddGroup, setShowAddGroup] = useState(false);
@@ -32,11 +34,11 @@ export default function GroupsPage() {
       setGroups(data);
       setSelectedGroupId((prev) => prev ?? (data[0]?.id ?? null));
     } catch {
-      setError("Ошибка загрузки групп");
+      setError(t("Ошибка загрузки групп"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchGroups();
@@ -57,7 +59,7 @@ export default function GroupsPage() {
       setNewGroupName("");
       setShowAddGroup(false);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Ошибка");
+      setError(err instanceof ApiError ? err.message : t("Ошибка"));
     }
   }
 
@@ -72,7 +74,7 @@ export default function GroupsPage() {
         return next;
       });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Ошибка");
+      setError(err instanceof ApiError ? err.message : t("Ошибка"));
     }
   }
 
@@ -97,7 +99,7 @@ export default function GroupsPage() {
       setNewStudentName("");
       setShowAddStudent(false);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Ошибка");
+      setError(err instanceof ApiError ? err.message : t("Ошибка"));
     }
   }
 
@@ -116,16 +118,16 @@ export default function GroupsPage() {
         )
       );
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Ошибка");
+      setError(err instanceof ApiError ? err.message : t("Ошибка"));
     }
   }
 
   return (
     <>
-      <PageHeader title="Группы и классы" />
+      <PageHeader title={t("Группы и классы")} />
       <div className="p-4 md:p-8 max-w-5xl mx-auto">
       <p className="text-sm text-gray-600 mb-5">
-        Студенты привязываются к группам: их можно быстро выбрать при проверке
+        {t("Студенты привязываются к группам: их можно быстро выбрать при проверке")}
       </p>
 
       {error && (
@@ -136,7 +138,7 @@ export default function GroupsPage() {
       )}
 
       {loading ? (
-        <div className="text-sm text-gray-400">Загрузка...</div>
+        <div className="text-sm text-gray-400">{t("Загрузка...")}</div>
       ) : (
         <div className="flex flex-col md:flex-row gap-5">
           {/* Groups list */}
@@ -154,11 +156,11 @@ export default function GroupsPage() {
                 >
                   <div>
                     <p className="font-medium text-sm">{g.name}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">{g.students.length} студентов</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{g.students.length} {p(g.students.length, "студент|студента|студентов")}</p>
                   </div>
                   <button
                     onClick={(e) => { e.stopPropagation(); deleteGroup(g.id); }}
-                    aria-label="Удалить группу"
+                    aria-label={t("Удалить группу")}
                     className="p-1.5 rounded-md text-gray-400 hover:text-red-700 hover:bg-red-50 transition-colors"
                   >
                     <Icon name="trash" />
@@ -170,13 +172,13 @@ export default function GroupsPage() {
                   <input
                     autoFocus
                     className="w-full border rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mb-2"
-                    placeholder="11В"
+                    placeholder="11-A"
                     value={newGroupName}
                     onChange={(e) => setNewGroupName(e.target.value)}
                   />
                   <div className="flex gap-1.5">
                     <button type="submit" className="flex-1 bg-blue-600 text-white text-xs py-1 rounded hover:bg-blue-700">OK</button>
-                    <button type="button" onClick={() => setShowAddGroup(false)} className="flex-1 border text-xs py-1 rounded text-gray-600 hover:bg-gray-50">Отмена</button>
+                    <button type="button" onClick={() => setShowAddGroup(false)} className="flex-1 border text-xs py-1 rounded text-gray-600 hover:bg-gray-50">{t("Отмена")}</button>
                   </div>
                 </form>
               ) : (
@@ -184,7 +186,7 @@ export default function GroupsPage() {
                   onClick={() => setShowAddGroup(true)}
                   className="w-full px-4 py-2.5 text-sm text-blue-600 hover:bg-blue-50 transition-colors border-t"
                 >
-                  + Добавить группу
+                  + {t("Добавить группу")}
                 </button>
               )}
             </div>
@@ -194,51 +196,51 @@ export default function GroupsPage() {
           <div className="flex-1">
             {!selectedGroup ? (
               <div className="bg-white border rounded-xl p-10 text-center text-gray-400 text-sm">
-                Выберите группу слева
+                {t("Выберите группу слева")}
               </div>
             ) : (
               <div className="bg-white border rounded-xl overflow-hidden">
                 <div className="flex items-center justify-between px-5 py-3 border-b bg-gray-50">
                   <h2 className="font-semibold text-base">
-                    {selectedGroup.name} · {selectedGroup.students.length} студентов
+                    {selectedGroup.name} · {selectedGroup.students.length} {p(selectedGroup.students.length, "студент|студента|студентов")}
                   </h2>
                   <button
                     onClick={() => setShowAddStudent(true)}
                     className="btn btn-primary"
                   >
                     <Icon name="plus" />
-                    Добавить студента
+                    {t("Добавить студента")}
                   </button>
                 </div>
 
                 {showAddStudent && (
                   <form onSubmit={addStudent} className="px-5 py-3 border-b flex gap-2 items-end">
                     <div className="flex-1">
-                      <label className="block text-xs text-gray-500 mb-1">ФИО студента</label>
+                      <label className="block text-xs text-gray-500 mb-1">{t("ФИО студента")}</label>
                       <input
                         autoFocus
                         required
                         className="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Иванов Иван"
+                        placeholder={t("Иванов Иван")}
                         value={newStudentName}
                         onChange={(e) => setNewStudentName(e.target.value)}
                       />
                     </div>
                     <button type="submit" className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-blue-700">OK</button>
-                    <button type="button" onClick={() => setShowAddStudent(false)} className="border px-3 py-1.5 rounded-lg text-sm text-gray-600 hover:bg-gray-50">Отмена</button>
+                    <button type="button" onClick={() => setShowAddStudent(false)} className="border px-3 py-1.5 rounded-lg text-sm text-gray-600 hover:bg-gray-50">{t("Отмена")}</button>
                   </form>
                 )}
 
                 {selectedGroup.students.length === 0 ? (
                   <div className="px-5 py-10 text-center text-gray-400 text-sm">
-                    Нет студентов. Нажмите «Добавить студента».
+                    {t("Нет студентов. Нажмите «Добавить студента».")}
                   </div>
                 ) : (
                   <table className="w-full text-sm">
                     <thead className="border-b">
                       <tr>
-                        <th className="text-left px-5 py-2.5 text-xs font-medium text-gray-500">ФИО</th>
-                        <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-500">Проверок</th>
+                        <th className="text-left px-5 py-2.5 text-xs font-medium text-gray-500">{t("ФИО")}</th>
+                        <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-500">{t("Проверок")}</th>
                         <th className="px-4 py-2.5" />
                       </tr>
                     </thead>
@@ -254,7 +256,7 @@ export default function GroupsPage() {
                               onClick={() => removeStudent(s.id)}
                               className="text-xs text-gray-500 hover:text-red-700"
                             >
-                              Удалить
+                              {t("Удалить")}
                             </button>
                           </td>
                         </tr>

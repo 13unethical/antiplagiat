@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel
+
+from pydantic import BaseModel, model_validator
 
 
 class MatchOut(BaseModel):
@@ -15,5 +16,14 @@ class MatchOut(BaseModel):
     match_kind: str
     score: float
     created_at: datetime
+    # web | publication | repo — тип источника (не match_kind)
+    source_type: Optional[str] = None
 
     model_config = {"from_attributes": True}
+
+    @model_validator(mode="after")
+    def _fill_source_type(self):
+        if not self.source_type:
+            from app.services.report_sources import resolve_source_type
+            self.source_type = resolve_source_type(self.match_kind, self.source_url)
+        return self

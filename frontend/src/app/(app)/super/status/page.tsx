@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { PageHeader, Stats, Status } from "../../ui";
+import { useT } from "@/lib/i18n";
 
 interface ServiceStatus {
   name: string;
@@ -20,6 +21,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default function StatusPage() {
+  const { t, time } = useT();
   const [services, setServices] = useState<ServiceStatus[]>([]);
   const [lastChecked, setLastChecked] = useState<Date | null>(null);
   const [failed, setFailed] = useState(false);
@@ -40,8 +42,8 @@ export default function StatusPage() {
 
   useEffect(() => {
     fetchStatus();
-    const t = setInterval(fetchStatus, 30_000);
-    return () => clearInterval(t);
+    const timer = setInterval(fetchStatus, 30_000);
+    return () => clearInterval(timer);
   }, []);
 
   const ok = services.filter((s) => s.status === "ok").length;
@@ -50,21 +52,21 @@ export default function StatusPage() {
 
   return (
     <>
-      <PageHeader title="Состояние системы">
+      <PageHeader title={t("Состояние системы")}>
         {lastChecked && (
-          <span className="hidden sm:block text-xs text-gray-500">Обновлено в {lastChecked.toLocaleTimeString("ru")}</span>
+          <span className="hidden sm:block text-xs text-gray-500">{t("Обновлено в {time}", { time: time(lastChecked) })}</span>
         )}
-        <button onClick={fetchStatus} className="btn btn-secondary">Обновить</button>
+        <button onClick={fetchStatus} className="btn btn-secondary">{t("Обновить")}</button>
       </PageHeader>
       <Stats
         items={[
-          { label: "Работает", value: ok },
-          { label: "Требуют внимания", value: warn },
-          { label: "С ошибками", value: error },
+          { label: t("Работает"), value: ok },
+          { label: t("Требуют внимания"), value: warn },
+          { label: t("С ошибками"), value: error },
         ]}
       />
-      {failed && <p role="alert" className="px-4 md:px-6 py-3 border-b text-red-700">Не удалось получить состояние сервисов</p>}
-      {loading && <p className="px-4 md:px-6 py-4 text-gray-500">Загрузка...</p>}
+      {failed && <p role="alert" className="px-4 md:px-6 py-3 border-b text-red-700">{t("Не удалось получить состояние сервисов")}</p>}
+      {loading && <p className="px-4 md:px-6 py-4 text-gray-500">{t("Загрузка...")}</p>}
       <ul className="divide-y divide-gray-100">
         {services.map((s) => (
           <li key={s.name} className="px-4 md:px-6 py-3 flex items-center gap-4">
@@ -73,7 +75,7 @@ export default function StatusPage() {
               {s.detail && <p className="text-xs text-gray-500">{s.detail}</p>}
             </div>
             {s.latency && <span className="text-xs text-gray-500 tabular">{s.latency}</span>}
-            <Status tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Status>
+            <Status tone={STATUS_TONE[s.status]}>{t(STATUS_LABEL[s.status])}</Status>
           </li>
         ))}
       </ul>

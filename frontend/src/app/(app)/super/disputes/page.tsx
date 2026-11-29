@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { PageHeader, Status, Tabs } from "../../ui";
+import { useT } from "@/lib/i18n";
 
 interface Dispute {
   id: string;
@@ -22,6 +23,7 @@ const VERDICT_LABELS: Record<string, string> = {
 };
 
 export default function DisputesPage() {
+  const { t, date, dateTime } = useT();
   const [disputes, setDisputes] = useState<Dispute[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "pending" | "reviewed">("all");
@@ -43,7 +45,7 @@ export default function DisputesPage() {
       });
       setDisputes((prev) => prev.map((d) => (d.id === id ? updated : d)));
     } catch (err) {
-      alert(err instanceof ApiError ? err.message : "Ошибка");
+      alert(err instanceof ApiError ? err.message : t("Ошибка"));
     }
   }
 
@@ -51,20 +53,20 @@ export default function DisputesPage() {
 
   return (
     <>
-      <PageHeader title="Спорные результаты">
-        {pending > 0 && <Status tone="amber">На рассмотрении: {pending}</Status>}
+      <PageHeader title={t("Спорные результаты")}>
+        {pending > 0 && <Status tone="amber">{t("На рассмотрении: {n}", { n: pending })}</Status>}
       </PageHeader>
       <Tabs
         value={filter}
         onChange={setFilter}
-        options={[["all", "Все"], ["pending", "На рассмотрении"], ["reviewed", "Рассмотренные"]]}
+        options={[["all", t("Все")], ["pending", t("На рассмотрении")], ["reviewed", t("Рассмотренные")]]}
       />
 
       {loading ? (
-        <p className="px-4 md:px-6 py-4 text-gray-500">Загрузка...</p>
+        <p className="px-4 md:px-6 py-4 text-gray-500">{t("Загрузка...")}</p>
       ) : disputes.length === 0 ? (
         <div className="table-empty">
-          {filter === "pending" ? "Нет споров на рассмотрении" : "Споров нет"}
+          {filter === "pending" ? t("Нет споров на рассмотрении") : t("Споров нет")}
         </div>
       ) : (
         <div className="divide-y">
@@ -73,17 +75,17 @@ export default function DisputesPage() {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="font-mono text-xs text-gray-500">
-                    Проверка {d.check_id.slice(0, 8).toUpperCase()}
+                    {t("Проверка")} {d.check_id.slice(0, 8).toUpperCase()}
                   </p>
                   <p className="text-xs text-gray-500 mt-0.5">
-                    {new Date(d.created_at).toLocaleString("ru", {
+                    {dateTime(d.created_at, {
                       day: "2-digit", month: "2-digit", year: "numeric",
                       hour: "2-digit", minute: "2-digit",
                     })}
                   </p>
                 </div>
                 <Status tone={d.status === "pending" ? "amber" : "gray"}>
-                  {d.status === "pending" ? "На рассмотрении" : d.verdict ? VERDICT_LABELS[d.verdict] ?? d.verdict : "Рассмотрен"}
+                  {d.status === "pending" ? t("На рассмотрении") : d.verdict ? (VERDICT_LABELS[d.verdict] ? t(VERDICT_LABELS[d.verdict]) : d.verdict) : t("Рассмотрен")}
                 </Status>
               </div>
 
@@ -97,25 +99,25 @@ export default function DisputesPage() {
                     onClick={() => resolve(d.id, "human_written")}
                     className="btn btn-secondary"
                   >
-                    Написано человеком
+                    {t("Написано человеком")}
                   </button>
                   <button
                     onClick={() => resolve(d.id, "keep_ai")}
                     className="btn btn-secondary"
                   >
-                    Оставить ИИ-вердикт
+                    {t("Оставить ИИ-вердикт")}
                   </button>
                   <button
                     onClick={() => resolve(d.id, "added_to_dataset")}
                     className="btn btn-secondary"
                   >
-                    Добавить в датасет
+                    {t("Добавить в датасет")}
                   </button>
                 </div>
               )}
               {d.status === "reviewed" && d.resolved_at && (
                 <p className="mt-2 text-xs text-gray-500">
-                  Решено: {new Date(d.resolved_at).toLocaleDateString("ru")}
+                  {t("Решено: {d}", { d: date(d.resolved_at) })}
                 </p>
               )}
             </div>

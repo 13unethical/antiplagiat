@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { PageHeader, Similarity } from "../../ui";
+import { useT } from "@/lib/i18n";
 
 interface RepoDoc {
   id: string;
@@ -18,6 +19,7 @@ interface RepoDoc {
 }
 
 export default function RepositoryPage() {
+  const { t, num, date } = useT();
   const [docs, setDocs] = useState<RepoDoc[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -34,7 +36,7 @@ export default function RepositoryPage() {
   }, []);
 
   async function handleDelete(id: string) {
-    if (!confirm("Удалить работу из репозитория? Она перестанет использоваться для сравнения."))
+    if (!confirm(t("Удалить работу из репозитория? Она перестанет использоваться для сравнения.")))
       return;
     try {
       await apiFetch(`/api/v1/org/repository/${id}`, { method: "DELETE" });
@@ -44,23 +46,23 @@ export default function RepositoryPage() {
 
   return (
     <>
-      <PageHeader title="Репозиторий работ" />
+      <PageHeader title={t("Репозиторий работ")} />
       <p className="px-4 md:px-6 py-3 border-b text-gray-600">
-        {!loading && `Сохранено работ: ${docs.length}. `}
-        Сюда попадают работы, отмеченные «Сохранить в репозиторий», с согласия студента и школы. По запросу работу можно удалить.
+        {!loading && `${t("Сохранено работ: {n}.", { n: docs.length })} `}
+        {t("Сюда попадают работы, отмеченные «Сохранить в репозиторий», с согласия студента и школы. По запросу работу можно удалить.")}
       </p>
 
       <div className="overflow-x-auto">
         <table className="data-table">
           <thead>
             <tr>
-              <th>Работа</th>
-              <th>Студент</th>
-              <th>Группа</th>
-              <th>Учитель</th>
-              <th>Слов</th>
-              <th>Совпадения</th>
-              <th>Сохранено</th>
+              <th>{t("Работа")}</th>
+              <th>{t("Студент")}</th>
+              <th>{t("Группа")}</th>
+              <th>{t("Учитель")}</th>
+              <th>{t("Слов")}</th>
+              <th>{t("Совпадения")}</th>
+              <th>{t("Сохранено")}</th>
               <th />
             </tr>
           </thead>
@@ -71,7 +73,7 @@ export default function RepositoryPage() {
                   colSpan={8}
                   className="table-empty"
                 >
-                  {loading ? "Загрузка..." : "Репозиторий пуст"}
+                  {loading ? t("Загрузка...") : t("Репозиторий пуст")}
                 </td>
               </tr>
             ) : (
@@ -86,20 +88,20 @@ export default function RepositoryPage() {
                     {w.teacher_email || "—"}
                   </td>
                   <td className="text-gray-500">
-                    {w.word_count?.toLocaleString("ru") ?? "—"}
+                    {w.word_count != null ? num(w.word_count) : "—"}
                   </td>
                   <td>
                     <Similarity value={w.similarity_percent} />
                   </td>
                   <td className="text-gray-500 text-xs whitespace-nowrap">
-                    {new Date(w.created_at).toLocaleDateString("ru")}
+                    {date(w.created_at)}
                   </td>
                   <td>
                     <button
                       onClick={() => handleDelete(w.id)}
                       className="link-danger"
                     >
-                      Удалить
+                      {t("Удалить")}
                     </button>
                   </td>
                 </tr>

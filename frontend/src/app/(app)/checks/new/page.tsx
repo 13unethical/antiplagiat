@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { DEMO } from "@/lib/demo";
 import { Icon, PageHeader, Ring } from "../../ui";
 import { matchAuthor, type RosterStudent } from "@/lib/matchAuthor";
+import { useT } from "@/lib/i18n";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MIN_TEXT = 50;
@@ -51,17 +51,8 @@ const labelCls = "block text-xs font-medium text-gray-600 mb-1.5";
 const inputCls =
   "w-full h-9 border border-gray-300 rounded-lg px-3 text-sm bg-white transition-colors hover:border-gray-400/60 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200";
 
-function plural(n: number, one: string, few: string, many: string) {
-  const a = n % 10;
-  const b = n % 100;
-  if (a === 1 && b !== 11) return one;
-  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return few;
-  return many;
-}
-
-const works = (n: number) => `${n} ${plural(n, "работу", "работы", "работ")}`;
-
 export default function NewCheckPage() {
+  const { t, p, num } = useT();
   const fileRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [rejected, setRejected] = useState<string[]>([]);
@@ -78,8 +69,6 @@ export default function NewCheckPage() {
   const [excludeBiblio, setExcludeBiblio] = useState(true);
   const [minWords, setMinWords] = useState(8);
   const [saveToRepo, setSaveToRepo] = useState(false);
-  /** auto | ru | uz | en — авто по умолчанию, ручной выбор при ошибке детекта */
-  const [language, setLanguage] = useState<"auto" | "ru" | "uz" | "en">("auto");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [webhookUrl, setWebhookUrl] = useState("");
   const [requireStudent, setRequireStudent] = useState(false);
@@ -172,18 +161,18 @@ export default function NewCheckPage() {
   const blocker =
     draftLength > 0 && !draftReady
       ? draftLength < MIN_TEXT
-        ? `Вставленный текст слишком короткий: нужно ещё ${MIN_TEXT - draftLength} симв.`
-        : "Вставленный текст длиннее 500 000 символов"
+        ? t("Вставленный текст слишком короткий: нужно ещё {n} симв.", { n: MIN_TEXT - draftLength })
+        : t("Вставленный текст длиннее 500 000 символов")
       : all.length === 0
-      ? "Добавьте хотя бы одну работу"
+      ? t("Добавьте хотя бы одну работу")
       : requireGroup && !groupName
-      ? "Укажите группу: этого требуют настройки школы"
+      ? t("Укажите группу: этого требуют настройки школы")
       : rows.some((r) => r.missing)
-      ? "Укажите автора каждой работы: этого требуют настройки школы"
+      ? t("Укажите автора каждой работы: этого требуют настройки школы")
       : unconfirmed > 0
-      ? `Подтвердите авторов: ${unconfirmed}`
+      ? t("Подтвердите авторов: {n}", { n: unconfirmed })
       : remaining !== null && all.length > remaining
-      ? `Не хватает лимита: доступно ${remaining}, выбрано ${all.length}`
+      ? t("Не хватает лимита: доступно {left}, выбрано {n}", { left: remaining, n: all.length })
       : "";
 
   function addFiles(list: FileList | File[]) {
@@ -192,10 +181,10 @@ export default function NewCheckPage() {
     const seen = new Set(items.filter((i) => i.file).map((i) => `${i.file!.name}:${i.file!.size}`));
     for (const f of Array.from(list)) {
       const id = `${f.name}:${f.size}`;
-      if (!/\.(docx|pdf)$/i.test(f.name)) bad.push(`${f.name}: подходят только DOCX и PDF`);
-      else if (f.size === 0) bad.push(`${f.name}: файл пустой`);
-      else if (f.size > MAX_FILE_SIZE) bad.push(`${f.name}: больше 50 МБ`);
-      else if (seen.has(id)) bad.push(`${f.name}: уже добавлен`);
+      if (!/\.(docx|pdf)$/i.test(f.name)) bad.push(`${f.name}: ${t("подходят только DOCX и PDF")}`);
+      else if (f.size === 0) bad.push(`${f.name}: ${t("файл пустой")}`);
+      else if (f.size > MAX_FILE_SIZE) bad.push(`${f.name}: ${t("больше 50 МБ")}`);
+      else if (seen.has(id)) bad.push(`${f.name}: ${t("уже добавлен")}`);
       else {
         seen.add(id);
         next.push({
@@ -266,7 +255,6 @@ export default function NewCheckPage() {
       form.append("exclude_quotes", String(excludeQuotes));
       form.append("exclude_bibliography", String(excludeBiblio));
       form.append("min_match_words", String(minWords));
-      form.append("language", language);
       try {
         const res = await apiFetch<{ id: string }>("/api/v1/checks", { method: "POST", body: form });
         patchJob(job.key, { state: "processing", checkId: res.id });
@@ -274,7 +262,7 @@ export default function NewCheckPage() {
       } catch (err) {
         patchJob(job.key, {
           state: "failed",
-          error: err instanceof Error ? err.message : "Не удалось загрузить",
+          error: err instanceof Error ? err.message : t("Не удалось загрузить"),
         });
       }
     }
@@ -285,7 +273,7 @@ export default function NewCheckPage() {
     if (blocker) return;
     const list: Job[] = rows.map((r) => ({
       key: r.item.key,
-      label: r.item.title.trim() || r.item.file?.name || "Вставленный текст",
+      label: r.item.title.trim() || r.item.file?.name || t("Вставленный текст"),
       item: r.item,
       author: [r.author, ...r.item.coauthors.map((c) => c.name.trim())].filter(Boolean).join(", "),
       state: "waiting",
@@ -304,15 +292,6 @@ export default function NewCheckPage() {
   }
 
   const processing = jobs.some((j) => j.state === "processing");
-  const router = useRouter();
-
-  // Одна работа → после завершения сразу открываем её отчёт.
-  // Две и более → остаёмся на списке, отчёт открывается по кнопке «Отчёт».
-  useEffect(() => {
-    if (jobs.length !== 1) return;
-    const j = jobs[0];
-    if (j.state === "done" && j.checkId) router.replace(`/checks/${j.checkId}`);
-  }, [jobs, router]);
 
   useEffect(() => {
     if (!processing) return;
@@ -326,7 +305,7 @@ export default function NewCheckPage() {
             if (j.state !== "processing" || !c) return j;
             if (c.status === "done")
               return { ...j, state: "done", similarity: c.similarity_percent, flags: c.flag_count };
-            if (c.status === "failed") return { ...j, state: "failed", error: "Не удалось обработать файл" };
+            if (c.status === "failed") return { ...j, state: "failed", error: t("Не удалось обработать файл") };
             return j;
           })
         );
@@ -356,16 +335,16 @@ export default function NewCheckPage() {
 
     return (
       <>
-      <PageHeader title={finished === jobs.length ? "Проверка завершена" : "Идёт проверка"} />
+      <PageHeader title={finished === jobs.length ? t("Проверка завершена") : t("Идёт проверка")} />
       <div className="p-4 md:p-8 max-w-4xl mx-auto">
         <p className="text-sm text-gray-600 mt-1" role="status">
           {uploading
-            ? "Файлы загружаются. Не закрывайте вкладку до конца загрузки."
+            ? t("Файлы загружаются. Не закрывайте вкладку до конца загрузки.")
             : processing
-            ? "Все файлы загружены. Можно уйти: отчёты появятся в истории."
-            : `Готово: ${done.length}. С ошибкой: ${failed.length}.`}
+            ? t("Все файлы загружены. Можно уйти: отчёты появятся в истории.")
+            : t("Готово: {done}. С ошибкой: {failed}.", { done: done.length, failed: failed.length })}
         </p>
-        {DEMO && <p className="text-sm text-gray-600 mt-1">Демо-режим: файлы не отправляются, результаты примерные.</p>}
+        {DEMO && <p className="text-sm text-gray-600 mt-1">{t("Демо-режим: файлы не отправляются, результаты примерные.")}</p>}
 
         <div className="mt-5 h-1.5 bg-gray-200 rounded-full overflow-hidden">
           <div
@@ -374,35 +353,35 @@ export default function NewCheckPage() {
           />
         </div>
         <p className="text-xs text-gray-500 mt-1.5">
-          {finished} из {jobs.length}
+          {t("{done} из {total}", { done: finished, total: jobs.length })}
         </p>
 
         <ul className="mt-4 bg-white border rounded-xl divide-y">
           {sorted.map((j) => (
             <li key={j.key} className="px-4 py-3 flex items-center gap-4">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium truncate">{j.author || "Автор не указан"}</p>
+                <p className="text-sm font-medium truncate">{j.author || t("Автор не указан")}</p>
                 <p className="text-xs text-gray-500 truncate">{j.label}</p>
                 {j.error && <p className="text-xs text-red-700 mt-0.5">{j.error}</p>}
               </div>
-              {j.state === "waiting" && <span className="text-xs text-gray-500">В очереди</span>}
-              {j.state === "uploading" && <span className="text-xs text-blue-700">Загружается</span>}
-              {j.state === "processing" && <span className="text-xs text-blue-700">Проверяется</span>}
-              {j.state === "failed" && <span className="text-xs text-red-700">Ошибка</span>}
+              {j.state === "waiting" && <span className="text-xs text-gray-500">{t("В очереди")}</span>}
+              {j.state === "uploading" && <span className="text-xs text-blue-700">{t("Загружается")}</span>}
+              {j.state === "processing" && <span className="text-xs text-blue-700">{t("Проверяется")}</span>}
+              {j.state === "failed" && <span className="text-xs text-red-700">{t("Ошибка")}</span>}
               {j.state === "done" && (
                 <>
                   {j.similarity != null && <Ring value={j.similarity} />}
                   <span className="text-xs text-gray-600 tabular">
-                    Совпадения {j.similarity != null ? `${Math.round(j.similarity)}%` : "нет данных"}
+                    {t("Совпадения")} {j.similarity != null ? `${Math.round(j.similarity)}%` : t("нет данных")}
                     {(j.flags ?? 0) > 0 && (
-                      <span className="block text-orange-700">Попытки обхода: {j.flags}</span>
+                      <span className="block text-orange-700">{t("Попытки обхода: {n}", { n: j.flags ?? 0 })}</span>
                     )}
                   </span>
                   <Link
                     href={`/checks/${j.checkId}`}
                     className="text-sm text-blue-700 font-medium hover:underline shrink-0"
                   >
-                    Отчёт
+                    {t("Отчёт")}
                   </Link>
                 </>
               )}
@@ -417,7 +396,7 @@ export default function NewCheckPage() {
               onClick={() => upload(retry)}
               className="btn btn-primary"
             >
-              Повторить загрузку ({retry.length})
+              {t("Повторить загрузку ({n})", { n: retry.length })}
             </button>
           )}
           {!uploading && (
@@ -426,11 +405,11 @@ export default function NewCheckPage() {
               onClick={reset}
               className="btn btn-secondary"
             >
-              Проверить другие работы
+              {t("Проверить другие работы")}
             </button>
           )}
           <Link href="/checks" className="btn text-gray-700 hover:bg-gray-100">
-            История проверок
+            {t("История проверок")}
           </Link>
         </div>
       </div>
@@ -446,26 +425,26 @@ export default function NewCheckPage() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-48">
           <p className="text-sm font-medium truncate" title={r.item.file?.name}>
-            {r.item.file?.name ?? (r.item.title.trim() || "Вставленный текст")}
+            {r.item.file?.name ?? (r.item.title.trim() || t("Вставленный текст"))}
           </p>
           <p className={`text-xs mt-0.5 ${r.problem ? "text-orange-700" : "text-gray-500"}`}>
             {r.missing
-              ? "Укажите автора"
+              ? t("Укажите автора")
               : r.unconfirmed
-              ? "Автор определён по имени файла, проверьте"
+              ? t("Автор определён по имени файла, проверьте")
               : r.author
               ? r.item.author === null
-                ? "Студент найден в группе"
-                : "Автор указан"
-              : "Без автора: сравнить стиль с прошлыми работами не получится"}
+                ? t("Студент найден в группе")
+                : t("Автор указан")
+              : t("Без автора: сравнить стиль с прошлыми работами не получится")}
           </p>
         </div>
         <input
           className={`${inputCls} flex-1 basis-44 ${r.problem ? "!border-orange-400" : ""}`}
           value={r.item.author ?? r.match.name}
           onChange={(e) => patchItem(r.item.key, { author: e.target.value })}
-          placeholder="ФИО автора"
-          aria-label={`Автор: ${r.item.title}`}
+          placeholder={t("ФИО автора")}
+          aria-label={`${t("Автор")}: ${r.item.title}`}
           list="students"
         />
         {r.unconfirmed && (
@@ -474,36 +453,36 @@ export default function NewCheckPage() {
             onClick={() => patchItem(r.item.key, { author: r.author })}
             className="text-sm text-blue-700 font-medium hover:underline"
           >
-            Верно
+            {t("Верно")}
           </button>
         )}
         <button
           type="button"
           onClick={() => removeItem(r.item.key)}
           className="text-sm text-gray-500 hover:text-red-700"
-          aria-label={`Убрать: ${r.item.title}`}
+          aria-label={`${t("Убрать")}: ${r.item.title}`}
         >
-          Убрать
+          {t("Убрать")}
         </button>
       </div>
       <details className="mt-1.5">
         <summary className="text-xs text-gray-500 cursor-pointer w-fit hover:text-gray-800">
-          Название и ID студента
+          {t("Название и ID студента")}
         </summary>
         <div className="grid sm:grid-cols-2 gap-3 mt-2">
           <input
             className={inputCls}
             value={r.item.title}
             onChange={(e) => patchItem(r.item.key, { title: e.target.value })}
-            placeholder="Название работы"
-            aria-label="Название работы"
+            placeholder={t("Название работы")}
+            aria-label={t("Название работы")}
           />
           <input
             className={inputCls}
             value={r.item.studentId}
             onChange={(e) => patchItem(r.item.key, { studentId: e.target.value })}
-            placeholder="ID студента, если есть"
-            aria-label="ID студента"
+            placeholder={t("ID студента, если есть")}
+            aria-label={t("ID студента")}
           />
         </div>
       </details>
@@ -512,7 +491,7 @@ export default function NewCheckPage() {
 
   return (
     <>
-      <PageHeader title="Новая проверка" />
+      <PageHeader title={t("Новая проверка")} />
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:min-h-[calc(100vh-136px)]">
       <div className="p-4 md:p-8">
       <div className="max-w-3xl mx-auto">
@@ -530,7 +509,7 @@ export default function NewCheckPage() {
               textMode === tab.value ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
             }`}
           >
-            {tab.label}
+            {t(tab.label)}
           </button>
         ))}
       </div>
@@ -567,7 +546,7 @@ export default function NewCheckPage() {
               <span className="w-9 h-9 rounded-lg bg-white border shadow-sm flex items-center justify-center text-gray-600">
                 <Icon name="upload" />
               </span>
-              Перетащите сюда файлы работ
+              {t("Перетащите сюда файлы работ")}
             </p>
           )}
           {singleRow?.item.file && (
@@ -578,7 +557,7 @@ export default function NewCheckPage() {
                 onClick={() => removeItem(singleRow.item.key)}
                 className="text-gray-600 hover:text-red-700"
               >
-                Убрать
+                {t("Убрать")}
               </button>
             </p>
           )}
@@ -588,12 +567,12 @@ export default function NewCheckPage() {
               onClick={() => fileRef.current?.click()}
               className={`btn ${items.length > 0 ? "btn-secondary" : "btn-primary"}`}
             >
-              {items.length > 0 ? "Добавить ещё файлы" : "Выбрать файлы"}
+              {items.length > 0 ? t("Добавить ещё файлы") : t("Выбрать файлы")}
             </button>
           </div>
           {items.length === 0 && (
             <p className="text-xs text-gray-500 mt-3">
-              DOCX или PDF до 50 МБ. Сканы распознаются.
+              {t("DOCX или PDF до 50 МБ. Сканы распознаются.")}
             </p>
           )}
         </div>
@@ -606,16 +585,16 @@ export default function NewCheckPage() {
             className="w-full px-4 py-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 rounded-t-xl"
             value={draft.text}
             onChange={(e) => setDraft((d) => ({ ...d, text: e.target.value }))}
-            placeholder="Вставьте текст работы (минимум 50 символов)"
-            aria-label="Текст работы"
+            placeholder={t("Вставьте текст работы (минимум 50 символов)")}
+            aria-label={t("Текст работы")}
           />
           <div className="px-4 py-2 border-t bg-gray-50 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-gray-600">
             <span>
-              {draftLength.toLocaleString("ru")} символов, {draft.text.trim().split(/\s+/).filter(Boolean).length} слов
+              {t("{chars} симв., {words} сл.", { chars: num(draftLength), words: draft.text.trim().split(/\s+/).filter(Boolean).length })}
             </span>
             {draftReady && (
               <button type="button" onClick={addText} className="text-blue-700 font-medium hover:underline">
-                Добавить ещё один текст
+                {t("Добавить ещё один текст")}
               </button>
             )}
           </div>
@@ -624,7 +603,7 @@ export default function NewCheckPage() {
 
       {rejected.length > 0 && (
         <div role="alert" className="mt-3 bg-red-50 border border-red-200 text-red-800 text-sm px-4 py-3 rounded-lg">
-          <p className="font-medium">Не добавлено: {rejected.length}</p>
+          <p className="font-medium">{t("Не добавлено: {n}", { n: rejected.length })}</p>
           <ul className="mt-1">
             {rejected.map((r, i) => (
               <li key={i}>{r}</li>
@@ -648,19 +627,19 @@ export default function NewCheckPage() {
         <div className={`p-4 grid gap-3 ${single ? "sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
           {single && (
             <div>
-              <label htmlFor="title" className={labelCls}>Название работы</label>
+              <label htmlFor="title" className={labelCls}>{t("Название работы")}</label>
               <input
                 id="title"
                 className={inputCls}
                 value={single.title}
                 onChange={(e) => patchItem(single.key, { title: e.target.value })}
-                placeholder="Курсовая работа..."
+                placeholder={t("Курсовая работа...")}
               />
             </div>
           )}
           <div>
             <label htmlFor="group" className={labelCls}>
-              {single ? "Группа / класс" : "Группа / класс (для всех работ)"}
+              {single ? t("Группа / класс") : t("Группа / класс (для всех работ)")}
               {requireGroup && <span className="text-red-600"> *</span>}
             </label>
             <input
@@ -668,7 +647,7 @@ export default function NewCheckPage() {
               className={inputCls}
               value={group ?? suggestedGroup}
               onChange={(e) => setGroup(e.target.value)}
-              placeholder="Группа А"
+              placeholder={t("Группа А")}
               list="groups"
             />
           </div>
@@ -677,10 +656,10 @@ export default function NewCheckPage() {
           <div className="p-4 border-t">
             <div className="grid grid-cols-[minmax(0,1fr)_112px_32px] sm:grid-cols-[minmax(0,1fr)_144px_32px] gap-x-3">
               <label htmlFor="student" className={labelCls}>
-                {single.coauthors.length > 0 ? "Студенты" : "Студент"}
+                {single.coauthors.length > 0 ? t("Студенты") : t("Студент")}
                 {requireStudent && <span className="text-red-600"> *</span>}
               </label>
-              <label htmlFor="student-id" className={`${labelCls} col-span-2`}>ID студента</label>
+              <label htmlFor="student-id" className={`${labelCls} col-span-2`}>{t("ID студента")}</label>
             </div>
             <div className="space-y-2">
               <div className="grid grid-cols-[minmax(0,1fr)_112px_32px] sm:grid-cols-[minmax(0,1fr)_144px_32px] gap-x-3 items-center">
@@ -689,7 +668,7 @@ export default function NewCheckPage() {
                   className={`${inputCls} ${singleRow?.problem ? "!border-orange-400" : ""}`}
                   value={single.author ?? singleRow?.match.name ?? ""}
                   onChange={(e) => patchItem(single.key, { author: e.target.value })}
-                  placeholder="ФИО"
+                  placeholder={t("ФИО")}
                   list="students"
                 />
                 <input
@@ -702,13 +681,13 @@ export default function NewCheckPage() {
               </div>
               {singleRow?.unconfirmed && (
                 <p className="text-xs text-orange-700">
-                  Определён по имени файла, проверьте.{" "}
+                  {t("Определён по имени файла, проверьте.")}{" "}
                   <button
                     type="button"
                     onClick={() => patchItem(single.key, { author: singleRow.author })}
                     className="text-blue-700 font-medium hover:underline"
                   >
-                    Верно
+                    {t("Верно")}
                   </button>
                 </p>
               )}
@@ -725,8 +704,8 @@ export default function NewCheckPage() {
                         coauthors: single.coauthors.map((x) => (x.key === c.key ? { ...x, name: e.target.value } : x)),
                       })
                     }
-                    placeholder="ФИО"
-                    aria-label={`Студент ${i + 2}`}
+                    placeholder={t("ФИО")}
+                    aria-label={`${t("Студент")} ${i + 2}`}
                     list="students"
                     autoFocus={!c.name && !c.id}
                   />
@@ -739,7 +718,7 @@ export default function NewCheckPage() {
                       })
                     }
                     placeholder={i === 0 ? "2024-0153" : ""}
-                    aria-label={`ID студента ${i + 2}`}
+                    aria-label={`${t("ID студента")} ${i + 2}`}
                   />
                   <button
                     type="button"
@@ -747,7 +726,7 @@ export default function NewCheckPage() {
                       patchItem(single.key, { coauthors: single.coauthors.filter((x) => x.key !== c.key) })
                     }
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-red-700 hover:bg-gray-100 transition-colors"
-                    aria-label={`Убрать студента ${i + 2}`}
+                    aria-label={`${t("Убрать студента")} ${i + 2}`}
                   >
                     <Icon name="close" />
                   </button>
@@ -764,7 +743,7 @@ export default function NewCheckPage() {
               className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-blue-700 hover:text-blue-800"
             >
               <Icon name="plus" />
-              Добавить студента
+              {t("Добавить студента")}
             </button>
           </div>
         )}
@@ -775,10 +754,10 @@ export default function NewCheckPage() {
           <div className="flex items-baseline justify-between gap-3 mb-2">
             <h2 className="text-base font-semibold">
               {problems > 0
-                ? `Проверьте авторов: ${problems}`
+                ? t("Проверьте авторов: {n}", { n: problems })
                 : review.some((r) => !r.author)
-                ? `Без автора: ${review.filter((r) => !r.author).length}`
-                : `Авторы проверены: ${review.length}`}
+                ? t("Без автора: {n}", { n: review.filter((r) => !r.author).length })
+                : t("Авторы проверены: {n}", { n: review.length })}
             </h2>
             {unconfirmed > 1 && (
               <button
@@ -786,7 +765,7 @@ export default function NewCheckPage() {
                 onClick={confirmAll}
                 className="text-sm text-blue-700 font-medium hover:underline"
               >
-                Все верно
+                {t("Все верно")}
               </button>
             )}
           </div>
@@ -797,14 +776,14 @@ export default function NewCheckPage() {
       {!single && ready.length > 0 && (
         <section className="mt-6">
           <div className="flex items-baseline justify-between gap-3 mb-2">
-            <h2 className="text-base font-semibold">Готовы к проверке: {ready.length}</h2>
+            <h2 className="text-base font-semibold">{t("Готовы к проверке: {n}", { n: ready.length })}</h2>
             {ready.length > COLLAPSE_AFTER && (
               <button
                 type="button"
                 onClick={() => setShowReady(!showReady)}
                 className="text-sm text-blue-700 font-medium hover:underline"
               >
-                {showReady ? "Свернуть" : "Показать"}
+                {showReady ? t("Свернуть") : t("Показать")}
               </button>
             )}
           </div>
@@ -817,56 +796,21 @@ export default function NewCheckPage() {
       </div>
       </div>
       <aside className="p-4 md:px-8 lg:p-6 border-t lg:border-t-0 lg:border-l space-y-6">
-      <div className="space-y-2">
-        <p className="text-xs font-medium text-gray-500">Язык работы</p>
-        <div className="flex flex-wrap gap-0.5 bg-gray-100 rounded-lg p-0.5" role="group" aria-label="Язык работы">
-          {(
-            [
-              { value: "auto", label: "Авто" },
-              { value: "ru", label: "RU" },
-              { value: "uz", label: "UZ" },
-              { value: "en", label: "EN" },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              aria-pressed={language === opt.value}
-              onClick={() => setLanguage(opt.value)}
-              className={`flex-1 min-w-[3.25rem] px-2 h-8 rounded-md text-sm font-medium transition-colors ${
-                language === opt.value
-                  ? "bg-white text-gray-900 shadow-sm"
-                  : "text-gray-600 hover:text-gray-900"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-gray-500">
-          {language === "auto"
-            ? "Определим по тексту. Для EN включится детектор DocMaxxing."
-            : language === "en"
-            ? "ИИ-детектор: DocMaxxing (английский)."
-            : "Ручной выбор, если авто определило неверно."}
-        </p>
-      </div>
-
-      <div className="space-y-3 border-t pt-5">
+      <div className="space-y-3">
         <p className="text-xs font-medium text-gray-500">
-          {single ? "Исключения" : "Исключения (для всех)"}
+          {single ? t("Исключения") : t("Исключения (для всех)")}
         </p>
         <label className="flex items-start gap-2.5 cursor-pointer text-sm text-gray-800 [&>input]:mt-0.5">
           <input type="checkbox" checked={excludeQuotes} onChange={(e) => setExcludeQuotes(e.target.checked)} />
-          {'Исключить цитаты в кавычках «» и\u00a0""'}
+          {t('Исключить цитаты в кавычках «» и\u00a0""')}
         </label>
         <label className="flex items-start gap-2.5 cursor-pointer text-sm text-gray-800 [&>input]:mt-0.5">
           <input type="checkbox" checked={excludeBiblio} onChange={(e) => setExcludeBiblio(e.target.checked)} />
-          Исключить список литературы
+          {t("Исключить список литературы")}
         </label>
         <label className="flex items-start gap-2.5 cursor-pointer text-sm text-gray-800 [&>input]:mt-0.5">
           <input type="checkbox" checked={saveToRepo} onChange={(e) => setSaveToRepo(e.target.checked)} />
-          {single ? "Сохранить работу" : "Сохранить работы"} в репозиторий школы для будущих сравнений
+          {single ? t("Сохранить работу в репозиторий школы для будущих сравнений") : t("Сохранить работы в репозиторий школы для будущих сравнений")}
         </label>
       </div>
 
@@ -878,21 +822,21 @@ export default function NewCheckPage() {
           className="-mx-2 px-2 py-2 w-[calc(100%+16px)] text-left rounded-lg hover:bg-gray-50 transition-colors"
         >
           <span className="flex items-center justify-between text-xs font-medium text-gray-500">
-            Дополнительно
+            {t("Дополнительно")}
             <Icon name="chevron" className={`transition-transform ${showAdvanced ? "rotate-180" : ""}`} />
           </span>
           {!showAdvanced && (
             <span className="mt-2 block space-y-2 text-sm">
               <span className="flex justify-between gap-4">
-                <span className="text-gray-600">Учитывать совпадения</span>
+                <span className="text-gray-600">{t("Учитывать совпадения")}</span>
                 <span className="text-gray-900 whitespace-nowrap">
-                  от {minWords} {minWords % 10 === 1 && minWords !== 11 ? "слова" : "слов"}
+                  {t("от {n} {w}", { n: minWords, w: p(minWords, "слова|слов|слов") })}
                 </span>
               </span>
               <span className="flex justify-between gap-4">
                 <span className="text-gray-600">Webhook</span>
                 <span className={`min-w-0 truncate ${webhookUrl.trim() ? "text-gray-900" : "text-gray-500"}`}>
-                  {webhookUrl.trim().replace(/^https?:\/\//, "") || "Не задан"}
+                  {webhookUrl.trim().replace(/^https?:\/\//, "") || t("Не задан")}
                 </span>
               </span>
             </span>
@@ -901,7 +845,7 @@ export default function NewCheckPage() {
         {showAdvanced && (
           <div className="pt-2 space-y-4">
             <div>
-              <label htmlFor="min-words" className={labelCls}>Минимальная длина совпадения (слов)</label>
+              <label htmlFor="min-words" className={labelCls}>{t("Минимальная длина совпадения (слов)")}</label>
               <input
                 id="min-words"
                 type="number"
@@ -913,7 +857,7 @@ export default function NewCheckPage() {
               />
             </div>
             <div>
-              <label htmlFor="webhook" className={labelCls}>Webhook URL: POST-уведомление после завершения</label>
+              <label htmlFor="webhook" className={labelCls}>{t("Webhook URL: POST-уведомление после завершения")}</label>
               <input
                 id="webhook"
                 type="url"
@@ -923,7 +867,7 @@ export default function NewCheckPage() {
                 placeholder="https://your-server.com/webhook"
               />
               <p className="text-xs text-gray-500 mt-1.5">
-                Получите JSON с результатом на ваш сервер. Поле X-Antiplagiat-Event: check.completed.
+                {t("Получите JSON с результатом на ваш сервер. Поле X-Antiplagiat-Event: check.completed.")}
               </p>
             </div>
           </div>
@@ -933,9 +877,9 @@ export default function NewCheckPage() {
       {quota && (
         <div className="border-t pt-5">
           <div className="flex items-baseline justify-between text-sm tabular">
-            <span className="text-gray-600">Проверок в этом месяце</span>
+            <span className="text-gray-600">{t("Проверок в этом месяце")}</span>
             <span className="font-medium">
-              {quota.used.toLocaleString("ru")} <span className="text-gray-500 font-normal">/ {quota.limit.toLocaleString("ru")}</span>
+              {num(quota.used)} <span className="text-gray-500 font-normal">/ {num(quota.limit)}</span>
             </span>
           </div>
           <div className="mt-2 h-1 rounded-full bg-gray-200 overflow-hidden">
@@ -946,7 +890,7 @@ export default function NewCheckPage() {
               style={{ width: `${Math.min(100, (quota.used / quota.limit) * 100)}%` }}
             />
           </div>
-          {remaining === 0 && <p className="mt-2 text-xs text-red-700">Лимит исчерпан</p>}
+          {remaining === 0 && <p className="mt-2 text-xs text-red-700">{t("Лимит исчерпан")}</p>}
         </div>
       )}
       </aside>
@@ -956,8 +900,8 @@ export default function NewCheckPage() {
         <p className={`text-sm ${blocker && all.length > 0 ? "text-orange-700" : "text-gray-600"}`} role="status">
           {blocker ||
             (remaining !== null
-              ? `После проверки останется ${(remaining - all.length).toLocaleString("ru")} в этом месяце`
-              : "Всё готово")}
+              ? t("После проверки останется {n} в этом месяце", { n: num(remaining - all.length) })
+              : t("Всё готово"))}
         </p>
         <button
           type="button"
@@ -965,7 +909,7 @@ export default function NewCheckPage() {
           disabled={!!blocker}
           className="btn btn-primary"
         >
-          {all.length === 0 ? "Проверить" : `Проверить ${works(all.length)}`}
+          {all.length === 0 ? t("Проверить") : t("Проверить {n} {w}", { n: all.length, w: p(all.length, "работу|работы|работ") })}
         </button>
       </div>
     </>

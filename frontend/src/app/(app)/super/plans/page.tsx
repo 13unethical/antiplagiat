@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { Icon, Notice, PageHeader } from "../../ui";
+import { useT } from "@/lib/i18n";
 
 interface OrgPlan {
   id: string;
@@ -25,7 +26,7 @@ const PLANS = [
     id: "standard",
     name: "Standard",
     price: "150 000 сум/мес",
-    features: ["До 10 учителей", "1 000 проверок в месяц", "Плагиат (шинглы)", "Защита от обхода"],
+    features: ["До 10 учителей", "1 000 проверок в месяц", "Антиплагиат (шинглы)", "Защита от обхода"],
     missing: ["ИИ-детектор", "Межъязыковой поиск", "Репозиторий", "API-доступ"],
   },
   {
@@ -45,6 +46,7 @@ const PLANS = [
 ];
 
 export default function PlansPage() {
+  const { t, num, date } = useT();
   const [orgs, setOrgs] = useState<OrgPlan[]>([]);
   const [editOrg, setEditOrg] = useState<string | null>(null);
   const [editState, setEditState] = useState<EditState | null>(null);
@@ -86,7 +88,7 @@ export default function PlansPage() {
       });
       setOrgs((prev) => prev.map((o) => (o.id === orgId ? { ...o, ...updated } : o)));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Ошибка");
+      setError(err instanceof ApiError ? err.message : t("Ошибка"));
     } finally {
       setSaving(false);
       setEditOrg(null);
@@ -96,7 +98,7 @@ export default function PlansPage() {
 
   return (
     <>
-      <PageHeader title="Тарифы и лимиты" />
+      <PageHeader title={t("Тарифы и лимиты")} />
 
       {error && <Notice kind="err">{error}</Notice>}
 
@@ -105,18 +107,18 @@ export default function PlansPage() {
         {PLANS.map((plan) => (
           <div key={plan.id} className="bg-white px-4 md:px-6 py-5">
             <h2 className="text-sm font-medium text-gray-600">{plan.name}</h2>
-            <p className="mt-1 mb-4 text-xl font-semibold tracking-tight">{plan.price}</p>
+            <p className="mt-1 mb-4 text-xl font-semibold tracking-tight">{t(plan.price)}</p>
             <ul className="space-y-1.5 text-sm text-gray-700">
               {plan.features.map((f) => (
                 <li key={f} className="flex items-start gap-2">
                   <Icon name="check" className="text-gray-700 mt-0.5" />
-                  <span>{f}</span>
+                  <span>{t(f)}</span>
                 </li>
               ))}
               {plan.missing.map((f) => (
                 <li key={f} className="flex items-start gap-2 text-gray-400">
                   <Icon name="close" className="mt-0.5" />
-                  <span>{f}</span>
+                  <span>{t(f)}</span>
                 </li>
               ))}
             </ul>
@@ -125,16 +127,16 @@ export default function PlansPage() {
       </div>
 
       {/* Org plan assignments */}
-      <h2 className="section-title">Тарифы школ</h2>
+      <h2 className="section-title">{t("Тарифы школ")}</h2>
       <div className="overflow-x-auto">
         <table className="data-table">
           <thead>
             <tr>
-              <th>Школа</th>
-              <th>Тариф</th>
-              <th>Учителей</th>
-              <th>Проверок/мес</th>
-              <th>Действует до</th>
+              <th>{t("Школа")}</th>
+              <th>{t("Тариф")}</th>
+              <th>{t("Учителей")}</th>
+              <th>{t("Проверок/мес")}</th>
+              <th>{t("Действует до")}</th>
               <th />
             </tr>
           </thead>
@@ -142,12 +144,12 @@ export default function PlansPage() {
             {loading ? (
               <tr>
                 <td colSpan={6} className="table-empty">
-                  Загрузка...
+                  {t("Загрузка...")}
                 </td>
               </tr>
             ) : orgs.length === 0 ? (
               <tr>
-                <td colSpan={6} className="table-empty">Школ пока нет</td>
+                <td colSpan={6} className="table-empty">{t("Школ пока нет")}</td>
               </tr>
             ) : (
               orgs.map((org) => (
@@ -193,7 +195,7 @@ export default function PlansPage() {
                         onChange={(e) => setEditState({ ...editState, monthly_quota: +e.target.value })}
                       />
                     ) : (
-                      org.monthly_quota.toLocaleString("ru")
+                      num(org.monthly_quota)
                     )}
                   </td>
                   <td className="text-gray-500 text-xs">
@@ -205,9 +207,9 @@ export default function PlansPage() {
                         onChange={(e) => setEditState({ ...editState, valid_until: e.target.value })}
                       />
                     ) : org.valid_until ? (
-                      new Date(org.valid_until).toLocaleDateString("ru")
+                      date(org.valid_until)
                     ) : (
-                      <span className="text-gray-500">Без ограничений</span>
+                      <span className="text-gray-500">{t("Без ограничений")}</span>
                     )}
                   </td>
                   <td>
@@ -218,13 +220,13 @@ export default function PlansPage() {
                           disabled={saving}
                           className="btn btn-primary"
                         >
-                          {saving ? "..." : "Сохранить"}
+                          {saving ? "..." : t("Сохранить")}
                         </button>
                         <button
                           onClick={() => { setEditOrg(null); setEditState(null); }}
                           className="link-danger"
                         >
-                          Отмена
+                          {t("Отмена")}
                         </button>
                       </div>
                     ) : (
@@ -232,7 +234,7 @@ export default function PlansPage() {
                         onClick={() => startEdit(org)}
                         className="link"
                       >
-                        Изменить
+                        {t("Изменить")}
                       </button>
                     )}
                   </td>

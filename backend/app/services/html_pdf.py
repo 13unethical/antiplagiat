@@ -1,0 +1,509 @@
+"""HTML→PDF отчёты Markly (Chromium) — вёрстка 1:1 с образцами."""
+from __future__ import annotations
+
+import base64
+import html as html_lib
+import logging
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Optional
+
+from app.config import settings
+from app.services.report_i18n import report_lang, source_type_label, t as tr
+from app.services.report_sources import (
+    AI_HL,
+    SOURCE_BADGE,
+    SOURCE_TYPE_PUB,
+    SOURCE_TYPE_REPO,
+    SOURCE_TYPE_WEB,
+    build_source_rows,
+    count_ai_paragraphs,
+    estimate_pages,
+    exclusive_highlight_spans,
+    type_breakdown,
+)
+
+log = logging.getLogger(__name__)
+
+_ASSETS = Path(__file__).resolve().parents[1] / "assets"
+_TEMPLATES = Path(__file__).resolve().parents[1] / "templates" / "report"
+_LOGO = _ASSETS / "markly-pdf" / "markly-logo.png"
+_ICONS = _ASSETS / "markly-pdf" / "icons-png"
+_CSS = (_TEMPLATES / "base.css").read_text(encoding="utf-8")
+
+_MONTHS_RU = (
+    "", "января", "февраля", "марта", "апреля", "мая", "июня",
+    "июля", "августа", "сентября", "октября", "ноября", "декабря",
+)
+_MONTHS_UZ = (
+    "", "yanvar", "fevral", "mart", "aprel", "may", "iyun",
+    "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr",
+)
+_MONTHS_EN = (
+    "", "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
+
+_browser_lock = threading.Lock()
+_browser = None
+
+
+def _fmt_dt(dt: datetime, lang: str = "ru") -> str:
+    local = dt.astimezone() if dt.tzinfo else dt.replace(tzinfo=timezone.utc).astimezone()
+    months = {"uz": _MONTHS_UZ, "en": _MONTHS_EN}.get(lang, _MONTHS_RU)
+    if lang == "en":
+        return f"{months[local.month]} {local.day}, {local.year}, {local.strftime('%H:%M')}"
+    return f"{local.day} {months[local.month]} {local.year}, {local.strftime('%H:%M')}"
+
+
+def _sid(check) -> str:
+    return f"MK-{str(check.id).replace('-', '')[:8].upper()}"
+
+
+def _verify(check) -> str:
+    host = (settings.FRONTEND_URL or "https://markly.study").rstrip("/")
+    host = host.replace("https://", "").replace("http://", "") or "markly.study"
+    return f"{host}/verify/{str(check.id).replace('-', '')[:8].lower()}"
+
+
+def _data_uri(path: Path, mime: str = "image/png") -> str:
+    if not path.is_file():
+        return ""
+    b64 = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"data:{mime};base64,{b64}"
+
+
+def _icon_uri(name: str) -> str:
+    return _data_uri(_ICONS / f"{name}.png")
+
+
+def _meta(check, full_text: Optional[str], lang: str):
+    words = check.word_count or (len((full_text or "").split()) if full_text else 0)
+    chars = len(full_text) if full_text else 0
+    pages = estimate_pages(chars)
+    checked = _fmt_dt(check.completed_at or check.created_at, lang)
+    nbsp = "\u00a0" if lang != "en" else ","
+    return [
+        (tr("student", lang), check.student_name or "—"),
+        (tr("group", lang), check.group_name or "—"),
+        (tr("file", lang), check.filename or "—"),
+        (tr("checked", lang), checked),
+        (tr("student_id", lang), check.student_id or "—"),
+        (tr("pages", lang), str(pages)),
+        (tr("words", lang), f"{words:,}".replace(",", nbsp)),
+        (tr("chars", lang), f"{chars:,}".replace(",", nbsp) if chars else "—"),
+    ]
+
+
+def _flag_rows(flags, lang: str) -> list[dict]:
+    defs = [
+        ("quote_abuse", "chat-square-quote", "flag_quotes"),
+        ("homoglyph", "text-square", "flag_homoglyph"),
+        ("hidden_text", "eye-closed", "flag_hidden"),
+    ]
+    sev_map = {
+        "high": tr("sev_high", lang),
+        "medium": tr("sev_medium", lang),
+        "low": tr("sev_low", lang),
+    }
+    out = []
+    for ftype, icon, label_key in defs:
+        found = next((f for f in flags if f.type == ftype), None)
+        label = tr(label_key, lang)
+        if found:
+            out.append({
+                "icon": _icon_uri(icon),
+                "label": label,
+                "value": str(found.count),
+                "sev": sev_map.get(found.severity, found.severity),
+            })
+        else:
+            out.append({
+                "icon": _icon_uri(icon),
+                "label": label,
+                "value": tr("none", lang),
+                "sev": None,
+            })
+    return out
+
+
+def _type_rows(rows, lang: str) -> list[dict]:
+    types = type_breakdown(rows)
+    mapping = [
+        (SOURCE_TYPE_WEB, "global"),
+        (SOURCE_TYPE_PUB, "notebook-bookmark"),
+        (SOURCE_TYPE_REPO, "square-academic-cap-2"),
+    ]
+    return [
+        {
+            "icon": _icon_uri(icon),
+            "label": source_type_label(key, lang, plural=True),
+            "pct": int(round(types.get(key, 0))),
+        }
+        for key, icon in mapping
+    ]
+
+
+def _source_icon(source_type: str) -> str:
+    return _icon_uri({
+        SOURCE_TYPE_WEB: "global",
+        SOURCE_TYPE_PUB: "notebook-bookmark",
+        SOURCE_TYPE_REPO: "square-academic-cap-2",
+    }.get(source_type, "global"))
+
+
+def _highlight_plagiarism_html(text: str, matches) -> str:
+    spans = exclusive_highlight_spans(text, matches)
+    if not text:
+        return ""
+    parts: list[str] = []
+    pos = 0
+    for start, end, color, _label, num in sorted(spans, key=lambda x: x[0]):
+        if start < pos:
+            continue
+        if start > pos:
+            parts.append(_escape_preserve_nl(text[pos:start]))
+        chunk = html_lib.escape(text[start:end])
+        badge = SOURCE_BADGE[(int(num) - 1) % len(SOURCE_BADGE)] if num else color
+        num_html = (
+            f'<span class="hl-num" style="background:#{badge}">{int(num)}</span>'
+            if num else ""
+        )
+        parts.append(
+            f'{num_html}<span class="hl" style="background:#{color}">{chunk}</span>'
+        )
+        pos = end
+    if pos < len(text):
+        parts.append(_escape_preserve_nl(text[pos:]))
+    return _paras("".join(parts))
+
+
+def _escape_preserve_nl(s: str) -> str:
+    return html_lib.escape(s).replace("\n", "<br/>")
+
+
+def _paras(inner: str) -> str:
+    blocks = inner.split("<br/>")
+    # group into paragraphs on blank lines
+    paras: list[str] = []
+    buf: list[str] = []
+    for line in blocks:
+        if line.strip() == "":
+            if buf:
+                paras.append("<p>" + "<br/>".join(buf) + "</p>")
+                buf = []
+        else:
+            buf.append(line)
+    if buf:
+        paras.append("<p>" + "<br/>".join(buf) + "</p>")
+    return "".join(paras) or f"<p>{inner}</p>"
+
+
+def _expand_ai_paragraphs(text: str, spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    if not text or not spans:
+        return []
+    paras: list[tuple[int, int]] = []
+    start = 0
+    while start <= len(text):
+        nl = text.find("\n", start)
+        end = len(text) if nl < 0 else nl
+        if end > start and text[start:end].strip():
+            paras.append((start, end))
+        if nl < 0:
+            break
+        start = nl + 1
+    hit = []
+    for ps, pe in paras:
+        if any(not (e <= ps or s >= pe) for s, e in spans):
+            hit.append((ps, pe))
+    return hit
+
+
+def _highlight_ai_html(text: str, spans: list[tuple[int, int]]) -> str:
+    ranges = _expand_ai_paragraphs(text, spans)
+    if not text:
+        return ""
+    parts: list[str] = []
+    pos = 0
+    for start, end in ranges:
+        if start < pos:
+            continue
+        if start > pos:
+            parts.append(_escape_preserve_nl(text[pos:start]))
+        chunk = html_lib.escape(text[start:end])
+        parts.append(f'<span class="hl" style="background:#{AI_HL}">{chunk}</span>')
+        pos = end
+    if pos < len(text):
+        parts.append(_escape_preserve_nl(text[pos:]))
+    return _paras("".join(parts))
+
+
+def _labels(lang: str, kind: str) -> dict:
+    kind_key = {
+        "ai": "kind_ai",
+        "flagged": "kind_flagged",
+    }.get(kind, "kind_plagiarism")
+    return {
+        "kind": tr(kind_key, lang),
+        "check_id": tr("check_id", lang, sid="{sid}"),
+        "similarity_label": tr("similarity_label", lang),
+        "similarity_hint": tr("similarity_hint", lang),
+        "by_source_type": tr("by_source_type", lang),
+        "bypass_signs": tr("bypass_signs", lang),
+        "sources_heading": tr("sources_heading", lang),
+        "no_matches": tr("no_matches", lang),
+        "verify": tr("verify", lang, url="{url}"),
+        "work_text": tr("work_text", lang),
+        "plagiarism_body_hint": tr("plagiarism_body_hint", lang),
+        "ai_label": tr("ai_label", lang),
+        "ai_hint": tr("ai_hint", lang),
+        "ai_paras": tr("ai_paras", lang),
+        "warn_title": tr("warn_title", lang),
+        "warn_body": tr("warn_body", lang),
+        "ai_body_hint": tr("ai_body_hint", lang),
+        "none": tr("none", lang),
+    }
+
+
+def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> dict:
+    lang = report_lang(getattr(check, "language", None))
+    title = check.work_title or check.filename or tr("doc_fallback", lang)
+    logo = _data_uri(_LOGO)
+    sid = _sid(check)
+    verify = _verify(check)
+    labels = _labels(lang, kind)
+    base = {
+        "css": _CSS,
+        "logo_data_uri": logo,
+        "title": title,
+        "sid": sid,
+        "verify": verify,
+        "lang": lang,
+        "L": labels,
+        "kind_title": labels["kind"],
+        "check_id_label": tr("check_id", lang, sid=sid),
+        "verify_label": tr("verify", lang, url=verify),
+        "meta": _meta(check, full_text, lang),
+    }
+
+    if kind == "ai":
+        from app.services.ai_detector import ai_spans
+
+        ai_pct = float(check.ai_percent) if check.ai_percent is not None else 0.0
+        spans = (
+            ai_spans(full_text, check.language or "unknown", check_id=check.id)
+            if full_text else []
+        )
+        ai_n, total_n = count_ai_paragraphs(full_text or "", spans)
+        sty = check.stylometry_score
+        sep = "," if lang != "en" else "."
+        sty_txt = f"{sty:.2f}".replace(".", sep) if sty is not None else "—"
+        sty_cap = tr("sty_cap_diff", lang) if sty is not None else tr("sty_cap", lang)
+        if check.mt_flag:
+            mt_txt, mt_cap = tr("mt_yes", lang), tr("mt_cap_yes", lang)
+            if check.mt_percent is not None:
+                mt_cap += f" · {check.mt_percent:.0f}%"
+        else:
+            mt_txt, mt_cap = tr("mt_no", lang), tr("mt_cap_no", lang)
+        body = _highlight_ai_html(full_text, spans) if full_text else ""
+        base.update({
+            "ai_pct": int(round(ai_pct)),
+            "ai_n": ai_n,
+            "total_n": total_n,
+            "ai_paras_of": tr("ai_paras_of", lang, n=ai_n, total=total_n),
+            "sty_txt": sty_txt,
+            "sty_cap": sty_cap,
+            "mt_txt": mt_txt,
+            "mt_cap": mt_cap,
+            "body_html": body,
+        })
+        return base
+
+    rows = build_source_rows(full_text or "", matches)
+    total_share = sum(r.share_percent for r in rows) or 1
+    sim = (
+        int(round(check.similarity_percent))
+        if check.similarity_percent is not None
+        else int(sum(r.share_percent for r in rows))
+    )
+    src_rows = []
+    for r in rows:
+        src_rows.append({
+            "num": r.num,
+            "badge": r.badge,
+            "domain": r.domain,
+            "url": r.url,
+            "title": (r.title or "")[:80],
+            "type_label": source_type_label(r.source_type, lang),
+            "share": int(r.share_percent),
+            "bar_pct": max(1.5, 100.0 * r.share_percent / total_share),
+            "icon": _source_icon(r.source_type),
+        })
+    body = _highlight_plagiarism_html(full_text, matches) if full_text else ""
+    base.update({
+        "sim": sim,
+        "rows": src_rows,
+        "types": _type_rows(rows, lang),
+        "flags": _flag_rows(flags, lang),
+        "body_html": body,
+    })
+    return base
+
+
+def _render_html(kind: str, ctx: dict) -> str:
+    from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+    env = Environment(
+        loader=FileSystemLoader(str(_TEMPLATES)),
+        autoescape=select_autoescape(["html"]),
+    )
+    name = "ai.html" if kind == "ai" else "plagiarism.html"
+    if kind == "flagged":
+        # простой flagged — через plagiarism каркас без источников
+        name = "plagiarism.html"
+    return env.get_template(name).render(**ctx)
+
+
+def _get_browser():
+    global _browser
+    from playwright.sync_api import sync_playwright
+
+    with _browser_lock:
+        if _browser is not None:
+            return _browser
+        pw = sync_playwright().start()
+        try:
+            _browser = pw.chromium.launch(
+                channel="chrome",
+                headless=True,
+                args=["--disable-dev-shm-usage", "--no-sandbox"],
+            )
+        except Exception:
+            _browser = pw.chromium.launch(
+                headless=True,
+                args=["--disable-dev-shm-usage", "--no-sandbox"],
+            )
+        _browser._pw = pw  # type: ignore[attr-defined]
+        return _browser
+
+
+def html_to_pdf_bytes(
+    html: str,
+    *,
+    kind_title: str,
+    sid: str,
+    verify: str,
+    logo_data_uri: str,
+    check_id_label: str,
+    verify_label: str,
+) -> bytes:
+    browser = _get_browser()
+    page = browser.new_page()
+    try:
+        # load, не networkidle — Google Fonts иначе может висеть минутами
+        page.set_content(html, wait_until="load", timeout=45_000)
+        header = f"""
+        <div style="width:100%;font-family:Inter,system-ui,sans-serif;padding:0 18mm;display:flex;justify-content:space-between;align-items:flex-end;border-bottom:0.6px solid #E5E7EB;padding-bottom:6px;">
+          <img src="{logo_data_uri}" style="height:22px;"/>
+          <div style="text-align:right;font-size:8.5pt;line-height:1.3;">
+            <div style="color:#111827;">{html_lib.escape(kind_title)}</div>
+            <div style="color:#6B7280;font-size:8pt;">{html_lib.escape(check_id_label)}</div>
+          </div>
+        </div>
+        """
+        footer = f"""
+        <div style="width:100%;font-family:Inter,system-ui,sans-serif;padding:0 18mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#6B7280;border-top:0.6px solid #E5E7EB;padding-top:6px;">
+          <span>{html_lib.escape(verify_label)}</span>
+          <span>{html_lib.escape(sid)}  ·  <span class="pageNumber"></span></span>
+        </div>
+        """
+        pdf = page.pdf(
+            format="A4",
+            print_background=True,
+            display_header_footer=True,
+            header_template=header,
+            footer_template=footer,
+            margin={"top": "22mm", "right": "18mm", "bottom": "16mm", "left": "18mm"},
+        )
+        return pdf
+    finally:
+        page.close()
+
+
+def render_html_pdf(
+    check,
+    flags,
+    matches,
+    mt_segments,
+    full_text: Optional[str],
+    kind: str,
+) -> bytes:
+    k = "ai" if kind == "ai" else ("flagged" if kind == "flagged" else "plagiarism")
+    lang = report_lang(getattr(check, "language", None))
+    kind_title = tr(
+        {"ai": "kind_ai", "flagged": "kind_flagged"}.get(k, "kind_plagiarism"),
+        lang,
+    )
+
+    if k == "flagged":
+        ctx = _build_context(check, flags, [], mt_segments, full_text, "flagged")
+        ctx["sim"] = 0
+        ctx["rows"] = []
+        ctx["types"] = _type_rows([], lang)
+        ctx["kind_title"] = kind_title
+        lines = "".join(
+            f"<p>• {html_lib.escape(f['label'])}: "
+            f"{html_lib.escape(f['sev'] + ' · ' if f['sev'] else '')}"
+            f"{html_lib.escape(f['value'])}</p>"
+            for f in ctx["flags"]
+        )
+        empty = tr("none", lang)
+        heading = tr("bypass_signs", lang)
+        ctx["body_html"] = (
+            f"<h2>{html_lib.escape(heading)}</h2>"
+            f"{lines or f'<p class=\"empty\">{html_lib.escape(empty)}</p>'}"
+        )
+        html = _render_html("plagiarism", ctx)
+    else:
+        ctx = _build_context(check, flags, matches, mt_segments, full_text, k)
+        html = _render_html(k, ctx)
+
+    # убрать дубли шапки/подвала из HTML — их рисует Playwright на каждой стр.
+    html = html.replace('class="running-header"', 'class="running-header" style="display:none"')
+    html = html.replace('class="footer-line"', 'class="footer-line" style="display:none"')
+
+    return html_to_pdf_bytes(
+        html,
+        kind_title=kind_title,
+        sid=ctx["sid"],
+        verify=ctx["verify"],
+        logo_data_uri=ctx["logo_data_uri"],
+        check_id_label=ctx["check_id_label"],
+        verify_label=ctx["verify_label"],
+    )
+
+
+def render_pdf_report(
+    check,
+    flags,
+    matches,
+    mt_segments,
+    full_text: Optional[str],
+    kind: str,
+    *,
+    highlight_spans_fn=None,
+    segmentize_fn=None,
+) -> bytes:
+    """Публичная точка: HTML→PDF, fallback на reportlab."""
+    try:
+        return render_html_pdf(check, flags, matches, mt_segments, full_text, kind)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("HTML PDF failed (%s), fallback reportlab: %s", kind, exc)
+        from app.services import pdf_report as rl
+
+        return rl.render_pdf_report(
+            check, flags, matches, mt_segments, full_text, kind,
+            highlight_spans_fn=highlight_spans_fn,
+            segmentize_fn=segmentize_fn,
+        )

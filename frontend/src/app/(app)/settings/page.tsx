@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { getUser, setAuth } from "@/lib/auth";
 import { PageHeader } from "../ui";
+import { useT } from "@/lib/i18n";
 
 interface UserOut {
   id: string;
@@ -47,10 +48,12 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 }
 
 function Saved({ show, text = "Сохранено" }: { show: boolean; text?: string }) {
-  return show ? <span className="text-sm text-green-700" role="status">{text}</span> : null;
+  const { t } = useT();
+  return show ? <span className="text-sm text-green-700" role="status">{t(text)}</span> : null;
 }
 
 export default function SettingsPage() {
+  const { t } = useT();
   const user = getUser();
   const role = user?.role;
   const isTeacher = role === "teacher";
@@ -74,7 +77,7 @@ export default function SettingsPage() {
     if (role === "superadmin") return;
     apiFetch<OrgSettings>("/api/v1/org/settings")
       .then(setSettings)
-      .catch(() => setSettingsError("Не удалось загрузить настройки"));
+      .catch(() => setSettingsError(t("Не удалось загрузить настройки")));
   }, [role]);
 
   function flash(set: (s: "idle" | "saved") => void) {
@@ -109,15 +112,15 @@ export default function SettingsPage() {
       setFullName(updated.full_name);
       flash(setNameState);
     } catch (err) {
-      setNameError(err instanceof ApiError ? err.message : "Не удалось сохранить");
+      setNameError(err instanceof ApiError ? err.message : t("Не удалось сохранить"));
       setNameState("idle");
     }
   }
 
   async function savePassword(e: React.FormEvent) {
     e.preventDefault();
-    if (newPassword.length < 8) return setPwError("Пароль должен быть не короче 8 символов");
-    if (newPassword !== confirmPassword) return setPwError("Пароли не совпадают");
+    if (newPassword.length < 8) return setPwError(t("Пароль должен быть не короче 8 символов"));
+    if (newPassword !== confirmPassword) return setPwError(t("Пароли не совпадают"));
     setPwState("saving");
     setPwError("");
     try {
@@ -130,7 +133,7 @@ export default function SettingsPage() {
       setConfirmPassword("");
       flash(setPwState);
     } catch (err) {
-      setPwError(err instanceof ApiError ? err.message : "Не удалось сменить пароль");
+      setPwError(err instanceof ApiError ? err.message : t("Не удалось сменить пароль"));
       setPwState("idle");
     }
   }
@@ -148,7 +151,7 @@ export default function SettingsPage() {
       setSettings(updated);
       flash(setSettingsState);
     } catch (err) {
-      setSettingsError(err instanceof ApiError ? err.message : "Не удалось сохранить");
+      setSettingsError(err instanceof ApiError ? err.message : t("Не удалось сохранить"));
       setSettingsState("idle");
     }
   }
@@ -157,27 +160,27 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Настройки" />
+      <PageHeader title={t("Настройки")} />
       <div className="p-4 md:p-8 max-w-2xl mx-auto space-y-10">
-        <Section title="Профиль">
+        <Section title={t("Профиль")}>
           <form onSubmit={saveName} className={`${cardCls} divide-y`}>
             <div className="px-5 py-3 flex items-center justify-between gap-4 text-sm">
-              <span className="text-gray-600">Email</span>
+              <span className="text-gray-600">{t("Email")}</span>
               <span className="text-gray-900 truncate">{user?.email}</span>
             </div>
             <div className="px-5 py-3 flex items-center justify-between gap-4 text-sm">
-              <span className="text-gray-600">Роль</span>
-              <span className="text-gray-900">{ROLE_LABELS[role ?? ""] ?? role}</span>
+              <span className="text-gray-600">{t("Роль")}</span>
+              <span className="text-gray-900">{ROLE_LABELS[role ?? ""] ? t(ROLE_LABELS[role ?? ""]) : role}</span>
             </div>
             <div className="px-5 py-4">
-              <label htmlFor="full-name" className={labelCls}>Имя</label>
+              <label htmlFor="full-name" className={labelCls}>{t("Имя")}</label>
               <div className="flex gap-2">
                 <input
                   id="full-name"
                   className={inputCls}
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Полное имя"
+                  placeholder={t("Полное имя")}
                   autoComplete="name"
                   required
                 />
@@ -186,7 +189,7 @@ export default function SettingsPage() {
                   disabled={nameState === "saving" || !fullName.trim() || fullName.trim() === savedName}
                   className="btn btn-secondary h-9"
                 >
-                  {nameState === "saving" ? "Сохранение..." : "Сохранить"}
+                  {nameState === "saving" ? t("Сохранение...") : t("Сохранить")}
                 </button>
               </div>
               {nameError && <p className="mt-2 text-sm text-red-700">{nameError}</p>}
@@ -195,10 +198,10 @@ export default function SettingsPage() {
           </form>
 
           <form onSubmit={savePassword} className={`${cardCls} p-5`}>
-            <p className="text-sm font-medium">Пароль</p>
+            <p className="text-sm font-medium">{t("Пароль")}</p>
             <div className="mt-3 grid sm:grid-cols-3 gap-3">
               <div>
-                <label htmlFor="pw-current" className={labelCls}>Текущий</label>
+                <label htmlFor="pw-current" className={labelCls}>{t("Текущий")}</label>
                 <input
                   id="pw-current"
                   type="password"
@@ -210,7 +213,7 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label htmlFor="pw-new" className={labelCls}>Новый</label>
+                <label htmlFor="pw-new" className={labelCls}>{t("Новый")}</label>
                 <input
                   id="pw-new"
                   type="password"
@@ -222,7 +225,7 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label htmlFor="pw-confirm" className={labelCls}>Ещё раз</label>
+                <label htmlFor="pw-confirm" className={labelCls}>{t("Ещё раз")}</label>
                 <input
                   id="pw-confirm"
                   type="password"
@@ -234,7 +237,7 @@ export default function SettingsPage() {
                 />
               </div>
             </div>
-            <p className="mt-2 text-xs text-gray-500">Не короче 8 символов</p>
+            <p className="mt-2 text-xs text-gray-500">{t("Не короче 8 символов")}</p>
             {pwError && <p className="mt-2 text-sm text-red-700">{pwError}</p>}
             <div className="mt-4 flex items-center gap-3">
               <button
@@ -242,7 +245,7 @@ export default function SettingsPage() {
                 disabled={pwState === "saving" || !currentPassword || !newPassword || !confirmPassword}
                 className="btn btn-secondary"
               >
-                {pwState === "saving" ? "Сохранение..." : "Сменить пароль"}
+                {pwState === "saving" ? t("Сохранение...") : t("Сменить пароль")}
               </button>
               <Saved show={pwState === "saved"} text="Пароль изменён" />
             </div>
@@ -251,29 +254,29 @@ export default function SettingsPage() {
 
         {role !== "superadmin" && (
           <Section
-            title="Проверка работ"
+            title={t("Проверка работ")}
             hint={
               isTeacher
-                ? "Значения по умолчанию задаёт администратор школы. В каждой проверке их можно поменять."
-                : "Значения по умолчанию для всех учителей школы. В каждой проверке их можно поменять."
+                ? t("Значения по умолчанию задаёт администратор школы. В каждой проверке их можно поменять.")
+                : t("Значения по умолчанию для всех учителей школы. В каждой проверке их можно поменять.")
             }
           >
             {!settings ? (
               <p className={`text-sm ${settingsError ? "text-red-700" : "text-gray-500"}`}>
-                {settingsError || "Загрузка..."}
+                {settingsError || t("Загрузка...")}
               </p>
             ) : (
               <form onSubmit={saveSettings}>
                 <fieldset disabled={isTeacher} className={`${cardCls} divide-y`}>
                   <div className="p-5 space-y-3">
-                    <p className="text-sm font-medium">Исключения</p>
+                    <p className="text-sm font-medium">{t("Исключения")}</p>
                     <label className={checkCls}>
                       <input
                         type="checkbox"
                         checked={settings.default_exclude_quotes}
                         onChange={(e) => patch({ default_exclude_quotes: e.target.checked })}
                       />
-                      {'Исключать цитаты в кавычках «» и ""'}
+                      {t("Исключать цитаты в кавычках «» и \"\"")}
                     </label>
                     <label className={checkCls}>
                       <input
@@ -281,7 +284,7 @@ export default function SettingsPage() {
                         checked={settings.default_exclude_bibliography}
                         onChange={(e) => patch({ default_exclude_bibliography: e.target.checked })}
                       />
-                      Исключать список литературы
+                      {t("Исключать список литературы")}
                     </label>
                     <label className={checkCls}>
                       <input
@@ -289,10 +292,10 @@ export default function SettingsPage() {
                         checked={settings.default_save_to_repository}
                         onChange={(e) => patch({ default_save_to_repository: e.target.checked })}
                       />
-                      Сохранять работы в репозиторий школы
+                      {t("Сохранять работы в репозиторий школы")}
                     </label>
                     <div className="pt-1">
-                      <label htmlFor="min-words" className={labelCls}>Учитывать совпадения от, слов</label>
+                      <label htmlFor="min-words" className={labelCls}>{t("Учитывать совпадения от, слов")}</label>
                       <input
                         id="min-words"
                         type="number"
@@ -306,14 +309,14 @@ export default function SettingsPage() {
                   </div>
 
                   <div className="p-5 space-y-3">
-                    <p className="text-sm font-medium">Обязательные поля</p>
+                    <p className="text-sm font-medium">{t("Обязательные поля")}</p>
                     <label className={checkCls}>
                       <input
                         type="checkbox"
                         checked={settings.require_student_name}
                         onChange={(e) => patch({ require_student_name: e.target.checked })}
                       />
-                      ФИО студента
+                      {t("ФИО студента")}
                     </label>
                     <label className={checkCls}>
                       <input
@@ -321,21 +324,21 @@ export default function SettingsPage() {
                         checked={settings.require_group}
                         onChange={(e) => patch({ require_group: e.target.checked })}
                       />
-                      Группа / класс
+                      {t("Группа / класс")}
                     </label>
                   </div>
 
                   <div className="p-5">
-                    <label htmlFor="footer" className="block text-sm font-medium mb-3">Подпись в отчёте</label>
+                    <label htmlFor="footer" className="block text-sm font-medium mb-3">{t("Подпись в отчёте")}</label>
                     <textarea
                       id="footer"
                       rows={2}
                       className={`${inputCls} h-auto py-2 resize-none`}
-                      placeholder="Школа №1, г. Ташкент"
+                      placeholder={t("Школа №1, г. Ташкент")}
                       value={settings.report_footer}
                       onChange={(e) => patch({ report_footer: e.target.value })}
                     />
-                    <p className="mt-1.5 text-xs text-gray-500">Внизу PDF-отчёта</p>
+                    <p className="mt-1.5 text-xs text-gray-500">{t("Внизу PDF- и DOCX-отчёта")}</p>
                   </div>
                 </fieldset>
 
@@ -343,7 +346,7 @@ export default function SettingsPage() {
                 {!isTeacher && (
                   <div className="mt-4 flex items-center gap-3">
                     <button type="submit" disabled={settingsState === "saving"} className="btn btn-primary">
-                      {settingsState === "saving" ? "Сохранение..." : "Сохранить"}
+                      {settingsState === "saving" ? t("Сохранение...") : t("Сохранить")}
                     </button>
                     <Saved show={settingsState === "saved"} />
                   </div>

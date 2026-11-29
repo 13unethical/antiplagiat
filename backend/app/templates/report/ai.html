@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" data-verify="{{ verify }}" data-sid="{{ sid }}">
+<head>
+  <meta charset="utf-8" />
+  <title>Markly — {{ kind_title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>{{ css }}</style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="running-header">
+      <img class="logo" src="{{ logo_data_uri }}" alt="Markly" />
+      <div class="meta">
+        <div class="kind">{{ kind_title }}</div>
+        <div class="sid">{{ check_id_label }}</div>
+      </div>
+    </div>
+
+    <h1 class="title">{{ title }}</h1>
+
+    <div class="meta-grid">
+      {% for lab, val in meta %}
+      <div>
+        <div class="lab">{{ lab }}</div>
+        <div class="val">{{ val }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="score-row">
+      <div class="pct">{{ ai_pct }}%</div>
+      <div class="lbl">{{ L.ai_label }}</div>
+    </div>
+    <p class="hint">{{ L.ai_hint }}</p>
+
+    <div class="bar">
+      <div class="fill" style="width:{{ ai_pct }}%"></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="big">{{ ai_paras_of }}</div>
+        <div class="cap">{{ L.ai_paras }}</div>
+      </div>
+      <div class="stat">
+        <div class="big">{{ sty_txt }}</div>
+        <div class="cap">{{ sty_cap }}</div>
+      </div>
+      <div class="stat">
+        <div class="big">{{ mt_txt }}</div>
+        <div class="cap">{{ mt_cap }}</div>
+      </div>
+    </div>
+
+    <div class="warn">
+      <div class="wt">{{ L.warn_title }}</div>
+      <div class="wb">{{ L.warn_body }}</div>
+    </div>
+
+    <div class="footer-line">
+      <span>{{ verify_label }}</span>
+      <span>{{ sid }}</span>
+    </div>
+  </div>
+
+  {% if body_html %}
+  <div class="sheet page-break">
+    <div class="running-header">
+      <img class="logo" src="{{ logo_data_uri }}" alt="Markly" />
+      <div class="meta">
+        <div class="kind">{{ kind_title }}</div>
+        <div class="sid">{{ check_id_label }}</div>
+      </div>
+    </div>
+    <div class="body-sec">
+      <h2>{{ L.work_text }}</h2>
+      <p class="hint">{{ L.ai_body_hint }}</p>
+      <div class="body-text">{{ body_html | safe }}</div>
+    </div>
+    <div class="footer-line">
+      <span>{{ verify_label }}</span>
+      <span>{{ sid }}</span>
+    </div>
+  </div>
+  {% endif %}
+</body>
+</html>

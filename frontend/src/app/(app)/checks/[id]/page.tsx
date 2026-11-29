@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { apiFetch, ApiError } from "@/lib/api";
 import { Icon, PageHeader, Ring } from "../../ui";
+import { useT } from "@/lib/i18n";
 
 interface Flag {
   id: string;
@@ -99,9 +100,7 @@ const LANG_LABELS: Record<string, string> = {
   "uz-Latn": "узбекский (латиница)",
   "uz-Cyrl": "узбекский (кириллица)",
   ru: "русский",
-  en: "английский",
   mixed: "смешанный",
-  other: "другой",
 };
 
 function formatSize(bytes: number) {
@@ -115,16 +114,16 @@ function simColor(pct: number) {
   return "text-green-700";
 }
 
-function buildTextReport(check: CheckDetail): string {
-  const date = new Date(check.created_at).toLocaleDateString("ru");
+function buildTextReport(check: CheckDetail, { t, date }: ReturnType<typeof useT>): string {
+  const label = (map: Record<string, string>, k: string) => (map[k] ? t(map[k]) : k);
   const lines = [
-    `Проверка ${check.id.slice(0, 8).toUpperCase()} · ${date}`,
-    `Работа: ${check.work_title || check.filename}${check.language ? ` · ${LANG_LABELS[check.language] ?? check.language}` : ""}${check.word_count ? ` · ${check.word_count} слов` : ""}`,
-    check.student_name ? `Студент: ${check.student_name}${check.group_name ? ` · ${check.group_name}` : ""}` : "",
-    `Совпадения: ${check.similarity_percent?.toFixed(1) ?? "—"}%${check.similarity_sources_count ? ` (${check.similarity_sources_count} источников)` : ""}`,
-    `Flagged: ${check.flags.length}${check.flags.length > 0 ? " — " + check.flags.map((f) => FLAG_LABELS[f.type] ?? f.type).join(", ") : ""}`,
+    `${t("Проверка")} ${check.id.slice(0, 8).toUpperCase()} · ${date(check.created_at)}`,
+    `${t("Работа")}: ${check.work_title || check.filename}${check.language ? ` · ${label(LANG_LABELS, check.language)}` : ""}${check.word_count ? ` · ${t("{n} сл.", { n: check.word_count })}` : ""}`,
+    check.student_name ? `${t("Студент")}: ${check.student_name}${check.group_name ? ` · ${check.group_name}` : ""}` : "",
+    `${t("Совпадения")}: ${check.similarity_percent?.toFixed(1) ?? "—"}%${check.similarity_sources_count ? ` (${t("источников: {n}", { n: check.similarity_sources_count })})` : ""}`,
+    `${t("Попытки обхода")}: ${check.flags.length}${check.flags.length > 0 ? " — " + check.flags.map((f) => label(FLAG_LABELS, f.type)).join(", ") : ""}`,
     ``,
-    `ИИ-оценка — вероятность, а не доказательство.`,
+    t("Оценка ИИ — это вероятность, а не доказательство."),
   ].filter(Boolean);
   return lines.join("\n");
 }
@@ -214,6 +213,8 @@ function HighlightedText({
 // ────────────────────────────────────────────────────────────────────────────
 
 export default function CheckDetailPage() {
+  const i18n = useT();
+  const { t, dateTime } = i18n;
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [check, setCheck] = useState<CheckDetail | null>(null);
@@ -236,7 +237,7 @@ export default function CheckDetailPage() {
         setExcludedSources(c.excluded_sources ?? []);
       })
       .catch((err) =>
-        setError(err instanceof ApiError ? err.message : "Ошибка загрузки")
+        setError(err instanceof ApiError ? err.message : t("Ошибка загрузки"))
       );
   }, [id]);
 
@@ -258,7 +259,7 @@ export default function CheckDetailPage() {
 
   async function copyTextReport() {
     if (!check) return;
-    await navigator.clipboard.writeText(buildTextReport(check));
+    await navigator.clipboard.writeText(buildTextReport(check, i18n));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -272,7 +273,7 @@ export default function CheckDetailPage() {
       const res = await fetch(`${apiBase}/api/v1/checks/${check.id}/report?format=html`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error("Ошибка генерации отчёта");
+      if (!res.ok) throw new Error(t("Не удалось сформировать отчёт"));
       const html = await res.blob();
       const url = URL.createObjectURL(html);
       const win = window.open(url, "_blank");
@@ -286,40 +287,42 @@ export default function CheckDetailPage() {
         a.click();
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Ошибка");
+      alert(err instanceof Error ? err.message : t("Ошибка"));
     } finally {
       setPdfLoading(false);
     }
   }
 
-  async function downloadReport(kind: "plagiarism" | "ai" | "flagged") {
+  async function downloadReport(
+    kind: "plagiarism" | "ai",
+    format: "docx" | "pdf"
+  ) {
     if (!check) return;
     if (process.env.NEXT_PUBLIC_DEMO === "1") {
-      alert("Демо-режим: скачивание отчётов доступно после подключения бэкенда.");
+      alert(t("Демо-режим: скачивание отчётов доступно после подключения бэкенда."));
       return;
     }
     const token = localStorage.getItem("access_token");
     const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
     try {
       const res = await fetch(
-        `${apiBase}/api/v1/checks/${check.id}/report?format=pdf&kind=${kind}`,
+        `${apiBase}/api/v1/checks/${check.id}/report?format=${format}&kind=${kind}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.detail ?? "Ошибка генерации PDF");
+        throw new Error(body.detail ?? t("Не удалось сформировать {f}", { f: format.toUpperCase() }));
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      const kindLabel =
-        kind === "ai" ? "ИИ" : kind === "flagged" ? "обход" : "совпадения";
+      const suffix = kind === "ai" ? "-ai" : "-antiplagiat";
       a.href = url;
-      a.download = `Markly-${kindLabel}-${check.id.slice(0, 8).toUpperCase()}.pdf`;
+      a.download = `report-${check.id.slice(0, 8).toUpperCase()}${suffix}.${format}`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Ошибка");
+      alert(err instanceof Error ? err.message : t("Ошибка"));
     }
   }
 
@@ -330,7 +333,7 @@ export default function CheckDetailPage() {
           onClick={() => router.push("/checks")}
           className="text-sm text-gray-500 hover:text-gray-800 mb-6 inline-block"
         >
-          ← Назад
+          ← {t("Назад")}
         </button>
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
           {error}
@@ -342,7 +345,7 @@ export default function CheckDetailPage() {
   if (!check) {
     return (
       <div className="p-8">
-        <p className="text-gray-400 text-sm">Загрузка...</p>
+        <p className="text-gray-400 text-sm">{t("Загрузка...")}</p>
       </div>
     );
   }
@@ -363,7 +366,7 @@ export default function CheckDetailPage() {
               onClick={() => router.push("/checks")}
               className="font-normal text-gray-500 hover:text-gray-900 transition-colors shrink-0"
             >
-              История проверок
+              {t("История проверок")}
             </button>
             <span className="text-gray-300">/</span>
             <span className="truncate">{check.work_title || check.filename}</span>
@@ -385,13 +388,13 @@ export default function CheckDetailPage() {
                 </span>
               )}
               {check.language && (
-                <span>{LANG_LABELS[check.language] ?? check.language}</span>
+                <span>{LANG_LABELS[check.language] ? t(LANG_LABELS[check.language]) : check.language}</span>
               )}
-              {check.word_count != null && <span>{check.word_count} слов</span>}
+              {check.word_count != null && <span>{t("{n} сл.", { n: check.word_count })}</span>}
               <span>{formatSize(check.file_size)}</span>
               {check.completed_at && (
                 <span>
-                  {new Date(check.completed_at).toLocaleString("ru", {
+                  {dateTime(check.completed_at, {
                     day: "2-digit",
                     month: "2-digit",
                     year: "numeric",
@@ -417,10 +420,10 @@ export default function CheckDetailPage() {
             }`}
           >
             {check.status === "done"
-              ? "Готово"
+              ? t("Готово")
               : check.status === "failed"
-              ? "Ошибка"
-              : "Обработка..."}
+              ? t("Ошибка")
+              : t("Обработка...")}
           </span>
         </div>
 
@@ -430,38 +433,46 @@ export default function CheckDetailPage() {
           </div>
         )}
 
-        {/* Экспорт — PDF в стиле Markly */}
+        {/* Экспорт — два отчёта в стиле Turnitin, DOCX и PDF */}
         {check.status === "done" && (
           <div className="mt-4 pt-4 border-t border-gray-100 flex flex-col sm:flex-row gap-3">
             <div className="flex-1 flex flex-wrap items-center justify-between gap-2 border rounded-xl pl-4 pr-2 py-2">
-              <p className="text-sm font-medium">Отчёт антиплагиата</p>
-              <button
-                onClick={() => downloadReport("plagiarism")}
-                className="btn btn-secondary"
-              >
-                <Icon name="download" className="text-gray-500" />
-                PDF
-              </button>
+              <p className="text-sm font-medium">{t("Отчёт антиплагиата")}</p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => downloadReport("plagiarism", "pdf")}
+                  className="btn btn-secondary"
+                >
+                  <Icon name="download" className="text-gray-500" />
+                  PDF
+                </button>
+                <button
+                  onClick={() => downloadReport("plagiarism", "docx")}
+                  className="btn btn-secondary"
+                >
+                  <Icon name="download" className="text-gray-500" />
+                  DOCX
+                </button>
+              </div>
             </div>
             <div className="flex-1 flex flex-wrap items-center justify-between gap-2 border rounded-xl pl-4 pr-2 py-2">
-              <p className="text-sm font-medium">Отчёт ИИ-детектора</p>
-              <button
-                onClick={() => downloadReport("ai")}
-                className="btn btn-secondary"
-              >
-                <Icon name="download" className="text-gray-500" />
-                PDF
-              </button>
-            </div>
-            <div className="flex-1 flex flex-wrap items-center justify-between gap-2 border rounded-xl pl-4 pr-2 py-2">
-              <p className="text-sm font-medium">Отчёт по обходу</p>
-              <button
-                onClick={() => downloadReport("flagged")}
-                className="btn btn-secondary"
-              >
-                <Icon name="download" className="text-gray-500" />
-                PDF
-              </button>
+              <p className="text-sm font-medium">{t("Отчёт ИИ-детектора")}</p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => downloadReport("ai", "pdf")}
+                  className="btn btn-secondary"
+                >
+                  <Icon name="download" className="text-gray-500" />
+                  PDF
+                </button>
+                <button
+                  onClick={() => downloadReport("ai", "docx")}
+                  className="btn btn-secondary"
+                >
+                  <Icon name="download" className="text-gray-500" />
+                  DOCX
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -476,11 +487,11 @@ export default function CheckDetailPage() {
                 <Ring value={simPct} />
                 {simPct.toFixed(1)}%
               </p>
-              <p className="text-xs text-gray-500 mt-1">Совпадения</p>
+              <p className="text-xs text-gray-500 mt-1">{t("Совпадения")}</p>
               {check.similarity_sources_count != null &&
                 check.similarity_sources_count > 0 && (
                   <p className="text-xs text-gray-400 mt-0.5">
-                    {check.similarity_sources_count} источн.
+                    {t("источников: {n}", { n: check.similarity_sources_count })}
                   </p>
                 )}
             </div>
@@ -492,15 +503,15 @@ export default function CheckDetailPage() {
                   }`}>
                     {aiPct.toFixed(0)}%
                   </p>
-                  <p className="text-xs text-gray-500 mt-1">Вероятный ИИ-текст</p>
+                  <p className="text-xs text-gray-500 mt-1">{t("Вероятный ИИ-текст")}</p>
                   {isAiStub && (
-                    <p className="text-xs text-gray-500 mt-0.5">модель в разработке</p>
+                    <p className="text-xs text-gray-500 mt-0.5">{t("модель в разработке")}</p>
                   )}
                 </>
               ) : (
                 <>
                   <p className="text-2xl font-semibold tracking-tight text-gray-200">—</p>
-                  <p className="text-xs text-gray-500 mt-1">Вероятный ИИ-текст</p>
+                  <p className="text-xs text-gray-500 mt-1">{t("Вероятный ИИ-текст")}</p>
                 </>
               )}
             </div>
@@ -512,10 +523,10 @@ export default function CheckDetailPage() {
               >
                 {check.flags.length}
               </p>
-              <p className="text-xs text-gray-500 mt-1">Попытки обхода</p>
+              <p className="text-xs text-gray-500 mt-1">{t("Попытки обхода")}</p>
               {flagsHigh.length > 0 && (
                 <p className="text-xs text-red-700 mt-0.5">
-                  критичных: {flagsHigh.length}
+                  {t("критичных: {n}", { n: flagsHigh.length })}
                 </p>
               )}
             </div>
@@ -523,27 +534,24 @@ export default function CheckDetailPage() {
 
           {/* Disclaimer */}
           <p className="text-xs text-gray-600 bg-gray-50 rounded-xl px-4 py-3">
-            ИИ-оценка — вероятность, а не доказательство. Перед выводами
-            откройте подсвеченные фрагменты и поговорите со студентом.
+            {t("Оценка ИИ — это вероятность, а не доказательство. Перед выводами откройте подсвеченные фрагменты и поговорите со студентом.")}
           </p>
 
           {/* MT flag */}
           {check.mt_flag && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
-              <span className="font-medium">Вероятно машинный перевод</span>
+              <span className="font-medium">{t("Вероятно машинный перевод")}</span>
               {" — "}
-              фрагментов: {check.mt_segments.length} ({check.mt_percent?.toFixed(0)}% текста).
-              Текст мог быть переведён с другого языка.
+              {t("фрагментов: {n} ({pct}% текста). Текст мог быть переведён с другого языка.", { n: check.mt_segments.length, pct: check.mt_percent?.toFixed(0) ?? "—" })}
             </div>
           )}
 
           {/* Stylometry alert */}
           {check.stylometry_score !== null && check.stylometry_score < 0.45 && (
             <div className="bg-orange-50 border border-orange-200 rounded-xl px-4 py-3 text-sm text-orange-800">
-              <span className="font-medium">Стиль отличается от предыдущих работ</span>
+              <span className="font-medium">{t("Стиль отличается от предыдущих работ")}</span>
               {" — "}
-              коэффициент похожести {((check.stylometry_score) * 100).toFixed(0)}%.
-              Возможно, текст написан другим автором.
+              {t("коэффициент похожести {pct}%. Возможно, текст написан другим автором.", { pct: (check.stylometry_score * 100).toFixed(0) })}
             </div>
           )}
         </>
@@ -552,8 +560,8 @@ export default function CheckDetailPage() {
       {/* Excluded sources banner */}
       {excludedSources.length > 0 && (
         <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3 text-sm text-green-800">
-          <span className="font-medium">{excludedSources.length} источников исключено.</span>
-          {recalcSim !== null && ` Пересчитанный процент совпадений: ${recalcSim.toFixed(1)}%.`}
+          <span className="font-medium">{t("Исключено источников: {n}.", { n: excludedSources.length })}</span>
+          {recalcSim !== null && ` ${t("Пересчитанный процент совпадений: {pct}%.", { pct: recalcSim.toFixed(1) })}`}
         </div>
       )}
 
@@ -561,7 +569,7 @@ export default function CheckDetailPage() {
       {check.matches.length > 0 && (
         <div>
           <h2 className="text-base font-semibold mb-4">
-            Источники совпадений ({check.matches.length})
+            {t("Источники совпадений ({n})", { n: check.matches.length })}
           </h2>
           <div className="space-y-2">
             {check.matches.map((m, i) => {
@@ -609,10 +617,10 @@ export default function CheckDetailPage() {
                             : "bg-yellow-100 text-yellow-700"
                         }`}
                       >
-                        {m.match_kind === "exact" ? "Точное"
-                          : m.match_kind === "cross_lingual" ? "Межъязыковое"
-                          : m.match_kind === "web" ? "Веб"
-                          : "Перефраз"}
+                        {m.match_kind === "exact" ? t("Точное")
+                          : m.match_kind === "cross_lingual" ? t("Межъязыковое")
+                          : m.match_kind === "web" ? t("Веб")
+                          : t("Перефраз")}
                       </span>
                       <span className="text-xs font-medium text-gray-600">
                         {(m.score * 100).toFixed(0)}%
@@ -641,10 +649,10 @@ export default function CheckDetailPage() {
                       }}
                       className="mt-2 text-xs text-gray-400 hover:text-red-600 hover:underline"
                     >
-                      Исключить источник
+                      {t("Исключить источник")}
                     </button>
                   ) : (
-                    <span className="mt-2 text-xs text-green-600">Источник исключён</span>
+                    <span className="mt-2 text-xs text-green-600">{t("Источник исключён")}</span>
                   )}
                 </div>
               );
@@ -656,9 +664,9 @@ export default function CheckDetailPage() {
       {check.status === "done" && check.matches.length === 0 && (
         <div className="bg-white border rounded-xl p-6 text-center">
           <Icon name="check" className="mx-auto mb-2 text-green-700" />
-          <p className="font-medium text-green-700">Совпадений с корпусом не найдено</p>
+          <p className="font-medium text-green-700">{t("Совпадений с корпусом не найдено")}</p>
           <p className="text-sm text-gray-400 mt-1">
-            Корпус пока небольшой — результат улучшится по мере его роста
+            {t("Корпус пока небольшой — результат улучшится по мере его роста")}
           </p>
         </div>
       )}
@@ -667,7 +675,7 @@ export default function CheckDetailPage() {
       {check.flags.length > 0 && (
         <div>
           <h2 className="text-base font-semibold mb-4">
-            Попытки обхода ({check.flags.length})
+            {t("Попытки обхода ({n})", { n: check.flags.length })}
           </h2>
           <div className="space-y-3">
             {check.flags.map((flag) => (
@@ -679,22 +687,22 @@ export default function CheckDetailPage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-medium text-sm">
-                    {FLAG_LABELS[flag.type] ?? flag.type}
+                    {FLAG_LABELS[flag.type] ? t(FLAG_LABELS[flag.type]) : flag.type}
                   </p>
                   <span className="text-xs opacity-70 shrink-0">
-                    {SEVERITY_LABELS[flag.severity] ?? flag.severity} · {flag.count} шт.
+                    {SEVERITY_LABELS[flag.severity] ? t(SEVERITY_LABELS[flag.severity]) : flag.severity} · {t("{n} шт.", { n: flag.count })}
                   </span>
                 </div>
                 <div className="mt-1.5">
                   <span className="text-xs font-medium opacity-80">
-                    Где найдено
+                    {t("Где найдено")}
                   </span>
                   <FlagDetails type={flag.type} details={flag.details} />
                 </div>
                 {FLAG_HOW[flag.type] && (
                   <p className="mt-2 text-xs opacity-90">
-                    <span className="font-semibold">Как обходит систему: </span>
-                    {FLAG_HOW[flag.type]}
+                    <span className="font-semibold">{t("Как обходит систему:")} </span>
+                    {t(FLAG_HOW[flag.type])}
                   </p>
                 )}
               </div>
@@ -714,6 +722,7 @@ function FlagDetails({
   type: string;
   details: Record<string, unknown>;
 }) {
+  const { t } = useT();
   if (type === "homoglyph" && details.examples) {
     const examples = details.examples as Array<{ word: string; position: number }>;
     return (
@@ -722,10 +731,10 @@ function FlagDetails({
           {examples.slice(0, 8).map((ex, i) => (
             <code
               key={i}
-              title={`позиция ${ex.position}`}
+              title={t("позиция {n}", { n: ex.position })}
               className="bg-white bg-opacity-60 px-1.5 py-0.5 rounded border border-current border-opacity-20"
             >
-              {ex.word} <span className="opacity-50">· поз. {ex.position}</span>
+              {ex.word} <span className="opacity-50">· {t("поз. {n}", { n: ex.position })}</span>
             </code>
           ))}
         </div>
@@ -759,7 +768,7 @@ function FlagDetails({
   if (type === "quote_abuse" && details.quoted_percent) {
     return (
       <p className="mt-2 text-xs opacity-90">
-        В кавычках: {details.quoted_percent as number}% текста (порог 25%)
+        {t("В кавычках: {pct}% текста (порог 25%)", { pct: details.quoted_percent as number })}
       </p>
     );
   }

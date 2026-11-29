@@ -67,8 +67,10 @@ def _softmax(x):
     return e / e.sum()
 
 
-def predict_ai_percent(text: str, max_len: int = 512) -> float | None:
-    """Вероятность ИИ (0..100) по обученной модели, или None если модель недоступна."""
+def predict_ai_prob(text: str, max_len: int = 256) -> float | None:
+    """Вероятность ИИ 0..1 по ONNX, или None если модель недоступна."""
+    if not text or not text.strip():
+        return None
     if not _load():
         return None
     try:
@@ -81,8 +83,15 @@ def predict_ai_percent(text: str, max_len: int = 512) -> float | None:
         feeds = {k: v for k, v in enc.items() if k in {i.name for i in _session.get_inputs()}}
         logits = _session.run(None, feeds)[0][0]
         logits = np.asarray(logits, dtype=np.float64) / max(_temperature, 1e-3)
-        prob_ai = float(_softmax(logits)[1])  # класс 1 = ИИ
-        return round(prob_ai * 100, 1)
+        return float(_softmax(logits)[1])  # класс 1 = ИИ
     except Exception as exc:  # noqa: BLE001
         logger.warning("ONNX AI-detector inference failed: %s", exc)
         return None
+
+
+def predict_ai_percent(text: str, max_len: int = 512) -> float | None:
+    """Вероятность ИИ (0..100) по обученной модели, или None если модель недоступна."""
+    p = predict_ai_prob(text, max_len=max_len)
+    if p is None:
+        return None
+    return round(p * 100, 1)

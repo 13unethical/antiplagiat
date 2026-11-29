@@ -212,6 +212,40 @@ def delete_corpus_doc(corpus_doc_id: str) -> bool:
         return False
 
 
+def purge_demo_urls(substrings: tuple[str, ...] = ("example.org", "example.com")) -> int:
+    """Удаляет из Qdrant чанки с демо-URL (остатки после purge Postgres)."""
+    client = _get_client()
+    if client is None:
+        return 0
+    try:
+        deleted = 0
+        offset = None
+        while True:
+            points, offset = client.scroll(
+                collection_name=COLLECTION_NAME,
+                limit=256,
+                offset=offset,
+                with_payload=True,
+                with_vectors=False,
+            )
+            ids = []
+            for p in points:
+                url = str((p.payload or {}).get("url") or "").lower()
+                if any(sub in url for sub in substrings):
+                    ids.append(p.id)
+            if ids:
+                client.delete(collection_name=COLLECTION_NAME, points_selector=ids)
+                deleted += len(ids)
+            if offset is None:
+                break
+        if deleted:
+            logger.info("Qdrant: purged %d demo chunk(s)", deleted)
+        return deleted
+    except Exception as exc:
+        logger.error("purge_demo_urls failed: %s", exc)
+        return 0
+
+
 # ── Search ────────────────────────────────────────────────────────────────────
 
 def _is_cross_lingual(doc_lang: str, source_lang: str) -> bool:

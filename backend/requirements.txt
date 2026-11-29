@@ -14,7 +14,9 @@ python-docx
 pypdf
 pytesseract
 Pillow
+pypdfium2
 aiofiles
+sentry-sdk[fastapi]>=2.0.0
 # Этап 3: антиплагиат
 opensearch-py==2.7.1
 rapidfuzz==3.10.1
@@ -25,7 +27,10 @@ qdrant-client==1.12.1
 httpx==0.27.2
 trafilatura==1.12.0
 reportlab==5.1.0
+jinja2>=3.1.0
+playwright>=1.40.0
 # ИИ-детектор на обученной модели (ONNX). Активен при заданном AI_MODEL_DIR;
 # без них/без модели код мягко откатывается на эвристику. torch в проде НЕ нужен.
 onnxruntime>=1.18
 transformers==4.46.3
+redis==5.2.1

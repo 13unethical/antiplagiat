@@ -41,6 +41,7 @@ from app.schemas.check import CheckDetailOut, CheckOut, FlagOut, MTSegmentOut
 from app.schemas.match import MatchOut
 from app.services.processor import process_check
 from app.services.ai_detector import ai_spans
+from app.services.source_colors import source_badge, source_highlight  # HTML-отчёт
 
 router = APIRouter(prefix="/checks", tags=["checks"])
 
@@ -181,7 +182,11 @@ async def create_check(
     db.add(check)
     await db.commit()
 
-    background_tasks.add_task(process_check, check_id)
+    from app.services.check_queue import enqueue_check
+
+    if not enqueue_check(check_id):
+        # Redis недоступен — fallback на BackgroundTasks
+        background_tasks.add_task(process_check, check_id)
 
     return {"id": str(check_id), "status": "processing", "filename": check.filename}
 
@@ -334,7 +339,9 @@ def _apply_match_filters(
 
 # ─── общий загрузчик деталей ─────────────────────────────────────────────────
 
-async def _load_check_detail(check_id: uuid.UUID, current_user: User, db: AsyncSession):
+async def _assert_can_access_check(
+    check_id: uuid.UUID, current_user: User, db: AsyncSession
+) -> Check:
     result = await db.execute(select(Check).where(Check.id == check_id))
     check = result.scalar_one_or_none()
     if not check:
@@ -343,16 +350,29 @@ async def _load_check_detail(check_id: uuid.UUID, current_user: User, db: AsyncS
         raise HTTPException(status_code=403, detail="Access denied")
     if current_user.role == "school_admin" and check.org_id != current_user.org_id:
         raise HTTPException(status_code=403, detail="Access denied")
+    return check
+
+
+async def _load_check_detail(
+    check_id: uuid.UUID,
+    current_user: User,
+    db: AsyncSession,
+    *,
+    match_limit: int | None = 50,
+):
+    check = await _assert_can_access_check(check_id, current_user, db)
 
     flags_result = await db.execute(select(CheckFlag).where(CheckFlag.check_id == check_id))
     flags = [FlagOut.model_validate(f) for f in flags_result.scalars().all()]
 
-    matches_result = await db.execute(
+    q = (
         select(CheckMatch)
         .where(CheckMatch.check_id == check_id)
         .order_by(CheckMatch.score.desc())
-        .limit(50)
     )
+    if match_limit is not None:
+        q = q.limit(match_limit)
+    matches_result = await db.execute(q)
     matches = [MatchOut.model_validate(m) for m in matches_result.scalars().all()]
 
     mt_segs_result = await db.execute(
@@ -374,9 +394,59 @@ async def _load_check_detail(check_id: uuid.UUID, current_user: User, db: AsyncS
     return check, flags, matches, mt_segments, text_preview, full_text
 
 
+async def _load_report_payload(check_id: uuid.UUID, db: AsyncSession):
+    flags = [
+        FlagOut.model_validate(f)
+        for f in (await db.execute(select(CheckFlag).where(CheckFlag.check_id == check_id))).scalars().all()
+    ]
+    matches = [
+        MatchOut.model_validate(m)
+        for m in (
+            await db.execute(
+                select(CheckMatch)
+                .where(CheckMatch.check_id == check_id)
+                .order_by(CheckMatch.score.desc())
+            )
+        ).scalars().all()
+    ]
+    mt_segments = [
+        MTSegmentOut.model_validate(s)
+        for s in (
+            await db.execute(
+                select(MTSegment).where(MTSegment.check_id == check_id).order_by(MTSegment.start_char)
+            )
+        ).scalars().all()
+    ]
+    doc = (
+        await db.execute(select(CheckDocument).where(CheckDocument.check_id == check_id))
+    ).scalar_one_or_none()
+    return flags, matches, mt_segments, doc.normalized_text if doc else None
+
+
+def _pdf_file_response(check_id: uuid.UUID, kind: str, path: Path):
+    from urllib.parse import quote
+    from fastapi.responses import FileResponse
+
+    filename = _pdf_download_name(check_id, kind)
+    id_short = str(check_id).upper()[:8]
+    return FileResponse(
+        path=path,
+        media_type="application/pdf",
+        filename=filename,
+        headers={
+            "Content-Disposition": (
+                f"attachment; filename=\"report-{id_short}.pdf\"; "
+                f"filename*=UTF-8''{quote(filename)}"
+            ),
+            "Cache-Control": "private, max-age=86400",
+        },
+    )
+
+
 @router.get("/{check_id}", response_model=CheckDetailOut)
 async def get_check(
     check_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(any_authenticated),
 ):
@@ -389,6 +459,8 @@ async def get_check(
     if check.excluded_sources:
         out["similarity_percent"] = sim
         out["similarity_sources_count"] = srcs
+    # PDF прогрев не запускаем здесь — Playwright на каждый GET /checks/{id}
+    # вешает API. Кэш строится после проверки или при первом скачивании.
     return CheckDetailOut(
         **out,
         flags=flags,
@@ -421,33 +493,69 @@ LANG_LABELS = {
 
 
 def _build_highlighted_html(text: str, matches: list[MatchOut]) -> str:
-    """Возвращает HTML-строку с подсвеченными совпадениями."""
+    """HTML с подсветкой по источнику + номер в левом поле (как Turnitin)."""
+    nums = _source_numbers(matches)
     ranges = sorted(
         [
-            (m.start_char, min(m.end_char, len(text)), m.match_kind)
+            (
+                m.start_char,
+                min(m.end_char, len(text)),
+                nums.get(_source_key(m)),
+            )
             for m in matches
             if m.start_char < len(text) and m.end_char > m.start_char
         ],
         key=lambda x: x[0],
     )
 
-    result = []
-    pos = 0
-    for start, end, kind in ranges:
-        if start < pos:
-            continue
-        if start > pos:
-            result.append(html_lib.escape(text[pos:start]))
-        color = "#fecaca" if kind == "exact" else "#e9d5ff" if kind == "cross_lingual" else "#fef08a"
-        result.append(
-            f'<mark style="background:{color};padding:1px 2px;border-radius:2px;">'
-            f"{html_lib.escape(text[start:end])}</mark>"
-        )
-        pos = end
-    if pos < len(text):
-        result.append(html_lib.escape(text[pos:]))
+    lines = text.split("\n")
+    offset = 0
+    rows: list[str] = []
+    for line in lines:
+        line_end = offset + len(line)
+        badges = []
+        seen: set[int] = set()
+        for start, _end, num in ranges:
+            if num and offset <= start < line_end and num not in seen:
+                seen.add(num)
+                bg = source_badge(num)
+                badges.append(
+                    f'<span style="display:inline-flex;align-items:center;justify-content:center;'
+                    f"width:18px;height:18px;border-radius:999px;background:#{bg};color:#fff;"
+                    f'font-size:10px;font-weight:700;margin:1px 0;">{num}</span>'
+                )
 
-    return "".join(result)
+        parts: list[str] = []
+        pos = offset
+        for start, end, num in ranges:
+            if end <= offset or start >= line_end:
+                continue
+            cs, ce = max(start, offset), min(end, line_end)
+            if cs < pos:
+                continue
+            if cs > pos:
+                parts.append(html_lib.escape(text[pos:cs]))
+            color = f"#{source_highlight(num)}" if num else "#fef08a"
+            parts.append(
+                f'<mark style="background:{color};padding:1px 2px;border-radius:2px;">'
+                f"{html_lib.escape(text[cs:ce])}</mark>"
+            )
+            pos = ce
+        if pos < line_end:
+            parts.append(html_lib.escape(text[pos:line_end]))
+        if not parts and not line:
+            parts.append("&nbsp;")
+
+        badge_col = "".join(badges) or "&nbsp;"
+        rows.append(
+            f'<div style="display:flex;gap:8px;align-items:flex-start;min-height:1.4em;">'
+            f'<div style="width:22px;flex-shrink:0;display:flex;flex-direction:column;'
+            f'align-items:center;padding-top:1px;">{badge_col}</div>'
+            f'<div style="flex:1;min-width:0;">{"".join(parts)}</div></div>'
+        )
+        offset = line_end + 1
+
+    return "".join(rows)
 
 
 def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchOut], full_text: Optional[str]) -> str:
@@ -481,10 +589,21 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
     # Источники
     matches_html = ""
     if matches:
+        src_nums = _source_numbers(matches)
         rows = "".join(
             f"""<tr>
-              <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;">{i + 1}</td>
-              <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;">{html_lib.escape(m.source_title)}</td>
+              <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;">
+                <span style="display:inline-flex;width:18px;height:18px;border-radius:999px;
+                  background:#{source_badge(src_nums.get(_source_key(m), i + 1))};color:#fff;
+                  font-size:10px;font-weight:700;align-items:center;justify-content:center;">
+                  {src_nums.get(_source_key(m), i + 1)}
+                </span>
+              </td>
+              <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;">
+                <mark style="background:#{source_highlight(src_nums.get(_source_key(m), i + 1))};padding:1px 4px;border-radius:2px;">
+                  {html_lib.escape(m.source_title)}
+                </mark>
+              </td>
               <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;color:#6b7280;font-size:11px;">{html_lib.escape(m.source_url or "—")}</td>
               <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;">{'Точное' if m.match_kind == 'exact' else 'Перефраз'}</td>
               <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;font-weight:600;">{int(m.score * 100)}%</td>
@@ -513,20 +632,35 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
     # Текст с подсветкой
     text_html = ""
     if full_text:
-        body = _build_highlighted_html(full_text, matches) if matches else html_lib.escape(full_text)
+        body = _build_highlighted_html(full_text, matches) if matches else html_lib.escape(full_text).replace("\n", "<br/>")
         legend = ""
         if matches:
-            legend = """
-            <div style="margin-bottom:8px;font-size:11px;color:#6b7280;display:flex;gap:12px;">
-              <span><mark style="background:#fecaca;padding:1px 4px;border-radius:2px;">Точное совпадение</mark></span>
-              <span><mark style="background:#fef08a;padding:1px 4px;border-radius:2px;">Перефраз</mark></span>
-              <span><mark style="background:#e9d5ff;padding:1px 4px;border-radius:2px;">Межъязыковое</mark></span>
-            </div>"""
+            nums = _source_numbers(matches)
+            seen_keys: set[tuple[str, str]] = set()
+            chips: list[str] = []
+            for m in matches:
+                k = _source_key(m)
+                if k in seen_keys or k not in nums:
+                    continue
+                seen_keys.add(k)
+                n = nums[k]
+                chips.append(
+                    f'<span style="display:inline-flex;align-items:center;gap:6px;margin:2px 8px 2px 0;">'
+                    f'<span style="display:inline-flex;width:16px;height:16px;border-radius:999px;'
+                    f'background:#{source_badge(n)};color:#fff;font-size:9px;font-weight:700;'
+                    f'align-items:center;justify-content:center;">{n}</span>'
+                    f'<mark style="background:#{source_highlight(n)};padding:1px 4px;border-radius:2px;">'
+                    f'{html_lib.escape(m.source_title or "Источник")}</mark></span>'
+                )
+            legend = (
+                f'<div style="margin-bottom:10px;font-size:11px;color:#6b7280;'
+                f'display:flex;flex-wrap:wrap;">{"".join(chips)}</div>'
+            )
         text_html = f"""
         <div style="margin-top:24px;">
           <h2 style="font-size:14px;font-weight:600;margin-bottom:10px;color:#111;">Текст с подсветкой</h2>
           {legend}
-          <div style="font-size:12px;line-height:1.7;white-space:pre-wrap;padding:14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;">
+          <div style="font-size:12px;line-height:1.7;padding:14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;">
             {body}
           </div>
         </div>"""
@@ -812,73 +946,80 @@ def _add_blue_box(doc, title: str, body: str) -> None:
 
 # ── Подсветка полного текста ─────────────────────────────────────────────────
 
-# hex без '#'
-HL = {
-    "exact": "FECACA",        # красный — дословное
-    "paraphrase": "FEF08A",   # жёлтый — перефраз
-    "cross_lingual": "E9D5FF",  # фиолетовый — межъязыковое
-    "web": "FED7AA",          # оранжевый — веб
-    "quote": "BBF7D0",        # зелёный — цитата
-    "ai": "BAE6FD",           # голубой — вероятно ИИ
-}
+from app.services.report_sources import (
+    AI_HL,
+    SOURCE_TYPE_LABEL,
+    SOURCE_TYPE_LABEL_PLURAL,
+    SOURCE_TYPE_PUB,
+    SOURCE_TYPE_REPO,
+    SOURCE_TYPE_WEB,
+    build_source_rows,
+    count_ai_paragraphs,
+    estimate_pages,
+    source_badge_color,
+    source_group_key,
+    source_num_map,
+    type_breakdown,
+)
 
 
-def _quote_spans(text: str) -> list[tuple[int, int]]:
-    """Спаны процитированных фрагментов: «…», "…", “…”."""
-    spans: list[tuple[int, int]] = []
-    for m in re.finditer(r"«[^»]{3,}»|\"[^\"]{3,}\"|“[^”]{3,}”", text):
-        spans.append((m.start(), m.end()))
-    return spans
+def _source_key(m: MatchOut) -> tuple[str, str]:
+    return ((m.source_url or "").strip(), (m.source_title or "").strip())
+
+
+def _source_numbers(matches: list[MatchOut]) -> dict[tuple[str, str], int]:
+    """Совместимость со старым HTML: номер по порядку появления."""
+    order: dict[tuple[str, str], int] = {}
+    for m in matches:
+        k = _source_key(m)
+        if k not in order and (k[0] or k[1]):
+            order[k] = len(order) + 1
+    return order
 
 
 def _highlight_spans(
     kind: str, check: Check, matches: list[MatchOut], text: str
-) -> tuple[list[tuple[int, int, str, str]], list[tuple[str, str]]]:
-    """Возвращает (спаны [start,end,hex,label], легенда [(hex,label)])."""
-    spans: list[tuple[int, int, str, str]] = []
-    used_labels: dict[str, str] = {}
+) -> tuple[list[tuple[int, int, str, str, int | None]], list[tuple[str, str]]]:
+    """Спаны [start,end,hex,label,source_num|None] + легенда [(hex,label)]."""
+    from app.services.report_sources import exclusive_highlight_spans
 
     if kind == "ai":
-        for s, e in ai_spans(text, check.language or "unknown"):
-            spans.append((s, e, HL["ai"], "Вероятно ИИ"))
-        used_labels[HL["ai"]] = "Вероятно ИИ"
-    else:
-        for m in matches:
-            if m.start_char >= len(text) or m.end_char <= m.start_char:
-                continue
-            if m.source_url:
-                color, label = HL["web"], "Веб-источник"
-            elif m.match_kind == "exact":
-                color, label = HL["exact"], "Дословное"
-            elif m.match_kind == "cross_lingual":
-                color, label = HL["cross_lingual"], "Межъязыковое"
-            else:
-                color, label = HL["paraphrase"], "Перефраз"
-            spans.append((m.start_char, min(m.end_char, len(text)), color, label))
-            used_labels[color] = label
-        for s, e in _quote_spans(text):
-            spans.append((s, e, HL["quote"], "Цитата"))
-            used_labels[HL["quote"]] = "Цитата"
+        spans = [
+            (s, e, AI_HL, "Похоже на ИИ", None)
+            for s, e in ai_spans(
+                text, check.language or "unknown", check_id=getattr(check, "id", None)
+            )
+        ]
+        return spans, ([(AI_HL, "Похоже на ИИ")] if spans else [])
 
-    legend = list(dict.fromkeys(used_labels.items()))
-    legend = [(c, l) for c, l in used_labels.items()]
+    spans = exclusive_highlight_spans(text, matches)
+    legend = []
+    seen: set[str] = set()
+    for s in spans:
+        if s[2] not in seen:
+            seen.add(s[2])
+            legend.append((s[2], s[3]))
     return spans, legend
 
 
-def _segmentize(text: str, spans: list[tuple[int, int, str, str]]) -> list[tuple[str, str | None]]:
-    """Режет текст на сегменты (кусок, hex|None) по неперекрывающимся спанам."""
+def _segmentize(
+    text: str, spans: list[tuple]
+) -> list[tuple[str, str | None, int | None]]:
+    """Сегменты (кусок, hex|None, source_num|None)."""
     ordered = sorted(spans, key=lambda x: x[0])
-    segs: list[tuple[str, str | None]] = []
+    segs: list[tuple[str, str | None, int | None]] = []
     pos = 0
-    for start, end, color, _label in ordered:
+    for span in ordered:
+        start, end, color = span[0], span[1], span[2]
+        num = span[4] if len(span) > 4 else None
         if start < pos or start >= len(text):
             continue
         if start > pos:
-            segs.append((text[pos:start], None))
-        segs.append((text[start:min(end, len(text))], color))
+            segs.append((text[pos:start], None, None))
+        segs.append((text[start:min(end, len(text))], color, num))
         pos = min(end, len(text))
     if pos < len(text):
-        segs.append((text[pos:], None))
+        segs.append((text[pos:], None, None))
     return segs
 
 
@@ -892,13 +1033,22 @@ def _add_highlighted_text_docx(doc, text: str, spans, legend, title: str) -> Non
             run.font.size = Pt(9)
             _shade_run(run, color)
             lp.add_run("  ")
+
+    # Номер источника в начале совпадения (не суперскрипт в конце)
     para = doc.add_paragraph()
-    for seg_text, color in _segmentize(text, spans):
+    for seg_text, color, num in _segmentize(text, spans):
         parts = seg_text.split("\n")
+        show_badge = bool(num)
         for i, part in enumerate(parts):
             if i > 0:
                 para = doc.add_paragraph()
             if part:
+                if show_badge and num:
+                    badge = para.add_run(f"{num} ")
+                    badge.font.size = Pt(8)
+                    badge.font.bold = True
+                    badge.font.color.rgb = RGBColor.from_string(source_badge_color(num))
+                    show_badge = False
                 run = para.add_run(part)
                 run.font.size = Pt(10)
                 if color:
@@ -914,6 +1064,34 @@ def _shade_run(run, fill_hex: str) -> None:
     rPr.append(shd)
 
 
+def _docx_meta_lines(doc, check: Check, full_text: Optional[str]) -> None:
+    words = check.word_count or (len((full_text or "").split()) if full_text else 0)
+    chars = len(full_text) if full_text else 0
+    pages = estimate_pages(chars)
+    checked = (
+        (check.completed_at or check.created_at).astimezone().strftime("%d.%m.%Y %H:%M")
+        if (check.completed_at or check.created_at) else "—"
+    )
+    rows = [
+        ("Студент", check.student_name or "—", "Группа", check.group_name or "—"),
+        ("Файл", check.filename or "—", "Проверено", checked),
+        ("ID студента", check.student_id or "—", "Страниц", str(pages)),
+        ("Слов", f"{words}", "Символов", f"{chars}"),
+    ]
+    for a, av, b, bv in rows:
+        p = doc.add_paragraph()
+        r = p.add_run(f"{a}: ")
+        r.font.size = Pt(8)
+        r.font.color.rgb = RGBColor.from_string("9CA3AF")
+        v = p.add_run(f"{av}    ")
+        v.font.size = Pt(9)
+        r2 = p.add_run(f"{b}: ")
+        r2.font.size = Pt(8)
+        r2.font.color.rgb = RGBColor.from_string("9CA3AF")
+        v2 = p.add_run(bv)
+        v2.font.size = Pt(9)
+
+
 def _render_docx_report(
     check: Check,
     flags: list[FlagOut],
@@ -923,147 +1101,123 @@ def _render_docx_report(
     full_text: Optional[str] = None,
 ) -> bytes:
     doc = DocxDocument()
-    kind_title = {"plagiarism": "Отчёт антиплагиата", "ai": "Отчёт ИИ-детектора",
-                  "flagged": "Отчёт по обходу"}.get(kind, "Отчёт о проверке")
+    kind_title = {
+        "plagiarism": "Отчёт о совпадениях",
+        "ai": "Отчёт по ИИ",
+        "flagged": "Отчёт по обходу",
+    }.get(kind, "Отчёт о проверке")
+    sid = f"MK-{str(check.id).replace('-', '')[:8].upper()}"
 
-    # ── Cover page ───────────────────────────────────────────────────────────
-    _add_cover(doc, check, kind_title)
-    doc.add_page_break()
+    head = doc.add_paragraph()
+    hr = head.add_run("Markly")
+    hr.bold = True
+    hr.font.size = Pt(12)
+    head.add_run(f"    {kind_title}    ID проверки {sid}")
+    _small(head, size=9)
+
+    doc.add_heading(check.work_title or check.filename or "Документ", level=1)
+    _docx_meta_lines(doc, check, full_text)
+    doc.add_paragraph()
 
     if kind == "ai":
-        # ── AI Writing Overview ──────────────────────────────────────────────
         ai_pct = check.ai_percent if check.ai_percent is not None else 0
-        h = doc.add_heading(f"{ai_pct:.0f}% определено как ИИ", 0)
-        _small(
-            doc.add_paragraph(
-                "Процент показывает долю текста, вероятно сгенерированного ИИ "
-                "или сгенерированного и затем переработанного ИИ."
-            ),
-            size=10,
+        h = doc.add_paragraph()
+        r = h.add_run(f"{ai_pct:.0f}% ")
+        r.bold = True
+        r.font.size = Pt(28)
+        h.add_run("похоже на текст ИИ").font.size = Pt(14)
+        _small(doc.add_paragraph(
+            "Насколько текст по стилю похож на написанный нейросетью. "
+            "Это оценка вероятности, а не доказательство"
+        ), size=9)
+
+        spans_ai = (
+            ai_spans(full_text or "", check.language or "unknown", check_id=check.id)
+            if full_text else []
         )
-        doc.add_paragraph()
+        ai_n, total_n = count_ai_paragraphs(full_text or "", spans_ai)
+        sty = check.stylometry_score
+        sty_txt = f"{sty:.2f}".replace(".", ",") if sty is not None else "—"
+        mt_txt = "да" if check.mt_flag else "нет"
+        p = doc.add_paragraph()
+        p.add_run(f"{ai_n} из {total_n} абзацев похожи на ИИ  ·  ").font.size = Pt(10)
+        p.add_run(f"стилометрия {sty_txt}  ·  ").font.size = Pt(10)
+        p.add_run(f"{mt_txt} перевода через онлайн-переводчик").font.size = Pt(10)
+
         _add_blue_box(
             doc,
-            "Внимание: требуется проверка человеком.",
-            "Оценка ИИ — вероятность, а не доказательство. Поймите ограничения "
-            "детектора, прежде чем делать выводы о работе студента.",
+            "Нужна проверка учителем",
+            "Оценка ИИ вероятностная и может ошибаться, особенно на коротких и шаблонных текстах. "
+            "Не используйте её как единственное основание для решения о работе студента.",
         )
-        doc.add_paragraph()
-        p = doc.add_paragraph()
-        pr = p.add_run(f"AI-generated   {ai_pct:.0f}%")
-        pr.bold = True
-        pr.font.size = Pt(11)
-        _small(
-            doc.add_paragraph("Вероятно сгенерировано или переработано ИИ."),
-            size=10,
-        )
-        if check.mt_flag:
-            doc.add_paragraph()
-            mp = doc.add_paragraph()
-            mr = mp.add_run("Машинный перевод: ")
-            mr.bold = True
-            mp.add_run(
-                f"вероятно · {len(mt_segments)} фрагментов "
-                f"({check.mt_percent:.0f}% текста)" if check.mt_percent is not None else "вероятно"
-            )
-        if check.stylometry_score is not None:
-            sp = doc.add_paragraph()
-            sr = sp.add_run("Стилометрия: ")
-            sr.bold = True
-            sp.add_run(f"{check.stylometry_score:.2f} (аномалии стиля)")
-        doc.add_paragraph()
-        disc = doc.add_paragraph(
-            "Дисклеймер. Оценка ИИ-детектора помогает выявить текст, возможно "
-            "подготовленный генеративным ИИ. Она не всегда точна и не должна быть "
-            "единственным основанием для решений в отношении студента; требуется "
-            "дополнительная проверка и человеческое суждение."
-        )
-        _small(disc, color="9CA3AF", size=8)
 
     elif kind == "flagged":
-        # ── Flagged / попытки обхода ─────────────────────────────────────────
-        doc.add_heading(f"{len(flags)} попыток обхода", 0)
-        _small(
-            doc.add_paragraph(
-                "Отчёт по приёмам маскировки текста: подмена букв, невидимые символы, "
-                "скрытый текст, разрядка. Их наличие — повод присмотреться к работе."
-            ),
-            size=10,
-        )
-        doc.add_paragraph()
+        doc.add_heading(f"{len(flags)} признаков обхода", level=1)
         _add_flags_section(doc, flags)
 
     else:
-        # ── Integrity / Similarity Overview ──────────────────────────────────
-        sim = check.similarity_percent if check.similarity_percent is not None else 0
-        doc.add_heading(f"{sim:.0f}%  Общее сходство", 0)
-        _small(
-            doc.add_paragraph(
-                "Суммарный объём всех совпадений, включая пересекающиеся источники, "
-                "по всем базам."
-            ),
-            size=10,
+        rows = build_source_rows(full_text or "", matches)
+        types = type_breakdown(rows)
+        sim = check.similarity_percent if check.similarity_percent is not None else sum(
+            r.share_percent for r in rows
         )
-        doc.add_paragraph()
+        h = doc.add_paragraph()
+        r = h.add_run(f"{sim:.0f}% ")
+        r.bold = True
+        r.font.size = Pt(28)
+        h.add_run("совпадений").font.size = Pt(14)
+        _small(doc.add_paragraph(
+            "Такая часть работы совпадает с другими текстами, повторы засчитаны один раз"
+        ), size=9)
 
-        tbl = doc.add_table(rows=1, cols=2)
-        _no_borders(tbl)
-        left, right = tbl.rows[0].cells
-
-        # Match groups (by kind)
-        lh = left.paragraphs[0].add_run("Группы совпадений")
-        lh.bold = True
-        lh.font.size = Pt(12)
-        kinds: dict[str, int] = {}
-        for m in matches:
-            key = "web" if m.source_url else m.match_kind
-            kinds[key] = kinds.get(key, 0) + 1
-        if not kinds:
-            _small(left.add_paragraph("Совпадений не найдено."), size=10)
-        for k, cnt in kinds.items():
-            gp = left.add_paragraph()
-            gr = gp.add_run(f"{cnt}  {MATCH_KIND_LABELS.get(k, k)}")
-            gr.bold = True
-            gr.font.size = Pt(10)
-
-        # Top sources
-        rh = right.paragraphs[0].add_run("Топ источников")
-        rh.bold = True
-        rh.font.size = Pt(12)
-        top = sorted(matches, key=lambda m: m.score, reverse=True)[:8]
-        if not top:
-            _small(right.add_paragraph("—"), size=10)
-        for m in top:
-            sp = right.add_paragraph()
-            pr = sp.add_run(f"{int(m.score * 100)}%  ")
-            pr.bold = True
-            pr.font.size = Pt(10)
-            tr = sp.add_run((m.source_title or "Источник")[:60])
-            tr.font.size = Pt(10)
-            if m.source_url:
-                _small(right.add_paragraph(m.source_url[:80]), color="2563EB", size=8)
+        p = doc.add_paragraph()
+        pr = p.add_run("По типу источника: ")
+        pr.bold = True
+        for key in (SOURCE_TYPE_WEB, SOURCE_TYPE_PUB, SOURCE_TYPE_REPO):
+            p.add_run(f"{SOURCE_TYPE_LABEL_PLURAL[key]} {int(types.get(key, 0))}%  ")
 
         doc.add_paragraph()
-        _add_flags_section(doc, flags)
+        fh = doc.add_paragraph()
+        fh.add_run("Признаки обхода").bold = True
+        for ftype, label in [
+            ("quote_abuse", "Цитаты в кавычках"),
+            ("homoglyph", "Подмена букв"),
+            ("hidden_text", "Скрытый текст"),
+        ]:
+            found = next((f for f in flags if f.type == ftype), None)
+            line = doc.add_paragraph()
+            line.add_run(f"{label}: ")
+            if found:
+                line.add_run(f"{found.severity} · {found.count}")
+            else:
+                line.add_run("нет")
 
-    # ── Полный текст с пометками ─────────────────────────────────────────────
-    if full_text:
-        if kind == "flagged":
-            spans, legend = [], []
-        else:
-            spans, legend = _highlight_spans(kind, check, matches, full_text)
-        title = (
-            "Текст работы · выделено ИИ" if kind == "ai"
-            else "Текст работы" if kind == "flagged"
-            else "Текст работы · выделены совпадения и цитаты"
-        )
+        doc.add_heading("Источники · процент — доля текста работы", level=2)
+        for row in rows:
+            sp = doc.add_paragraph()
+            nr = sp.add_run(f"{row.num}  ")
+            nr.bold = True
+            nr.font.color.rgb = RGBColor.from_string(row.badge)
+            dom = sp.add_run(row.domain)
+            dom.bold = True
+            sp.add_run(f"    {int(row.share_percent)}%")
+            meta = doc.add_paragraph()
+            meta.add_run(
+                f"{SOURCE_TYPE_LABEL.get(row.source_type, row.source_type)}  {row.title[:80]}"
+            )
+            _small(meta, size=8)
+
+    if full_text and kind != "flagged":
+        spans, legend = _highlight_spans(kind if kind != "full" else "plagiarism", check, matches, full_text)
+        title = "Текст работы" if kind != "ai" else "Текст работы"
         _add_highlighted_text_docx(doc, full_text, spans, legend, title)
 
-    # ── Footer: verification ─────────────────────────────────────────────────
     doc.add_paragraph()
     vp = doc.add_paragraph()
-    vp.add_run("Проверка подлинности: ").bold = True
-    vp.add_run(f"{settings.FRONTEND_URL}/verify/{check.id}")
+    vp.add_run("Проверить подлинность отчёта: ").bold = True
+    host = (settings.FRONTEND_URL or "https://markly.study").replace("https://", "").replace("http://", "").rstrip("/")
+    short = str(check.id).replace("-", "")[:8].lower()
+    vp.add_run(f"{host}/verify/{short}")
     _small(vp, color="6B7280", size=9)
 
     buf = io.BytesIO()
@@ -1080,7 +1234,7 @@ def _render_pdf_report(
     full_text: Optional[str],
     kind: str,
 ) -> bytes:
-    from app.services.pdf_report import render_pdf_report
+    from app.services.html_pdf import render_pdf_report
 
     return render_pdf_report(
         check,
@@ -1104,6 +1258,99 @@ def _pdf_download_name(check_id: uuid.UUID, kind: str) -> str:
     return f"Markly-{kind_label}-{id_short}.pdf"
 
 
+async def _serve_pdf_report(
+    check_id: uuid.UUID,
+    kind: str,
+    current_user: User | None,
+    db: AsyncSession,
+):
+    import asyncio
+
+    from app.services.report_cache import (
+        get_cached_pdf,
+        normalize_pdf_kind,
+        render_and_cache_pdf,
+    )
+
+    if current_user is not None:
+        check = await _assert_can_access_check(check_id, current_user, db)
+    else:
+        check = (await db.execute(select(Check).where(Check.id == check_id))).scalar_one_or_none()
+        if not check:
+            raise HTTPException(status_code=404, detail="Check not found")
+    if check.status != "done":
+        raise HTTPException(status_code=400, detail="Check is not done yet")
+
+    pdf_kind = normalize_pdf_kind(kind)
+    cached = get_cached_pdf(check_id, pdf_kind)
+    if cached:
+        return _pdf_file_response(check_id, pdf_kind, cached)
+
+    flags, matches, mt_segments, full_text = await _load_report_payload(check_id, db)
+    for attr in (
+        "id", "status", "language", "work_title", "filename",
+        "similarity_percent", "ai_percent", "student_name", "group_name",
+        "student_id", "word_count", "created_at", "completed_at",
+        "mt_flag", "mt_percent", "stylometry_score",
+    ):
+        getattr(check, attr, None)
+    db.expunge(check)
+    try:
+        await asyncio.to_thread(
+            render_and_cache_pdf,
+            check_id,
+            pdf_kind,
+            check,
+            flags,
+            matches,
+            mt_segments,
+            full_text,
+        )
+    except ModuleNotFoundError:
+        raise HTTPException(
+            status_code=503,
+            detail="PDF-движок не установлен. Выполните: pip install reportlab",
+        )
+    cached = get_cached_pdf(check_id, pdf_kind)
+    if cached:
+        return _pdf_file_response(check_id, pdf_kind, cached)
+    raise HTTPException(status_code=500, detail="Не удалось собрать PDF")
+
+
+@router.get("/{check_id}/pdf-ticket")
+async def pdf_ticket(
+    check_id: uuid.UUID,
+    kind: str = Query("plagiarism", pattern="^(full|plagiarism|ai|flagged)$"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(any_authenticated),
+):
+    """Короткий билет: браузер качает файл сам, без ожидания blob в JS."""
+    from app.services.report_cache import make_pdf_ticket, normalize_pdf_kind
+
+    check = await _assert_can_access_check(check_id, current_user, db)
+    if check.status != "done":
+        raise HTTPException(status_code=400, detail="Check is not done yet")
+    pdf_kind = normalize_pdf_kind(kind)
+    return {
+        "token": make_pdf_ticket(check_id, pdf_kind),
+        "filename": _pdf_download_name(check_id, pdf_kind),
+    }
+
+
+@router.get("/pdf-file/{ticket}")
+async def pdf_file(
+    ticket: str,
+    db: AsyncSession = Depends(get_db),
+):
+    from app.services.report_cache import parse_pdf_ticket
+
+    try:
+        check_id, kind = parse_pdf_ticket(ticket)
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Ссылка на скачивание недействительна")
+    return await _serve_pdf_report(check_id, kind, None, db)
+
+
 @router.get("/{check_id}/report")
 async def get_report(
     check_id: uuid.UUID,
@@ -1118,34 +1365,15 @@ async def get_report(
     full — полный, plagiarism — только антиплагиат, ai — только ИИ-детектор.
     pdf включает обложку с метриками на 1-й странице и полный текст с пометками.
     """
+    if format == "pdf":
+        return await _serve_pdf_report(check_id, kind, current_user, db)
+
     check, flags, matches, mt_segments, _, full_text = await _load_check_detail(check_id, current_user, db)
 
     if check.status != "done":
         raise HTTPException(status_code=400, detail="Check is not done yet")
 
     id_short = str(check_id).upper()[:8]
-
-    if format == "pdf":
-        try:
-            pdf_bytes = _render_pdf_report(check, flags, matches, mt_segments, full_text, kind)
-        except ModuleNotFoundError:
-            raise HTTPException(
-                status_code=503,
-                detail="PDF-движок не установлен. Выполните: pip install reportlab",
-            )
-        from urllib.parse import quote
-
-        filename = _pdf_download_name(check_id, kind)
-        return StreamingResponse(
-            io.BytesIO(pdf_bytes),
-            media_type="application/pdf",
-            headers={
-                "Content-Disposition": (
-                    f"attachment; filename=\"report-{id_short}.pdf\"; "
-                    f"filename*=UTF-8''{quote(filename)}"
-                )
-            },
-        )
 
     if format == "text":
         return PlainTextResponse(

@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { PageHeader, Stats, Status, type Tone } from "../ui";
+import { useT } from "@/lib/i18n";
 
 interface OrgStats {
   active: number;
@@ -33,6 +34,7 @@ const STATUS_TONE: Record<string, Tone> = { active: "green", inactive: "gray", p
 
 export default function AdminOverviewPage() {
   const router = useRouter();
+  const { t, num } = useT();
   const [stats, setStats] = useState<OrgStats | null>(null);
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [repoTotal, setRepoTotal] = useState<number | null>(null);
@@ -56,29 +58,29 @@ export default function AdminOverviewPage() {
 
   return (
     <>
-      <PageHeader title="Обзор школы" />
+      <PageHeader title={t("Обзор школы")} />
       <Stats
         items={[
           {
-            label: "Места учителей",
-            value: stats ? <>{stats.used} <span className="text-base font-normal text-gray-500">из {stats.seats_limit}</span></> : "—",
-            note: stats && `активны: ${stats.active}, ожидают: ${stats.pending_invitations}, свободно: ${stats.available}`,
+            label: t("Места учителей"),
+            value: stats ? <>{stats.used} <span className="text-base font-normal text-gray-500">{t("из {n}", { n: stats.seats_limit })}</span></> : "—",
+            note: stats && t("активны: {a}, ожидают: {p}, свободно: {f}", { a: stats.active, p: stats.pending_invitations, f: stats.available }),
           },
           {
-            label: "Проверок в этом месяце",
-            value: stats ? <>{stats.checks_this_month} <span className="text-base font-normal text-gray-500">из {stats.monthly_quota.toLocaleString("ru")}</span></> : "—",
-            note: stats && `осталось ${(stats.monthly_quota - stats.checks_this_month).toLocaleString("ru")}`,
+            label: t("Проверок в этом месяце"),
+            value: stats ? <>{stats.checks_this_month} <span className="text-base font-normal text-gray-500">{t("из {n}", { n: num(stats.monthly_quota) })}</span></> : "—",
+            note: stats && t("осталось {n}", { n: num(stats.monthly_quota - stats.checks_this_month) }),
           },
-          { label: "Работ в репозитории", value: repoTotal ?? "—", note: "база для сравнения" },
-          { label: "Попытки обхода", value: stats ? stats.flagged_this_month : "—", note: "работ за месяц" },
+          { label: t("Работ в репозитории"), value: repoTotal ?? "—", note: t("база для сравнения") },
+          { label: t("Попытки обхода"), value: stats ? stats.flagged_this_month : "—", note: t("работ за месяц") },
         ]}
       />
 
       {/* Teachers table */}
       <div className="section-title">
-        <h2>Учителя</h2>
+        <h2>{t("Учителя")}</h2>
         <button onClick={() => router.push("/admin/teachers")} className="link">
-          Управлять
+          {t("Управлять")}
         </button>
       </div>
 
@@ -86,37 +88,37 @@ export default function AdminOverviewPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>Имя</th>
+              <th>{t("Имя")}</th>
               <th>Email</th>
-              <th>Статус</th>
+              <th>{t("Статус")}</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={4} className="table-empty">Загрузка...</td>
+                <td colSpan={4} className="table-empty">{t("Загрузка...")}</td>
               </tr>
             ) : teachers.length === 0 ? (
               <tr>
                 <td colSpan={4} className="table-empty">
-                  Нет учителей. Перейдите в «Учителя» чтобы пригласить первого.
+                  {t("Нет учителей. Перейдите в «Учителя», чтобы пригласить первого.")}
                 </td>
               </tr>
             ) : (
-              teachers.map((t) => (
-                <tr key={t.id}>
-                  <td className="font-medium text-gray-900">{t.full_name || "—"}</td>
-                  <td className="text-gray-500">{t.email}</td>
+              teachers.map((tc) => (
+                <tr key={tc.id}>
+                  <td className="font-medium text-gray-900">{tc.full_name || "—"}</td>
+                  <td className="text-gray-500">{tc.email}</td>
                   <td>
-                    <Status tone={STATUS_TONE[t.status]}>{STATUS_LABEL[t.status] ?? t.status}</Status>
+                    <Status tone={STATUS_TONE[tc.status]}>{STATUS_LABEL[tc.status] ? t(STATUS_LABEL[tc.status]) : tc.status}</Status>
                   </td>
                   <td>
                     <button
                       onClick={() => router.push("/admin/teachers")}
                       className="link"
                     >
-                      Изменить
+                      {t("Изменить")}
                     </button>
                   </td>
                 </tr>

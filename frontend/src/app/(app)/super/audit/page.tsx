@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { apiFetch } from "@/lib/api";
 import { PageHeader } from "../../ui";
+import { useT } from "@/lib/i18n";
 
 interface AuditEntry {
   id: string;
@@ -23,6 +24,7 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 export default function AuditPage() {
+  const { t, dateTime } = useT();
   const [entries, setEntries] = useState<AuditEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionFilter, setActionFilter] = useState("");
@@ -41,49 +43,49 @@ export default function AuditPage() {
 
   return (
     <>
-      <PageHeader title="Аудит действий" />
+      <PageHeader title={t("Аудит действий")} />
       <div className="px-4 md:px-6 py-3 border-b">
         <select
           value={actionFilter}
           onChange={(e) => setActionFilter(e.target.value)}
-          aria-label="Действие"
+          aria-label={t("Действие")}
           className="h-8 border rounded-lg px-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-200"
         >
-          <option value="">Все действия</option>
+          <option value="">{t("Все действия")}</option>
           {Object.entries(ACTION_LABELS).map(([key, label]) => (
-            <option key={key} value={key}>{label}</option>
+            <option key={key} value={key}>{t(label)}</option>
           ))}
         </select>
       </div>
 
       {loading ? (
-        <p className="px-4 md:px-6 py-4 text-gray-500">Загрузка...</p>
+        <p className="px-4 md:px-6 py-4 text-gray-500">{t("Загрузка...")}</p>
       ) : entries.length === 0 ? (
         <div className="table-empty">
-          Нет записей в журнале
+          {t("Нет записей в журнале")}
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="data-table">
             <thead>
               <tr>
-                <th>Время</th>
-                <th>Действие</th>
-                <th>Ресурс</th>
-                <th>Детали</th>
+                <th>{t("Время")}</th>
+                <th>{t("Действие")}</th>
+                <th>{t("Ресурс")}</th>
+                <th>{t("Детали")}</th>
               </tr>
             </thead>
             <tbody>
               {entries.map((e) => (
                 <tr key={e.id}>
                   <td className="text-xs text-gray-500 whitespace-nowrap">
-                    {new Date(e.created_at).toLocaleString("ru", {
+                    {dateTime(e.created_at, {
                       day: "2-digit", month: "2-digit", year: "numeric",
                       hour: "2-digit", minute: "2-digit",
                     })}
                   </td>
                   <td>
-                    <span className="font-medium text-gray-900 whitespace-nowrap">{ACTION_LABELS[e.action] ?? e.action}</span>
+                    <span className="font-medium text-gray-900 whitespace-nowrap">{ACTION_LABELS[e.action] ? t(ACTION_LABELS[e.action]) : e.action}</span>
                   </td>
                   <td className="text-xs text-gray-500">
                     <span className="font-mono">{e.resource_type}</span>
