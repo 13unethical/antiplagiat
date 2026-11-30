@@ -32,7 +32,7 @@ from app.models.web_search_log import WebSearchLog
 from app.services.ai_detector import detect_ai, ai_spans, save_ai_spans
 from app.services.flagged import run_flagged_checks
 from app.services.language import resolve_language
-from app.services.mt_detector import detect_mt
+from app.services.mt_detector import ai_floor_from_mt, detect_mt
 from app.services.normalizer import normalize_text
 from app.services.parser import parse_file
 from app.services.plagiarism import detect_plagiarism
@@ -269,16 +269,26 @@ async def process_check(check_id: uuid.UUID) -> None:
                     mt_kind=seg.mt_kind,
                 ))
 
+            # MT-wash → пол AI: цепочка переводов не должна обнулять риск ИИ
+            ai_pct = float(ai_result.ai_percent or 0.0)
+            mt_pct = float(mt_result.mt_percent or 0.0)
+            wash = float(getattr(mt_result, "wash_score", 0.0) or 0.0)
+            floor = ai_floor_from_mt(mt_pct, wash)
+            ai_version = ai_result.model_version
+            if floor > ai_pct:
+                ai_pct = floor
+                ai_version = f"{ai_version}+mt-wash"
+
             # Обновляем запись проверки
             check.status = "done"
             check.word_count = word_count
             check.language = language
             check.similarity_percent = combined_sim
             check.similarity_sources_count = combined_sources
-            check.ai_percent = ai_result.ai_percent
-            check.ai_model_version = ai_result.model_version
-            check.mt_flag = mt_result.mt_percent >= 15.0
-            check.mt_percent = mt_result.mt_percent
+            check.ai_percent = ai_pct
+            check.ai_model_version = ai_version
+            check.mt_flag = mt_pct >= 15.0 or wash >= 0.40
+            check.mt_percent = mt_pct
             check.stylometry_score = stylometry_result.score
             check.completed_at = datetime.now(timezone.utc)
             await db.commit()

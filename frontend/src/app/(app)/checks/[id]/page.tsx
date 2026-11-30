@@ -443,10 +443,15 @@ export default function CheckDetailPage() {
 
           {/* MT flag */}
           {check.mt_flag && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
-              <span className="font-medium">{t("Вероятно машинный перевод")}</span>
-              {" — "}
-              {t("фрагментов: {n} ({pct}% текста). Текст мог быть переведён с другого языка.", { n: check.mt_segments.length, pct: check.mt_percent?.toFixed(0) ?? "—" })}
+            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800 space-y-1">
+              <p>
+                <span className="font-medium">{t("Вероятно машинный перевод")}</span>
+                {" — "}
+                {t("фрагментов: {n} ({pct}% текста). Текст мог быть переведён с другого языка.", { n: check.mt_segments.length, pct: check.mt_percent?.toFixed(0) ?? "—" })}
+              </p>
+              <p>
+                {t("Текст похож на перегонку через переводчик (любая цепочка языков). Такой приём часто используют, чтобы скрыть ИИ — оценка ИИ учитывает этот сигнал.")}
+              </p>
             </div>
           )}
 

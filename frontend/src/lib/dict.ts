@@ -248,6 +248,10 @@ export const DICT: Record<string, [string, string]> = {
   "Оценка ИИ — это вероятность, а не доказательство. Перед выводами откройте подсвеченные фрагменты и поговорите со студентом.": ["SI bahosi — bu ehtimol, isbot emas. Xulosa qilishdan oldin belgilangan qismlarni oching va talaba bilan gaplashing.", "The AI score is a probability, not proof. Before drawing conclusions, open the highlighted fragments and talk to the student."],
   "Вероятно машинный перевод": ["Ehtimol, mashina tarjimasi", "Likely machine translation"],
   "фрагментов: {n} ({pct}% текста). Текст мог быть переведён с другого языка.": ["qismlar: {n} (matnning {pct}%). Matn boshqa tildan tarjima qilingan boʻlishi mumkin.", "fragments: {n} ({pct}% of the text). The text may have been translated from another language."],
+  "Текст похож на перегонку через переводчик (любая цепочка языков). Такой приём часто используют, чтобы скрыть ИИ — оценка ИИ учитывает этот сигнал.": [
+    "Matn tarjimon orqali qayta haydalganiga o‘xshaydi (istalgan tillar zanjiri). Bunday usul ko‘pincha SIni yashirish uchun ishlatiladi — SI bahosi shu signalni hisobga oladi.",
+    "The text looks like it was run through a translator chain (any languages). This is often used to hide AI writing — the AI score accounts for that signal.",
+  ],
   "Стиль отличается от предыдущих работ": ["Uslub oldingi ishlardan farq qiladi", "The style differs from earlier papers"],
   "коэффициент похожести {pct}%. Возможно, текст написан другим автором.": ["oʻxshashlik koeffitsiyenti {pct}%. Ehtimol, matnni boshqa muallif yozgan.", "similarity score {pct}%. The text may have been written by someone else."],
   "Исключено источников: {n}.": ["Chiqarilgan manbalar: {n}.", "Sources excluded: {n}."],

@@ -117,14 +117,14 @@ _STRINGS: dict[str, dict[ReportLang, str]] = {
     "mt_yes": {"ru": "да", "uz": "ha", "en": "yes"},
     "mt_no": {"ru": "нет", "uz": "yo‘q", "en": "no"},
     "mt_cap_yes": {
-        "ru": "перевод через онлайн-переводчик",
-        "uz": "onlayn tarjimon orqali tarjima",
-        "en": "translated via an online translator",
+        "ru": "перегонка через переводчик (любая цепочка языков)",
+        "uz": "tarjimon orqali qayta haydash (istalgan tillar)",
+        "en": "translator-chain wash (any language hops)",
     },
     "mt_cap_no": {
-        "ru": "перевода через онлайн-переводчик",
-        "uz": "onlayn tarjimon ishlatilmagan",
-        "en": "no online-translator signs",
+        "ru": "перегонки через переводчик не видно",
+        "uz": "tarjimon orqali haydash belgilari yo‘q",
+        "en": "no translator-chain wash signs",
     },
     "warn_title": {
         "ru": "Нужна проверка учителем",
