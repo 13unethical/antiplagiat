@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { apiFetch, ApiError } from "@/lib/api";
+import { apiFetch, ApiError, downloadPdfReport } from "@/lib/api";
 import { Icon, PageHeader, Ring } from "../../ui";
 import { useT } from "@/lib/i18n";
 
@@ -114,20 +114,6 @@ function simColor(pct: number) {
   return "text-green-700";
 }
 
-function buildTextReport(check: CheckDetail, { t, date }: ReturnType<typeof useT>): string {
-  const label = (map: Record<string, string>, k: string) => (map[k] ? t(map[k]) : k);
-  const lines = [
-    `${t("Проверка")} ${check.id.slice(0, 8).toUpperCase()} · ${date(check.created_at)}`,
-    `${t("Работа")}: ${check.work_title || check.filename}${check.language ? ` · ${label(LANG_LABELS, check.language)}` : ""}${check.word_count ? ` · ${t("{n} сл.", { n: check.word_count })}` : ""}`,
-    check.student_name ? `${t("Студент")}: ${check.student_name}${check.group_name ? ` · ${check.group_name}` : ""}` : "",
-    `${t("Совпадения")}: ${check.similarity_percent?.toFixed(1) ?? "—"}%${check.similarity_sources_count ? ` (${t("источников: {n}", { n: check.similarity_sources_count })})` : ""}`,
-    `${t("Попытки обхода")}: ${check.flags.length}${check.flags.length > 0 ? " — " + check.flags.map((f) => label(FLAG_LABELS, f.type)).join(", ") : ""}`,
-    ``,
-    t("Оценка ИИ — это вероятность, а не доказательство."),
-  ].filter(Boolean);
-  return lines.join("\n");
-}
-
 // ─── Highlighted text ───────────────────────────────────────────────────────
 
 interface Segment {
@@ -213,14 +199,11 @@ function HighlightedText({
 // ────────────────────────────────────────────────────────────────────────────
 
 export default function CheckDetailPage() {
-  const i18n = useT();
-  const { t, dateTime } = i18n;
+  const { t, dateTime } = useT();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [check, setCheck] = useState<CheckDetail | null>(null);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [pdfLoading, setPdfLoading] = useState(false);
   const [activeMatch, setActiveMatch] = useState<number | null>(null);
   const [showDispute, setShowDispute] = useState(false);
   const [disputeText, setDisputeText] = useState("");
@@ -246,81 +229,10 @@ export default function CheckDetailPage() {
     matchRefs.current[idx]?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  function downloadJSON() {
+  async function downloadReport(kind: "plagiarism" | "ai" | "flagged") {
     if (!check) return;
-    const blob = new Blob([JSON.stringify(check, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `report-${check.id.slice(0, 8)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  async function copyTextReport() {
-    if (!check) return;
-    await navigator.clipboard.writeText(buildTextReport(check, i18n));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-
-  async function downloadHtmlReport() {
-    if (!check) return;
-    setPdfLoading(true);
     try {
-      const token = localStorage.getItem("access_token");
-      const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-      const res = await fetch(`${apiBase}/api/v1/checks/${check.id}/report?format=html`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(t("Не удалось сформировать отчёт"));
-      const html = await res.blob();
-      const url = URL.createObjectURL(html);
-      const win = window.open(url, "_blank");
-      // revoke after window loads
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      if (!win) {
-        // fallback: download as file
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `report-${check.id.slice(0, 8)}.html`;
-        a.click();
-      }
-    } catch (err) {
-      alert(err instanceof Error ? err.message : t("Ошибка"));
-    } finally {
-      setPdfLoading(false);
-    }
-  }
-
-  async function downloadReport(
-    kind: "plagiarism" | "ai",
-    format: "docx" | "pdf"
-  ) {
-    if (!check) return;
-    if (process.env.NEXT_PUBLIC_DEMO === "1") {
-      alert(t("Демо-режим: скачивание отчётов доступно после подключения бэкенда."));
-      return;
-    }
-    const token = localStorage.getItem("access_token");
-    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-    try {
-      const res = await fetch(
-        `${apiBase}/api/v1/checks/${check.id}/report?format=${format}&kind=${kind}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.detail ?? t("Не удалось сформировать {f}", { f: format.toUpperCase() }));
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      const suffix = kind === "ai" ? "-ai" : "-antiplagiat";
-      a.href = url;
-      a.download = `report-${check.id.slice(0, 8).toUpperCase()}${suffix}.${format}`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await downloadPdfReport(check.id, kind);
     } catch (err) {
       alert(err instanceof Error ? err.message : t("Ошибка"));
     }
@@ -433,46 +345,38 @@ export default function CheckDetailPage() {
           </div>
         )}
 
-        {/* Экспорт — два отчёта в стиле Turnitin, DOCX и PDF */}
+        {/* Экспорт — только PDF: антиплагиат / ИИ / обход */}
         {check.status === "done" && (
           <div className="mt-4 pt-4 border-t border-gray-100 flex flex-col sm:flex-row gap-3">
             <div className="flex-1 flex flex-wrap items-center justify-between gap-2 border rounded-xl pl-4 pr-2 py-2">
               <p className="text-sm font-medium">{t("Отчёт антиплагиата")}</p>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => downloadReport("plagiarism", "pdf")}
-                  className="btn btn-secondary"
-                >
-                  <Icon name="download" className="text-gray-500" />
-                  PDF
-                </button>
-                <button
-                  onClick={() => downloadReport("plagiarism", "docx")}
-                  className="btn btn-secondary"
-                >
-                  <Icon name="download" className="text-gray-500" />
-                  DOCX
-                </button>
-              </div>
+              <button
+                onClick={() => downloadReport("plagiarism")}
+                className="btn btn-secondary"
+              >
+                <Icon name="download" className="text-gray-500" />
+                PDF
+              </button>
             </div>
             <div className="flex-1 flex flex-wrap items-center justify-between gap-2 border rounded-xl pl-4 pr-2 py-2">
               <p className="text-sm font-medium">{t("Отчёт ИИ-детектора")}</p>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => downloadReport("ai", "pdf")}
-                  className="btn btn-secondary"
-                >
-                  <Icon name="download" className="text-gray-500" />
-                  PDF
-                </button>
-                <button
-                  onClick={() => downloadReport("ai", "docx")}
-                  className="btn btn-secondary"
-                >
-                  <Icon name="download" className="text-gray-500" />
-                  DOCX
-                </button>
-              </div>
+              <button
+                onClick={() => downloadReport("ai")}
+                className="btn btn-secondary"
+              >
+                <Icon name="download" className="text-gray-500" />
+                PDF
+              </button>
+            </div>
+            <div className="flex-1 flex flex-wrap items-center justify-between gap-2 border rounded-xl pl-4 pr-2 py-2">
+              <p className="text-sm font-medium">{t("Отчёт по обходу")}</p>
+              <button
+                onClick={() => downloadReport("flagged")}
+                className="btn btn-secondary"
+              >
+                <Icon name="download" className="text-gray-500" />
+                PDF
+              </button>
             </div>
           </div>
         )}

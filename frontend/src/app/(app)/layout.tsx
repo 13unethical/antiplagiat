@@ -24,23 +24,8 @@ function stopImpersonation() {
 }
 
 function ImpersonationBanner() {
-  const { t } = useT();
-  const [name, setName] = useState<string | null>(null);
-
-  useEffect(() => {
-    setName(localStorage.getItem("impersonation_target_name"));
-  }, []);
-
-  if (!name) return null;
-
-  return (
-    <div className="fixed top-0 left-0 right-0 z-50 bg-purple-600 text-white text-xs px-4 py-2 flex items-center justify-between">
-      <span>{t("Вы вошли от имени:")} <strong>{name}</strong></span>
-      <button onClick={stopImpersonation} className="underline hover:no-underline ml-4">
-        {t("Вернуться к суперадмину")}
-      </button>
-    </div>
-  );
+  // Плашку убрали: возврат к суперадмину — в переключателе ролей сайдбара.
+  return null;
 }
 
 interface PickerUser { id: string; email: string; full_name: string; role: string; status: string; }

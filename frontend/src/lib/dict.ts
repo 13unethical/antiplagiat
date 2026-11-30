@@ -241,6 +241,7 @@ export const DICT: Record<string, [string, string]> = {
   "Обработка...": ["Qayta ishlanmoqda...", "Processing..."],
   "Отчёт антиплагиата": ["Antiplagiat hisoboti", "Plagiarism report"],
   "Отчёт ИИ-детектора": ["SI detektori hisoboti", "AI detector report"],
+  "Отчёт по обходу": ["Chetlab o‘tish hisoboti", "Bypass report"],
   "Вероятный ИИ-текст": ["Ehtimoliy SI matni", "Likely AI text"],
   "модель в разработке": ["model ishlab chiqilmoqda", "model in development"],
   "критичных: {n}": ["jiddiy: {n}", "critical: {n}"],
