@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { DEMO } from "@/lib/demo";
@@ -53,6 +54,8 @@ const inputCls =
 
 export default function NewCheckPage() {
   const { t, p, num } = useT();
+  const router = useRouter();
+  const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [rejected, setRejected] = useState<string[]>([]);
@@ -322,6 +325,13 @@ export default function NewCheckPage() {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [uploading]);
+
+  // Одна работа → сразу открываем отчёт. Несколько → список с кнопкой «Отчёт».
+  useEffect(() => {
+    if (jobs.length !== 1) return;
+    const j = jobs[0];
+    if (j.state === "done" && j.checkId) router.replace(`/checks/${j.checkId}`);
+  }, [jobs, router]);
 
   // ── Очередь ────────────────────────────────────────────────────────────────
   if (jobs.length > 0) {
