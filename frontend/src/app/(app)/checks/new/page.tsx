@@ -55,7 +55,6 @@ const inputCls =
 export default function NewCheckPage() {
   const { t, p, num } = useT();
   const router = useRouter();
-  const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [rejected, setRejected] = useState<string[]>([]);
