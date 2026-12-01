@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -48,17 +49,30 @@ class OnnxModelInfo:
     thresholds_by_lang: dict[str, dict[str, Any]]
 
 
-def _version_from_calib(calib: dict[str, Any]) -> str:
-    """Стабильное имя для UI/аудита: distilbert-onnx-v3 и т.п."""
+def _version_from_calib(calib: dict[str, Any], model_dir: str = "") -> str:
+    """Имя версии из calibration / MODEL_VERSION — без зашитого -v3."""
     explicit = calib.get("model_version") or calib.get("version")
     if explicit:
-        return str(explicit)
-    backbone = str(calib.get("backbone") or "onnx")
-    if "distilbert" in backbone.lower():
-        return "distilbert-onnx-v3"
-    if "xlm" in backbone.lower() or "roberta" in backbone.lower():
-        return "xlmr-onnx-v1"
-    return "onnx-detector-v1"
+        return str(explicit).strip()
+    if model_dir:
+        for name in ("MODEL_VERSION", "model_version.txt"):
+            path = os.path.join(model_dir, name)
+            if os.path.isfile(path):
+                try:
+                    text = open(path, encoding="utf-8").read().strip()
+                except OSError:
+                    text = ""
+                if text:
+                    return text
+        base = os.path.basename(os.path.abspath(model_dir).rstrip(os.sep))
+        if base.startswith("ai-") or re.search(r"-v\d", base):
+            return base
+    backbone = str(calib.get("backbone") or "onnx").lower()
+    if "distilbert" in backbone:
+        return "distilbert-onnx"
+    if "xlm" in backbone or "roberta" in backbone:
+        return "xlmr-onnx"
+    return "onnx-detector"
 
 
 def _load() -> bool:
@@ -96,7 +110,7 @@ def _load() -> bool:
             "Loaded ONNX AI-detector from %s (T=%.3f, ver=%s)",
             model_dir,
             _temperature,
-            _version_from_calib(_calib),
+            _version_from_calib(_calib, model_dir),
         )
     except Exception as exc:  # noqa: BLE001
         logger.warning("Cannot load ONNX AI-detector: %s", exc)
@@ -112,10 +126,11 @@ def get_model_info() -> OnnxModelInfo:
     by_lang = calib.get("thresholds_by_lang") or {}
     if not isinstance(by_lang, dict):
         by_lang = {}
+    model_dir = settings.AI_MODEL_DIR or ""
     return OnnxModelInfo(
         available=ok,
-        model_dir=settings.AI_MODEL_DIR or "",
-        version=_version_from_calib(calib) if ok else "unavailable",
+        model_dir=model_dir,
+        version=_version_from_calib(calib, model_dir) if ok else "unavailable",
         backbone=str(calib.get("backbone") or ""),
         temperature=float(_temperature) if ok else 1.0,
         doc_threshold=float(calib.get("doc_threshold", DEFAULT_DOC_THRESHOLD)),
@@ -123,6 +138,16 @@ def get_model_info() -> OnnxModelInfo:
         calib=calib,
         thresholds_by_lang={str(k): dict(v) for k, v in by_lang.items() if isinstance(v, dict)},
     )
+
+
+def detector_version_for_display(stored: str | None = None) -> str:
+    """Подпись в UI/PDF: версия загруженной модели, иначе сохранённая на проверке."""
+    if stored and str(stored).startswith("heuristic"):
+        return str(stored)
+    info = get_model_info()
+    if info.available and info.version and info.version != "unavailable":
+        return info.version
+    return (stored or "").strip() or "unknown"
 
 
 def _norm_lang_key(language: str | None) -> str:

@@ -212,7 +212,7 @@ function HighlightedText({
 // ────────────────────────────────────────────────────────────────────────────
 
 export default function CheckDetailPage() {
-  const { t, dateTime, pct } = useT();
+  const { t, dateTime, pctHeadline } = useT();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [check, setCheck] = useState<CheckDetail | null>(null);
@@ -430,7 +430,7 @@ export default function CheckDetailPage() {
             <div className="px-5 py-4">
               <p className={`text-2xl font-semibold tracking-tight flex items-center gap-2.5 ${simColor(simPct)}`}>
                 <Ring value={simPct} />
-                {pct(simPct, 1)}%
+                {pctHeadline(simPct)}%
               </p>
               <p className="text-xs text-gray-500 mt-1">{t("Совпадения")}</p>
               {check.similarity_sources_count != null &&
@@ -453,7 +453,7 @@ export default function CheckDetailPage() {
               ) : aiPct !== null && aiPct !== undefined ? (
                 <>
                   <p className="text-2xl font-semibold tracking-tight text-gray-900">
-                    {aiPct.toFixed(0)}%
+                    {pctHeadline(aiPct)}%
                   </p>
                   <p className="text-xs text-gray-500 mt-1">{t("Вероятный ИИ-текст")}</p>
                   {aiVersion && (
@@ -479,7 +479,7 @@ export default function CheckDetailPage() {
                 }`}
               >
                 {check.flagged_percent != null
-                  ? `${check.flagged_percent.toFixed(0)}%`
+                  ? `${pctHeadline(check.flagged_percent)}%`
                   : check.flags.length > 0
                   ? check.flags.length
                   : "0%"}
@@ -515,7 +515,7 @@ export default function CheckDetailPage() {
               {t("Для этого языка нет замера ложных срабатываний на человеческих текстах (FPR≤1%). Крупный процент ИИ не показывается как основной результат и не подходит для решений комиссии.")}
               {aiPct != null && (
                 <span className="block mt-1 text-xs text-amber-800/80">
-                  {t("Служебная оценка модели")}: {aiPct.toFixed(0)}%
+                  {t("Служебная оценка модели")}: {pctHeadline(aiPct)}%
                 </span>
               )}
             </div>
@@ -527,7 +527,7 @@ export default function CheckDetailPage() {
               <p>
                 <span className="font-medium">{t("Вероятно машинный перевод")}</span>
                 {" — "}
-                {t("фрагментов: {n} ({pct}% текста). Текст мог быть переведён с другого языка.", { n: check.mt_segments.length, pct: check.mt_percent?.toFixed(0) ?? "—" })}
+                {t("фрагментов: {n} ({pct}% текста). Текст мог быть переведён с другого языка.", { n: check.mt_segments.length, pct: check.mt_percent != null ? pctHeadline(check.mt_percent) : "—" })}
               </p>
               <p>
                 {t("Текст похож на перегонку через переводчик (любая цепочка языков). Такой приём часто используют, чтобы скрыть ИИ — оценка ИИ учитывает этот сигнал.")}
@@ -550,7 +550,7 @@ export default function CheckDetailPage() {
       {excludedSources.length > 0 && (
         <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3 text-sm text-green-800">
           <span className="font-medium">{t("Исключено источников: {n}.", { n: excludedSources.length })}</span>
-          {recalcSim !== null && ` ${t("Пересчитанный процент совпадений: {pct}%.", { pct: pct(recalcSim, 1) })}`}
+          {recalcSim !== null && ` ${t("Пересчитанный процент совпадений: {pct}%.", { pct: pctHeadline(recalcSim) })}`}
         </div>
       )}
 

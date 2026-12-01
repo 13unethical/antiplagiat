@@ -282,3 +282,18 @@ def count_ai_paragraphs(text: str, ai_span_ranges: list[tuple[int, int]]) -> tup
                 ai += 1
                 break
     return ai, len(paras)
+
+
+def count_ai_words(text: str, ai_span_ranges: list[tuple[int, int]]) -> tuple[int, int]:
+    """(ai_words, total_words) — та же база, что span_coverage_percent / главный % ИИ."""
+    from app.services.match_rules import _CharSpan, covered_word_indices, word_spans
+
+    if not text:
+        return 0, 0
+    words = word_spans(text)
+    if not words:
+        return 0, 0
+    covered = covered_word_indices(
+        text, [_CharSpan(s, e) for s, e in ai_span_ranges]
+    )
+    return len(covered), len(words)

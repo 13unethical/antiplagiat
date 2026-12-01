@@ -25,7 +25,7 @@ const LANG_LABELS: Record<string, string> = {
 };
 
 export default function VerifyPage() {
-  const { t, date, num } = useT();
+  const { t, date, num, pctHeadline } = useT();
   const { id } = useParams<{ id: string }>();
   const [result, setResult] = useState<VerifyResult | null>(null);
   const [error, setError] = useState("");
@@ -96,7 +96,7 @@ export default function VerifyPage() {
                   : (result.similarity_percent ?? 0) >= 20 ? "text-yellow-600"
                   : "text-green-600"
                 }`}>
-                  {result.similarity_percent?.toFixed(1) ?? "—"}%
+                  {result.similarity_percent != null ? `${pctHeadline(result.similarity_percent)}%` : "—"}
                 </span>
               </div>
               {result.ai_percent != null && (
@@ -105,7 +105,7 @@ export default function VerifyPage() {
                   {result.language === "uz-Cyrl" || result.language === "en" ? (
                     <span className="font-semibold text-amber-700">{t("Экспериментальная оценка")}</span>
                   ) : (
-                    <span className="font-semibold text-gray-800">{result.ai_percent.toFixed(0)}%</span>
+                    <span className="font-semibold text-gray-800">{pctHeadline(result.ai_percent)}%</span>
                   )}
                 </div>
               )}

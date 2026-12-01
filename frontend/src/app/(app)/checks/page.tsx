@@ -53,7 +53,7 @@ interface MyStats {
 
 export default function ChecksHistoryPage() {
   const router = useRouter();
-  const { t, num, date } = useT();
+  const { t, num, date, pctHeadline } = useT();
   const [checks, setChecks] = useState<Check[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -265,7 +265,7 @@ export default function ChecksHistoryPage() {
                         {c.similarity_percent != null ? (
                           <span className={`inline-flex items-center gap-2 ${simColor(c.similarity_percent)}`}>
                             <Ring value={c.similarity_percent} />
-                            {c.similarity_percent.toFixed(1)}%
+                            {pctHeadline(c.similarity_percent)}%
                           </span>
                         ) : (
                           <span className="text-gray-300">—</span>
@@ -279,7 +279,7 @@ export default function ChecksHistoryPage() {
                           <span className="text-amber-700 text-xs">{t("эксп.")}</span>
                         ) : c.ai_percent != null ? (
                           <span className={c.ai_percent >= 50 ? "text-gray-900" : "text-gray-500"}>
-                            {c.ai_percent.toFixed(0)}%
+                            {pctHeadline(c.ai_percent)}%
                           </span>
                         ) : (
                           <span className="text-gray-300">—</span>

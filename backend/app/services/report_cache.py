@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 PDF_KINDS = ("plagiarism", "ai", "flagged")
 # bump при смене формата цифр/дат/подписей — старый кэш не отдаём
-PDF_CACHE_VERSION = "3"
+PDF_CACHE_VERSION = "4"
 _TICKET_TTL = 180
 
 

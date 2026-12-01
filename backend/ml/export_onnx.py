@@ -25,6 +25,11 @@ def main() -> None:
         default=None,
         help="переопределить T (иначе берётся из calibration.json или 1.0)",
     )
+    ap.add_argument(
+        "--model-version",
+        default=None,
+        help="подпись версии для UI/PDF (иначе из calib / имени каталога)",
+    )
     args = ap.parse_args()
 
     src = Path(args.model)
@@ -41,6 +46,13 @@ def main() -> None:
     if args.temperature is not None:
         temperature = float(args.temperature)
         calib["temperature"] = temperature
+    model_version = (
+        args.model_version
+        or calib.get("model_version")
+        or calib.get("version")
+        or src.name
+    )
+    calib["model_version"] = str(model_version)
 
     # Предпочтительно через optimum
     try:
@@ -88,19 +100,24 @@ def main() -> None:
 
     # калибровка рядом с onnx (бэкенд делит logits на T)
     calib_out = {
+        "model_version": str(model_version),
         "temperature": temperature,
         "backbone": calib.get("backbone"),
         "val_overall": calib.get("val_overall"),
         "val_per_lang": calib.get("val_per_lang"),
         "note": "At inference: softmax(logits / temperature)",
     }
+    for key in ("thresholds_by_lang", "doc_threshold", "sent_threshold", "thresholds_note", "test"):
+        if key in calib:
+            calib_out[key] = calib[key]
     (out / "calibration.json").write_text(
         json.dumps(calib_out, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    (out / "MODEL_VERSION").write_text(str(model_version) + "\n", encoding="utf-8")
     if calib_src.is_file() and args.temperature is None:
         # сохраняем полный оригинал тоже
         shutil.copy(calib_src, out / "calibration.full.json")
-    print(f"calibration.json: temperature={temperature:.4f}")
+    print(f"calibration.json: temperature={temperature:.4f}, model_version={model_version}")
 
 
 if __name__ == "__main__":

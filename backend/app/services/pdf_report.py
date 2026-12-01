@@ -11,7 +11,13 @@ from app.config import settings
 from app.models.check import Check
 from app.schemas.check import FlagOut, MTSegmentOut
 from app.schemas.match import MatchOut
-from app.services.report_format import format_percent, format_report_dt, similarity_headline
+from app.services.report_format import (
+    format_int,
+    format_percent,
+    format_percent_headline,
+    format_report_dt,
+    similarity_headline,
+)
 from app.services.report_sources import (
     AI_HL,
     SOURCE_BADGE,
@@ -23,6 +29,7 @@ from app.services.report_sources import (
     SOURCE_TYPE_WEB,
     build_source_rows,
     count_ai_paragraphs,
+    count_ai_words,
     estimate_pages,
     exclusive_highlight_spans,
     type_breakdown,
@@ -386,7 +393,7 @@ def _plagiarism_page1(check, matches, flags, full_text, st, esc) -> list:
     sim, sources_count = similarity_headline(
         check, filtered_matches=matches, full_text=full_text
     )
-    sim_txt = format_percent(sim, "ru", digits=1)
+    sim_txt = format_percent_headline(sim, "ru")
 
     items: list = []
     title = check.work_title or check.filename or "Документ"
@@ -547,11 +554,15 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
     items.extend(_meta_grid(check, full_text, st, esc))
     items.append(Spacer(1, 16))
 
+    from app.services.ai_model import detector_version_for_display
+
     ai_pct = float(check.ai_percent) if check.ai_percent is not None else 0.0
-    ver = (getattr(check, "ai_model_version", None) or "")
-    heuristic = ver.startswith("heuristic")
+    ai_pct_txt = format_percent_headline(ai_pct, "ru")
+    stored_ver = getattr(check, "ai_model_version", None) or ""
+    ver = detector_version_for_display(stored_ver)
+    heuristic = stored_ver.startswith("heuristic")
     experimental = (not heuristic) and (
-        "experimental" in ver.lower() or (getattr(check, "language", None) or "") in ("uz-Cyrl", "en")
+        "experimental" in stored_ver.lower() or (getattr(check, "language", None) or "") in ("uz-Cyrl", "en")
     )
     if heuristic:
         pct_tbl = Table([[
@@ -565,7 +576,7 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
         ]], colWidths=[32 * mm, 120 * mm])
     else:
         pct_tbl = Table([[
-            Paragraph(f"{ai_pct:.0f}%", st["big_pct"]),
+            Paragraph(f"{ai_pct_txt}%", st["big_pct"]),
             Paragraph("похоже на текст ИИ", st["big_label"]),
         ]], colWidths=[32 * mm, 120 * mm])
     pct_tbl.setStyle(TableStyle([
@@ -584,12 +595,13 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
         items.append(Paragraph(
             "Для языка нет замера FPR≤1% на человеческих текстах. "
             "Крупный процент ИИ не является основным результатом"
-            + (f" (служебная оценка модели: {ai_pct:.0f}%)." if check.ai_percent is not None else "."),
+            + (f" (служебная оценка модели: {ai_pct_txt}%)." if check.ai_percent is not None else "."),
             st["hint"],
         ))
     else:
         items.append(Paragraph(
-            "Доля текста, отмеченного как похожий на ИИ (по подсветке). Это не доказательство авторства.",
+            f"Детектор: {ver}. Доля текста, отмеченного как похожий на ИИ (по подсветке). "
+            "Это не доказательство авторства.",
             st["hint"],
         ))
     items.append(Spacer(1, 4))
@@ -616,11 +628,11 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
         items.append(Spacer(1, 14))
 
     spans = list(ai_span_ranges or [])
-    ai_n, total_n = count_ai_paragraphs(full_text or "", spans)
-    ai_cap = (
-        f"{format_percent(ai_pct, 'ru', digits=0)}% текста по объёму · "
-        f"{ai_n} из {total_n} абзацев (включая заголовки, оглавление и короткие строки)"
-    )
+    ai_words, total_words = count_ai_words(full_text or "", spans)
+    ai_paras_n, total_paras = count_ai_paragraphs(full_text or "", spans)
+    n_fmt, total_fmt = format_int(ai_words, "ru"), format_int(total_words, "ru")
+    ai_cap = f"{ai_pct_txt}% текста · {n_fmt} из {total_fmt} слов"
+    ai_detail = f"{format_int(ai_paras_n, 'ru')} из {format_int(total_paras, 'ru')} абзацев"
 
     sty = check.stylometry_score
     sty_txt = format_percent(sty, "ru", digits=2) if sty is not None else "—"
@@ -629,7 +641,7 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
     if check.mt_flag:
         mt_txt = "да"
         mt_cap = "перевод через онлайн-переводчик" + (
-            f" · {format_percent(check.mt_percent, 'ru', digits=0)}%"
+            f" · {format_percent_headline(check.mt_percent, 'ru')}%"
             if check.mt_percent is not None else ""
         )
     else:
@@ -652,7 +664,7 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
         return t
 
     stats = Table([[
-        _stat_box(f"{ai_n} из {total_n}", ai_cap),
+        _stat_box(f"{n_fmt} из {total_fmt} слов", f"{ai_cap}\n{ai_detail}"),
         _stat_box(sty_txt, sty_cap),
         _stat_box(mt_txt, mt_cap),
     ]], colWidths=[58 * mm, 58 * mm, 58 * mm])
@@ -818,7 +830,7 @@ def render_pdf_report(
             ]
             fp = flagged_coverage_percent(full_text, tmp)
         fp = float(fp or 0.0)
-        story.append(Paragraph(f"{fp:.0f}%", st["big_pct"]))
+        story.append(Paragraph(f"{format_percent_headline(fp, 'ru')}%", st["big_pct"]))
         story.append(Paragraph(
             f"доля текста с признаками обхода · {len(flags)} сигналов",
             st["big_label"],

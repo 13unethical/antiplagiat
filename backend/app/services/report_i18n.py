@@ -95,14 +95,19 @@ _STRINGS: dict[str, dict[ReportLang, str]] = {
         "en": "How closely the style matches text written by a neural net. This is a probability score, not proof",
     },
     "ai_paras": {
-        "ru": "{pct}% текста по объёму · {n} из {total} абзацев (включая заголовки, оглавление и короткие строки)",
-        "uz": "{pct}% matn hajmi bo‘yicha · {n} / {total} xatboshi (sarlavha, mundarija va qisqa qatorlar bilan)",
-        "en": "{pct}% of text by volume · {n} of {total} paragraphs (including headings, TOC and short lines)",
+        "ru": "{pct}% текста · {n} из {total} слов",
+        "uz": "{pct}% matn · {n} / {total} so‘z",
+        "en": "{pct}% of text · {n} of {total} words",
     },
     "ai_paras_of": {
-        "ru": "{n} из {total}",
-        "uz": "{n} / {total}",
-        "en": "{n} of {total}",
+        "ru": "{n} из {total} слов",
+        "uz": "{n} / {total} so‘z",
+        "en": "{n} of {total} words",
+    },
+    "ai_paras_detail": {
+        "ru": "{n} из {total} абзацев",
+        "uz": "{n} / {total} xatboshi",
+        "en": "{n} of {total} paragraphs",
     },
     "sty_cap": {
         "ru": "стилометрия",

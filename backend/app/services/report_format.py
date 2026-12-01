@@ -34,6 +34,29 @@ def format_percent(value: float | int | None, lang: str = "ru", *, digits: int =
     return raw
 
 
+def format_percent_headline(value: float | int | None, lang: str = "ru") -> str:
+    """
+    Крупные % в UI/PDF: 0 → «0»; (0, 1) → «<1»; ≥1 → обычное округление до целого
+    (half-up, без ceil). Без символа «%».
+    """
+    del lang  # локаль не влияет на целые / «<1»
+    n = 0.0 if value is None else float(value)
+    if n <= 0:
+        return "0"
+    if n < 1:
+        return "<1"
+    return str(int(n + 0.5))
+
+
+def format_int(n: int | float | None, lang: str = "ru") -> str:
+    """12 060 (ru/uz) / 12,060 (en)."""
+    v = 0 if n is None else int(n)
+    raw = f"{v:,}"
+    if lang == "en":
+        return raw
+    return raw.replace(",", " ")
+
+
 def format_report_dt(
     dt: datetime | None,
     lang: str = "ru",

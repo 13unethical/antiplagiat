@@ -7,12 +7,14 @@ from uuid import uuid4
 
 from app.services.html_pdf import _build_context
 from app.services.report_format import (
+    format_int,
     format_percent,
+    format_percent_headline,
     format_report_dt,
     similarity_headline,
     sources_count_for_report,
 )
-from app.services.report_sources import build_source_rows, source_group_key
+from app.services.report_sources import build_source_rows, count_ai_words, source_group_key
 
 
 class _Match:
@@ -32,6 +34,23 @@ def test_format_percent_locale():
     assert format_percent(0.1, "uz", digits=1) == "0,1"
     assert format_percent(0.1, "en", digits=1) == "0.1"
     assert format_percent(12.0, "ru", digits=0) == "12"
+
+
+def test_format_percent_headline():
+    assert format_percent_headline(0) == "0"
+    assert format_percent_headline(0.0) == "0"
+    assert format_percent_headline(0.1) == "<1"
+    assert format_percent_headline(0.9) == "<1"
+    assert format_percent_headline(1.0) == "1"
+    assert format_percent_headline(1.4) == "1"
+    assert format_percent_headline(1.5) == "2"
+    assert format_percent_headline(81.2) == "81"
+    assert format_percent_headline(None) == "0"
+
+
+def test_format_int_locale():
+    assert format_int(12060, "ru") == "12 060"
+    assert format_int(12060, "en") == "12,060"
 
 
 def test_format_report_dt_asia_tashkent():
@@ -90,7 +109,7 @@ def test_api_and_pdf_context_same_similarity_and_sources():
     assert srcs == 2  # два уникальных URL
 
     ctx = _build_context(check, [], matches, [], text, "plagiarism")
-    assert ctx["sim"] == format_percent(0.1, "ru", digits=1) == "0,1"
+    assert ctx["sim"] == format_percent_headline(0.1, "ru") == "<1"
     assert ctx["sim_value"] == 0.1
     assert ctx["sources_count"] == srcs == len(ctx["rows"])
     # время в TZ организации, не UTC
@@ -99,32 +118,32 @@ def test_api_and_pdf_context_same_similarity_and_sources():
     assert any("2 декабря 2026" in v for v in meta_vals)
 
 
-def test_ai_caption_includes_volume_and_paragraphs():
+def test_ai_caption_uses_words_not_paragraphs():
     text = "Первый абзац.\n\nВторой абзац длиннее обычного текста.\n\nТретий."
-    check = SimpleNamespace(
-        id=uuid4(),
-        language="ru",
-        work_title="AI",
-        filename="a.docx",
-        similarity_percent=0,
-        similarity_sources_count=0,
-        ai_percent=81.0,
-        student_name=None,
-        group_name=None,
-        student_id=None,
-        word_count=10,
-        created_at=datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc),
-        completed_at=datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc),
-        mt_flag=False,
-        mt_percent=None,
-        stylometry_score=None,
-        ai_model_version="heuristic-v1",
-    )
-    # _build_context для AI вызывает ai_spans — без модели может упасть.
-    # Проверяем строку i18n напрямую.
+    spans = [(0, len("Первый абзац."))]
+    ai_n, total_n = count_ai_words(text, spans)
+    assert total_n > 0
+    assert 0 < ai_n <= total_n
+
     from app.services.report_i18n import t as tr
 
-    cap = tr("ai_paras", "ru", pct="81", n=223, total=493)
-    assert "81% текста по объёму" in cap
-    assert "223 из 493 абзацев" in cap
-    assert "включая заголовки" in cap
+    cap = tr(
+        "ai_paras",
+        "ru",
+        pct="81",
+        n=format_int(12060, "ru"),
+        total=format_int(14886, "ru"),
+    )
+    assert "81% текста" in cap
+    assert "12 060 из 14 886 слов" in cap
+    assert "абзац" not in cap
+    detail = tr("ai_paras_detail", "ru", n="192", total="417")
+    assert "192 из 417 абзацев" in detail
+
+
+def test_version_from_calib_uses_model_version():
+    from app.services.ai_model import _version_from_calib
+
+    assert _version_from_calib({"model_version": "distilbert-onnx-v5"}) == "distilbert-onnx-v5"
+    # без явной версии — не зашивать -v3
+    assert _version_from_calib({"backbone": "distilbert-base-multilingual-cased"}) == "distilbert-onnx"

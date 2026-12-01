@@ -208,6 +208,7 @@ def main() -> None:
     trainer.save_model(out)
     tok.save_pretrained(out)
     calib = {
+        "model_version": Path(args.out).name,
         "temperature": temperature,
         "backbone": args.model,
         "val_overall": calibrated_overall,

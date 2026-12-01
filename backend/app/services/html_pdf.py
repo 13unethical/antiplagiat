@@ -9,7 +9,13 @@ from pathlib import Path
 from typing import Optional
 
 from app.config import settings
-from app.services.report_format import format_percent, format_report_dt, similarity_headline
+from app.services.report_format import (
+    format_int,
+    format_percent,
+    format_percent_headline,
+    format_report_dt,
+    similarity_headline,
+)
 from app.services.report_i18n import report_lang, source_type_label, t as tr
 from app.services.report_sources import (
     AI_HL,
@@ -19,6 +25,7 @@ from app.services.report_sources import (
     SOURCE_TYPE_WEB,
     build_source_rows,
     count_ai_paragraphs,
+    count_ai_words,
     estimate_pages,
     exclusive_highlight_spans,
     type_breakdown,
@@ -266,11 +273,15 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
         )
         from app.services.ai_model import is_experimental_lang
 
-        heuristic = is_heuristic_version(getattr(check, "ai_model_version", None))
+        from app.services.ai_model import detector_version_for_display
+
+        stored_ver = getattr(check, "ai_model_version", None)
+        model_ver = detector_version_for_display(stored_ver)
+        heuristic = is_heuristic_version(stored_ver)
         experimental = (
             not heuristic
             and (
-                is_experimental_version(getattr(check, "ai_model_version", None))
+                is_experimental_version(stored_ver)
                 or is_experimental_lang(getattr(check, "language", None))
             )
         )
@@ -279,7 +290,8 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
             ai_spans(full_text, check.language or "unknown", check_id=check.id)
             if full_text else []
         )
-        ai_n, total_n = count_ai_paragraphs(full_text or "", spans)
+        ai_words, total_words = count_ai_words(full_text or "", spans)
+        ai_paras_n, total_paras = count_ai_paragraphs(full_text or "", spans)
         sty = check.stylometry_score
         sty_txt = (
             format_percent(sty, lang, digits=2) if sty is not None else "—"
@@ -288,27 +300,35 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
         if check.mt_flag:
             mt_txt, mt_cap = tr("mt_yes", lang), tr("mt_cap_yes", lang)
             if check.mt_percent is not None:
-                mt_cap += f" · {format_percent(check.mt_percent, lang, digits=0)}%"
+                mt_cap += f" · {format_percent_headline(check.mt_percent, lang)}%"
         else:
             mt_txt, mt_cap = tr("mt_no", lang), tr("mt_cap_no", lang)
         body = _highlight_ai_html(full_text, spans) if full_text else ""
-        ai_pct_disp = int(round(ai_pct))
+        ai_pct_disp = format_percent_headline(ai_pct, lang)
+        n_fmt, total_fmt = format_int(ai_words, lang), format_int(total_words, lang)
         ai_caption = tr(
             "ai_paras",
             lang,
-            pct=format_percent(ai_pct, lang, digits=0),
-            n=ai_n,
-            total=total_n,
+            pct=ai_pct_disp,
+            n=n_fmt,
+            total=total_fmt,
         )
         base.update({
             "ai_pct": ai_pct_disp,
+            "ai_pct_bar": max(0.0, min(100.0, ai_pct)),
             "ai_heuristic": heuristic,
             "ai_experimental": experimental,
-            "ai_model_version": getattr(check, "ai_model_version", None) or "unknown",
-            "ai_n": ai_n,
-            "total_n": total_n,
-            "ai_paras_of": tr("ai_paras_of", lang, n=ai_n, total=total_n),
+            "ai_model_version": model_ver,
+            "ai_n": ai_words,
+            "total_n": total_words,
+            "ai_paras_of": tr("ai_paras_of", lang, n=n_fmt, total=total_fmt),
             "ai_paras_cap": ai_caption,
+            "ai_paras_detail": tr(
+                "ai_paras_detail",
+                lang,
+                n=format_int(ai_paras_n, lang),
+                total=format_int(total_paras, lang),
+            ),
             "sty_txt": sty_txt,
             "sty_cap": sty_cap,
             "mt_txt": mt_txt,
@@ -323,7 +343,7 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
         check, filtered_matches=matches, full_text=full_text
     )
     # при exclusions check.similarity_percent уже пересчитан в _serve_pdf_report
-    sim_display = format_percent(sim_val, lang, digits=1)
+    sim_display = format_percent_headline(sim_val, lang)
     src_rows = []
     for r in rows:
         src_rows.append({
@@ -447,7 +467,7 @@ def render_html_pdf(
 
     if k == "flagged":
         ctx = _build_context(check, flags, [], mt_segments, full_text, "flagged")
-        ctx["sim"] = format_percent(0, lang, digits=1)
+        ctx["sim"] = format_percent_headline(0, lang)
         ctx["sim_value"] = 0.0
         ctx["sources_count"] = 0
         ctx["rows"] = []

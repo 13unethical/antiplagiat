@@ -49,12 +49,14 @@ from app.services.source_colors import source_badge, source_highlight  # HTML-о
 
 
 def _check_out_dict(check: Check) -> dict:
-    from app.services.ai_model import is_experimental_lang
+    from app.services.ai_model import detector_version_for_display, is_experimental_lang
 
     out = CheckOut.model_validate(check).model_dump()
-    ver = check.ai_model_version
+    stored = check.ai_model_version
+    ver = detector_version_for_display(stored)
+    out["ai_model_version"] = ver
     out["ai_experimental"] = bool(
-        is_experimental_version(ver) or is_experimental_lang(check.language)
+        is_experimental_version(stored) or is_experimental_lang(check.language)
     )
     return out
 
@@ -679,11 +681,24 @@ def _build_highlighted_html(text: str, matches: list[MatchOut]) -> str:
 def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchOut], full_text: Optional[str]) -> str:
     date_str = check.completed_at.strftime("%d.%m.%Y %H:%M") if check.completed_at else "—"
     created_str = check.created_at.strftime("%d.%m.%Y") if check.created_at else "—"
-    sim_pct = f"{check.similarity_percent:.1f}%" if check.similarity_percent is not None else "—"
+    from app.services.ai_model import detector_version_for_display
+    from app.services.report_format import format_percent_headline
+
+    sim_pct = (
+        f"{format_percent_headline(check.similarity_percent)}%"
+        if check.similarity_percent is not None
+        else "—"
+    )
     sim_color = (
         "#dc2626" if (check.similarity_percent or 0) >= 50
         else "#d97706" if (check.similarity_percent or 0) >= 20
         else "#16a34a"
+    )
+    ai_ver_disp = detector_version_for_display(check.ai_model_version)
+    ai_pct_disp = (
+        f"{format_percent_headline(check.ai_percent)}%"
+        if check.ai_percent is not None
+        else "—"
     )
     check_id_short = str(check.id).upper()[:8]
 
@@ -843,13 +858,13 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
           '<div style="font-size:22px;font-weight:700;color:#b45309;">эксп.</div>'
           if ("experimental" in (check.ai_model_version or "").lower() or (check.language or "") in ("uz-Cyrl", "en"))
           else (
-            ('<div style="font-size:28px;font-weight:700;color:' + ("#f97316" if (check.ai_percent or 0) >= 50 else "#d97706" if (check.ai_percent or 0) >= 25 else "#374151") + ';">' + (f"{check.ai_percent:.0f}%" if check.ai_percent is not None else "—") + '</div>'
+            ('<div style="font-size:28px;font-weight:700;color:' + ("#f97316" if (check.ai_percent or 0) >= 50 else "#d97706" if (check.ai_percent or 0) >= 25 else "#374151") + ';">' + ai_pct_disp + '</div>'
              if check.ai_percent is not None else '<div style="font-size:28px;font-weight:700;color:#d1d5db;">—</div>')
           )
         )
       )}
       <div style="font-size:11px;color:#6b7280;margin-top:4px;">Вероятный ИИ-текст</div>
-      <div style="font-size:11px;color:#6b7280;">{html_lib.escape(check.ai_model_version or "неизвестно")}</div>
+      <div style="font-size:11px;color:#6b7280;">{html_lib.escape(ai_ver_disp)}</div>
       {('<div style="font-size:10px;color:#b45309;margin-top:4px;">Упрощённая оценка (эвристика) — не основной результат</div>' if (check.ai_model_version or "").startswith("heuristic") else "")}
       {('<div style="font-size:10px;color:#b45309;margin-top:4px;">Экспериментальная оценка — для этого языка нет замера FPR≤1%; процент не основной результат</div>' if (not (check.ai_model_version or "").startswith("heuristic") and ("experimental" in (check.ai_model_version or "").lower() or (check.language or "") in ("uz-Cyrl", "en"))) else "")}
     </div>
@@ -862,7 +877,7 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
   <!-- Дисклеймер -->
   <div style="font-size:11px;color:#9ca3af;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:10px 14px;margin-bottom:4px;">
     ИИ-оценка — вероятность, а не доказательство. Перед выводами откройте подсвеченные фрагменты и поговорите со студентом.
-    Детектор: {html_lib.escape(check.ai_model_version or "неизвестно")}.
+    Детектор: {html_lib.escape(ai_ver_disp)}.
   </div>
 
   {f'''<div style="font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 14px;margin:10px 0 4px;">
@@ -891,7 +906,11 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
 
 
 def _render_text_report(check: Check, flags: list[FlagOut], matches: list[MatchOut], mt_segments: list[MTSegmentOut] = []) -> str:
+    from app.services.ai_model import detector_version_for_display
+    from app.services.report_format import format_percent_headline
+
     date_str = check.completed_at.strftime("%d.%m.%Y") if check.completed_at else "—"
+    ai_ver = detector_version_for_display(check.ai_model_version)
     lines = [
         f"Проверка {str(check.id).upper()[:8]} · {date_str}",
         f"Работа: {check.work_title or check.filename}"
@@ -901,7 +920,11 @@ def _render_text_report(check: Check, flags: list[FlagOut], matches: list[MatchO
     if check.student_name:
         lines.append(f"Студент: {check.student_name}" + (f" · {check.group_name}" if check.group_name else ""))
     lines += [
-        f"Совпадения: {f'{check.similarity_percent:.1f}%' if check.similarity_percent is not None else '—'}"
+        (
+            f"Совпадения: {format_percent_headline(check.similarity_percent)}%"
+            if check.similarity_percent is not None
+            else "Совпадения: —"
+        )
         + (f" ({check.similarity_sources_count} источников)" if check.similarity_sources_count else ""),
         (
             f"Вероятный ИИ-текст: упрощённая оценка (эвристика) — процент не является основным результатом"
@@ -911,10 +934,14 @@ def _render_text_report(check: Check, flags: list[FlagOut], matches: list[MatchO
                 "процент не является основным результатом"
                 if ("experimental" in (check.ai_model_version or "").lower()
                     or (check.language or "") in ("uz-Cyrl", "en"))
-                else f"Вероятный ИИ-текст: {f'{check.ai_percent:.1f}%' if check.ai_percent is not None else '—'}"
+                else (
+                    f"Вероятный ИИ-текст: {format_percent_headline(check.ai_percent)}%"
+                    if check.ai_percent is not None
+                    else "Вероятный ИИ-текст: —"
+                )
             )
         )
-        + (f" · модель: {check.ai_model_version}" if check.ai_model_version else ""),
+        + (f" · модель: {ai_ver}" if ai_ver else ""),
         (f"Машинный перевод: вероятно, {len(mt_segments)} фрагментов"
          if check.mt_flag else ""),
         (f"Стилометрия: резкое отличие от предыдущих работ (score={check.stylometry_score:.2f})"
@@ -1096,6 +1123,8 @@ def _add_blue_box(doc, title: str, body: str) -> None:
 
 # ── Подсветка полного текста ─────────────────────────────────────────────────
 
+from app.services.ai_model import detector_version_for_display
+from app.services.report_format import format_int, format_percent_headline
 from app.services.report_sources import (
     AI_HL,
     SOURCE_TYPE_LABEL,
@@ -1105,6 +1134,7 @@ from app.services.report_sources import (
     SOURCE_TYPE_WEB,
     build_source_rows,
     count_ai_paragraphs,
+    count_ai_words,
     estimate_pages,
     source_badge_color,
     source_group_key,
@@ -1270,19 +1300,22 @@ def _render_docx_report(
     doc.add_paragraph()
 
     if kind == "ai":
-        heuristic = (check.ai_model_version or "").startswith("heuristic")
+        stored_ver = check.ai_model_version or ""
+        model_ver = detector_version_for_display(stored_ver)
+        heuristic = stored_ver.startswith("heuristic")
         experimental = (
-            "experimental" in (check.ai_model_version or "").lower()
+            "experimental" in stored_ver.lower()
             or (check.language or "") in ("uz-Cyrl", "en")
         )
         ai_pct = check.ai_percent if check.ai_percent is not None else 0
+        ai_pct_txt = format_percent_headline(ai_pct)
         h = doc.add_paragraph()
         if heuristic:
             r = h.add_run("Упрощённая оценка")
             r.bold = True
             r.font.size = Pt(20)
             _small(doc.add_paragraph(
-                f"Детектор: {check.ai_model_version}. Эвристика не является основным результатом; "
+                f"Детектор: {model_ver}. Эвристика не является основным результатом; "
                 "процент ИИ не следует использовать для решений комиссии без ONNX/DocMaxxing."
             ), size=9)
         elif experimental:
@@ -1290,18 +1323,18 @@ def _render_docx_report(
             r.bold = True
             r.font.size = Pt(20)
             _small(doc.add_paragraph(
-                f"Детектор: {check.ai_model_version or 'неизвестно'}. "
+                f"Детектор: {model_ver}. "
                 "Для этого языка нет замера FPR≤1% на человеческих текстах. "
                 "Крупный процент ИИ не является основным результатом для комиссии."
-                + (f" Служебная оценка модели: {ai_pct:.0f}%." if check.ai_percent is not None else "")
+                + (f" Служебная оценка модели: {ai_pct_txt}%." if check.ai_percent is not None else "")
             ), size=9)
         else:
-            r = h.add_run(f"{ai_pct:.0f}% ")
+            r = h.add_run(f"{ai_pct_txt}% ")
             r.bold = True
             r.font.size = Pt(28)
             h.add_run("похоже на текст ИИ").font.size = Pt(14)
             _small(doc.add_paragraph(
-                f"Детектор: {check.ai_model_version or 'неизвестно'}. "
+                f"Детектор: {model_ver}. "
                 "Насколько текст по стилю похож на написанный нейросетью. "
                 "Это оценка вероятности, а не доказательство"
             ), size=9)
@@ -1310,14 +1343,20 @@ def _render_docx_report(
             ai_spans(full_text or "", check.language or "unknown", check_id=check.id)
             if full_text else []
         )
-        ai_n, total_n = count_ai_paragraphs(full_text or "", spans_ai)
+        ai_words, total_words = count_ai_words(full_text or "", spans_ai)
+        ai_paras_n, total_paras = count_ai_paragraphs(full_text or "", spans_ai)
         sty = check.stylometry_score
         sty_txt = f"{sty:.2f}".replace(".", ",") if sty is not None else "—"
         mt_txt = "да" if check.mt_flag else "нет"
         p = doc.add_paragraph()
-        p.add_run(f"{ai_n} из {total_n} абзацев похожи на ИИ  ·  ").font.size = Pt(10)
+        p.add_run(
+            f"{ai_pct_txt}% текста · {format_int(ai_words)} из {format_int(total_words)} слов  ·  "
+        ).font.size = Pt(10)
         p.add_run(f"стилометрия {sty_txt}  ·  ").font.size = Pt(10)
         p.add_run(f"{mt_txt} перевода через онлайн-переводчик").font.size = Pt(10)
+        _small(doc.add_paragraph(
+            f"{format_int(ai_paras_n)} из {format_int(total_paras)} абзацев"
+        ), size=8)
 
         _add_blue_box(
             doc,
@@ -1337,7 +1376,7 @@ def _render_docx_report(
             r.share_percent for r in rows
         )
         h = doc.add_paragraph()
-        r = h.add_run(f"{sim:.0f}% ")
+        r = h.add_run(f"{format_percent_headline(sim)}% ")
         r.bold = True
         r.font.size = Pt(28)
         h.add_run("совпадений").font.size = Pt(14)

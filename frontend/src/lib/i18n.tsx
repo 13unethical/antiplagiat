@@ -42,12 +42,18 @@ function makeT(lang: Lang) {
   const num = (n: number) => n.toLocaleString(locale);
   const pct = (n: number, digits = 1) =>
     n.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  /** 0 → «0»; (0,1) → «<1»; ≥1 → обычное округление до целого (не ceil). */
+  const pctHeadline = (n: number) => {
+    if (!Number.isFinite(n) || n <= 0) return "0";
+    if (n < 1) return "<1";
+    return String(Math.round(n));
+  };
   const date = (d: string | number | Date, opts?: Intl.DateTimeFormatOptions) =>
     new Date(d).toLocaleDateString(locale, opts);
   const dateTime = (d: string | number | Date, opts?: Intl.DateTimeFormatOptions) =>
     new Date(d).toLocaleString(locale, opts);
   const time = (d: string | number | Date) => new Date(d).toLocaleTimeString(locale);
-  return { lang, t, p, num, pct, date, dateTime, time, locale };
+  return { lang, t, p, num, pct, pctHeadline, date, dateTime, time, locale };
 }
 
 type I18n = ReturnType<typeof makeT> & { setLang: (l: Lang) => void };
