@@ -23,9 +23,16 @@ class AiDetectorResult:
     ai_percent: float
     model_version: str
     spans: list[tuple[int, int]] | None = None
+    docmaxxing_windows: int = 0
+    # True: язык без замера FPR≤1% — UI не показывает % как основной результат
+    experimental: bool = False
 
 
 _MODEL_VERSION = "heuristic-v1"
+
+
+def is_experimental_version(version: str | None) -> bool:
+    return bool(version) and "experimental" in str(version).lower()
 
 # Шаблонные академические фразы (ru/uz) — частый маркер ИИ
 _AI_PHRASES = [
@@ -155,30 +162,54 @@ def _score_from_features(f: dict[str, float]) -> float:
     return _logistic(z)
 
 
+def is_heuristic_version(version: str | None) -> bool:
+    return bool(version) and str(version).startswith("heuristic")
+
+
 def detect_ai(text: str, language: str = "unknown") -> AiDetectorResult:
     if not text or len(text.strip()) < 100:
         return AiDetectorResult(ai_percent=0.0, model_version=_MODEL_VERSION)
 
     # 0. English → DocMaxxing DeBERTa (windowed /score).
+    # Без нашего holdout FPR — всегда experimental в UI.
     if language == "en":
         try:
             from app.services.en_ai_detector import detect_en
             en = detect_en(text)
             if en is not None:
+                ver = en.model_version
+                if ver and not str(ver).startswith("docmaxxing"):
+                    ver = f"docmaxxing-{ver}"
+                ver = f"{ver or 'docmaxxing'}+experimental"
                 return AiDetectorResult(
                     ai_percent=en.ai_percent,
-                    model_version=en.model_version,
+                    model_version=ver,
                     spans=list(en.spans or []),
+                    docmaxxing_windows=int(getattr(en, "windows", 0) or 0),
+                    experimental=True,
                 )
         except Exception:  # noqa: BLE001
             pass
 
     # 1. Обученная ONNX-модель, если настроена (AI_MODEL_DIR).
     try:
-        from app.services.ai_model import predict_ai_percent
+        from app.services.ai_model import (
+            get_model_info,
+            is_experimental_lang,
+            predict_ai_percent,
+        )
         ml = predict_ai_percent(text)
         if ml is not None:
-            return AiDetectorResult(ai_percent=ml, model_version="distilbert-ml-onnx-v3")
+            info = get_model_info()
+            experimental = is_experimental_lang(language)
+            ver = info.version
+            if experimental and "experimental" not in ver.lower():
+                ver = f"{ver}+experimental"
+            return AiDetectorResult(
+                ai_percent=ml,
+                model_version=ver,
+                experimental=experimental,
+            )
     except Exception:  # noqa: BLE001
         pass
     # 2. Эвристика heuristic-v1 (fallback).
@@ -282,9 +313,10 @@ def _ai_spans_uncached(text: str, language: str) -> list[tuple[int, int]]:
     if len(sents) < 2:
         return []
 
-    # ONNX per-sentence (порог чуть ниже документного, чтобы подсветка не была пустой)
+    # ONNX per-sentence (порог по языку из calibration.json)
     try:
-        from app.services.ai_model import predict_ai_prob
+        from app.services.ai_model import predict_ai_prob, sent_threshold_for_lang
+        sent_thr = sent_threshold_for_lang(language)
         onnx_spans: list[tuple[int, int]] = []
         used_onnx = False
         scored: list[tuple[float, int, int]] = []
@@ -296,16 +328,11 @@ def _ai_spans_uncached(text: str, language: str) -> list[tuple[int, int]]:
                 break
             used_onnx = True
             scored.append((p, start, end))
-            if p >= 0.45:
+            if p >= sent_thr:
                 onnx_spans.append((start, end))
         if used_onnx:
-            # если документ явно ИИ, а порог отсёк всё — подсветим топ-предложения
-            # (без повторного прогона модели — берём уже посчитанные scored)
-            if not onnx_spans and scored:
-                scored.sort(reverse=True)
-                for p, start, end in scored[: max(3, len(scored) // 3)]:
-                    if p >= 0.35:
-                        onnx_spans.append((start, end))
+            # Только предложения выше порога — иначе подсветка «раздувается»
+            # и кажется, что ИИ больше, чем показывает процент в шапке.
             return onnx_spans
     except Exception:  # noqa: BLE001
         pass

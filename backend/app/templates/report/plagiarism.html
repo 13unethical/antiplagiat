@@ -32,6 +32,9 @@
       <div class="pct">{{ sim }}%</div>
       <div class="lbl">{{ L.similarity_label }}</div>
     </div>
+    {% if sources_count %}
+    <p class="hint" style="margin-top:2px;">{{ sources_count }} {% if lang == 'en' %}sources{% elif lang == 'uz' %}manba{% else %}источников{% endif %}</p>
+    {% endif %}
     <p class="hint">{{ L.similarity_hint }}</p>
 
     <div class="bar">

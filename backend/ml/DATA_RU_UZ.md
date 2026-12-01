@@ -20,9 +20,10 @@
 - OpenRouter: DeepSeek, Qwen, GPT-4o-mini, Gemini Flash, Llama 3.3
 - Anthropic: Claude Haiku
 
-Дополнительно усилит (следующий круг):
-- атаки: Google/Yandex/NLLB перевод RU↔UZ, парафраз, «humanizer»
-- смешанные документы (часть абзацев AI)
+Атаки MT-wash (уже в пайплайне v4):
+- `python wash_ai.py` → `data/ai_v2/wash-<chain>/{ru,uz_latin}/`
+- цепочки: uz↔en/ru/zh↔uz, ru↔en/uz/zh↔ru (финал только ru / uz-Latn)
+- затем `bash run_v4_pipeline.sh` (dataset v4 → DistilBERT → ONNX)
 
 ### API-ключи (есть в `backend/ml/.env`)
 

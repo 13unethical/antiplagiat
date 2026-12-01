@@ -274,7 +274,7 @@ backend/app/
 
 ### Разработка (локально)
 ```bash
-docker compose up -d postgres opensearch qdrant
+docker compose up -d postgres redis qdrant
 
 cd backend && source .venv/bin/activate
 alembic upgrade head && python seed.py

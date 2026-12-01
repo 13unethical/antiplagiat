@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiFetch, ApiError } from "@/lib/api";
+import { apiFetch, ApiError, downloadOriginalFile } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { Icon, PageHeader, Ring } from "../ui";
 import { useT } from "@/lib/i18n";
@@ -19,6 +19,8 @@ interface Check {
   language: string | null;
   similarity_percent: number | null;
   ai_percent: number | null;
+  ai_experimental?: boolean;
+  ai_model_version?: string | null;
   flag_count: number;
   created_at: string;
 }
@@ -128,6 +130,14 @@ export default function ChecksHistoryPage() {
       setChecks((prev) => prev.filter((c) => c.id !== id));
     } catch (err) {
       alert(err instanceof ApiError ? err.message : t("Ошибка удаления"));
+    }
+  }
+
+  async function handleDownloadFile(c: Check) {
+    try {
+      await downloadOriginalFile(c.id, c.filename);
+    } catch (err) {
+      alert(err instanceof ApiError ? err.message : t("Не удалось скачать файл"));
     }
   }
 
@@ -262,7 +272,12 @@ export default function ChecksHistoryPage() {
                         )}
                       </td>
                       <td className="px-3 first:pl-4 md:first:pl-6 py-2.5">
-                        {c.ai_percent != null ? (
+                        {c.ai_experimental ||
+                        (c.ai_model_version || "").toLowerCase().includes("experimental") ||
+                        c.language === "uz-Cyrl" ||
+                        c.language === "en" ? (
+                          <span className="text-amber-700 text-xs">{t("эксп.")}</span>
+                        ) : c.ai_percent != null ? (
                           <span className={c.ai_percent >= 50 ? "text-gray-900" : "text-gray-500"}>
                             {c.ai_percent.toFixed(0)}%
                           </span>
@@ -286,7 +301,7 @@ export default function ChecksHistoryPage() {
                         </span>
                       </td>
                       <td className="px-3 first:pl-4 md:first:pl-6 py-2.5">
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2">
                           <button
                             onClick={() => c.status === "done" && router.push(`/checks/${c.id}`)}
                             disabled={c.status !== "done"}
@@ -295,9 +310,21 @@ export default function ChecksHistoryPage() {
                             {t("Открыть")}
                           </button>
                           <button
+                            onClick={() => handleDownloadFile(c)}
+                            className="p-1.5 rounded-md text-gray-400 hover:text-blue-700 hover:bg-blue-50 transition-colors"
+                            aria-label={t("Скачать")}
+                            title={t("Скачать")}
+                          >
+                            <Icon name="download" />
+                          </button>
+                          <button
                             onClick={() => handleDelete(c.id)}
                             className="p-1.5 rounded-md text-gray-400 hover:text-red-700 hover:bg-red-50 transition-colors"
-                           aria-label={t("Удалить")} title={t("Удалить")}><Icon name="trash" /></button>
+                            aria-label={t("Удалить")}
+                            title={t("Удалить")}
+                          >
+                            <Icon name="trash" />
+                          </button>
                         </div>
                       </td>
                     </tr>

@@ -123,6 +123,7 @@ const orgSettings = {
   require_student_name: false,
   require_group: false,
   default_min_match_words: 8,
+  web_search_enabled: true,
   report_footer: "",
   name: "Демо-школа",
   seats_limit: 10,

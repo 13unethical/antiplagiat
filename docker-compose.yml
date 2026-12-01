@@ -1,6 +1,8 @@
 version: "3.9"
 
 # ── Infrastructure ────────────────────────────────────────────────────────────
+# Shingle index lives in Postgres (see backend/app/services/corpus.py).
+# OpenSearch removed — not used by the search path.
 
 services:
   postgres:
@@ -19,28 +21,17 @@ services:
       timeout: 5s
       retries: 5
 
-  opensearch:
-    image: opensearchproject/opensearch:2.17.1
-    environment:
-      - discovery.type=single-node
-      - plugins.security.disabled=true
-      - DISABLE_INSTALL_DEMO_CONFIG=true
-      - OPENSEARCH_INITIAL_ADMIN_PASSWORD=AntiplagiatDev1!
-      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
-      - bootstrap.memory_lock=false
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
+  redis:
+    image: redis:7-alpine
     ports:
-      - "9200:9200"
+      - "6379:6379"
     volumes:
-      - opensearch_data:/usr/share/opensearch/data
+      - redis_data:/data
     healthcheck:
-      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -q 'status'"]
-      interval: 15s
-      timeout: 10s
-      retries: 10
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   qdrant:
     image: qdrant/qdrant:v1.11.3
@@ -54,8 +45,8 @@ services:
 
 # ── Application (production) ──────────────────────────────────────────────────
 # Start with:  docker compose --profile prod up --build
-# Dev workflow: docker compose up postgres opensearch qdrant
-#               then run backend/frontend locally (see start.sh)
+# Dev:         docker compose up -d postgres redis qdrant
+#              then backend + worker + frontend locally (see start.sh)
 
   backend:
     profiles: ["prod"]
@@ -66,12 +57,16 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/antiplagiat
       QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      ENV: production
     ports:
       - "8000:8000"
     volumes:
       - uploads_data:/app/uploads
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       qdrant:
         condition: service_started
@@ -81,13 +76,34 @@ services:
       timeout: 5s
       retries: 5
 
+  worker:
+    profiles: ["prod"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/antiplagiat
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      ENV: production
+    command: ["python", "worker_checks.py"]
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+
   frontend:
     profiles: ["prod"]
     build:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        # Browser-visible URL — must be reachable from the user's machine.
         NEXT_PUBLIC_API_URL: http://localhost:8000
     ports:
       - "3000:3000"
@@ -97,6 +113,6 @@ services:
 
 volumes:
   postgres_data:
-  opensearch_data:
+  redis_data:
   qdrant_data:
   uploads_data:

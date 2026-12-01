@@ -44,6 +44,7 @@ class EnAiResult:
     ai_percent: float
     model_version: str
     spans: list[tuple[int, int]]
+    windows: int = 0
 
 
 @dataclass
@@ -168,7 +169,12 @@ def detect_en(text: str) -> Optional[EnAiResult]:
             if s.prob is not None and s.prob > cut
         ]
         ver = model if model.startswith("docmaxxing") else f"docmaxxing-{model or 'deberta'}"
-        return EnAiResult(ai_percent=ai_percent, model_version=ver, spans=flagged_spans)
+        return EnAiResult(
+            ai_percent=ai_percent,
+            model_version=ver,
+            spans=flagged_spans,
+            windows=len(spans_idx),
+        )
     except Exception as exc:  # noqa: BLE001
         log.warning("DocMaxxing EN detector failed: %s", exc)
         return None

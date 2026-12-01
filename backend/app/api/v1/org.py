@@ -9,7 +9,7 @@
 import asyncio
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from hashlib import sha256
 from typing import Optional
 
@@ -144,6 +144,16 @@ async def org_stats(
     )
     flagged_this_month = flagged_q.scalar() or 0
 
+    valid_until = org.valid_until if org else None
+    days_left = None
+    subscription_warning = None
+    if valid_until is not None:
+        days_left = (valid_until - date.today()).days
+        if days_left < 0:
+            subscription_warning = "expired"
+        elif days_left <= 14:
+            subscription_warning = "expires_soon"
+
     return {
         "active": active,
         "pending_invitations": pending,
@@ -153,6 +163,9 @@ async def org_stats(
         "monthly_quota": monthly_quota,
         "checks_this_month": checks_this_month,
         "flagged_this_month": flagged_this_month,
+        "valid_until": valid_until.isoformat() if valid_until else None,
+        "days_until_expiry": days_left,
+        "subscription_warning": subscription_warning,
     }
 
 
@@ -554,6 +567,7 @@ class OrgSettingsOut(BaseModel):
     default_exclude_bibliography: bool
     default_save_to_repository: bool
     default_min_match_words: int
+    web_search_enabled: bool = True
     require_student_name: bool
     require_group: bool
     report_footer: str
@@ -566,6 +580,7 @@ class OrgSettingsUpdate(BaseModel):
     default_exclude_bibliography: Optional[bool] = None
     default_save_to_repository: Optional[bool] = None
     default_min_match_words: Optional[int] = None
+    web_search_enabled: Optional[bool] = None
     require_student_name: Optional[bool] = None
     require_group: Optional[bool] = None
     report_footer: Optional[str] = None

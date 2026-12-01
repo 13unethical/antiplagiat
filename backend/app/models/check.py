@@ -29,6 +29,8 @@ class Check(Base):
     similarity_sources_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     ai_percent: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     ai_model_version: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    # Доля текста с признаками обхода (слова), 0..100
+    flagged_percent: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     mt_flag: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     mt_percent: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     stylometry_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
@@ -44,6 +46,9 @@ class Check(Base):
     group_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
     webhook_url: Mapped[Optional[str]] = mapped_column(String(2000), nullable=True)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # ok | disabled | unavailable | quota | degraded | skipped
+    web_search_status: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    web_search_note: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

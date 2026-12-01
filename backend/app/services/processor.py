@@ -17,22 +17,33 @@
 from __future__ import annotations
 
 import asyncio
+import time
 import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import select
 
+from app.config import settings
 from app.database import AsyncSessionLocal
 from app.models.check import Check, CheckDocument, CheckFlag
+from app.models.check_cost import CheckCost
 from app.models.match import CheckMatch
 from app.models.mt_segment import MTSegment
 from app.models.organization import Organization
 from app.models.repository_document import RepositoryDocument
+from app.models.web_search_hit import WebSearchHit
 from app.models.web_search_log import WebSearchLog
 from app.services.ai_detector import detect_ai, ai_spans, save_ai_spans
-from app.services.flagged import run_flagged_checks
+from app.services.flagged import flagged_coverage_percent, run_flagged_checks
 from app.services.language import resolve_language
-from app.services.mt_detector import ai_floor_from_mt, detect_mt
+from app.services.match_rules import (
+    MatchOptions,
+    quote_abuse_report_note,
+    similarity_percent_by_words,
+    span_coverage_percent,
+)
+from app.services.report_sources import expand_spans_to_paragraphs
+from app.services.mt_detector import detect_mt
 from app.services.normalizer import normalize_text
 from app.services.parser import parse_file
 from app.services.plagiarism import detect_plagiarism
@@ -52,7 +63,10 @@ async def process_check(check_id: uuid.UUID) -> None:
             return
 
         try:
+            t0 = time.perf_counter()
+
             # 1. Парсинг (CPU-bound → выносим в поток)
+            t_parse = time.perf_counter()
             parse_result = await asyncio.to_thread(parse_file, check.file_path, check.filename)
 
             # 2. Flagged-проверки на СЫРОМ тексте
@@ -62,6 +76,7 @@ async def process_check(check_id: uuid.UUID) -> None:
 
             # 3. Нормализация
             normalized = await asyncio.to_thread(normalize_text, parse_result.raw_text)
+            parse_ms = int((time.perf_counter() - t_parse) * 1000)
 
             # 4. Язык (авто или ручная подсказка ru/uz/en с формы)
             language = await asyncio.to_thread(
@@ -71,12 +86,30 @@ async def process_check(check_id: uuid.UUID) -> None:
             # 5. Слова (простой подсчёт)
             word_count = len(normalized.split())
 
+            # Настройки проверки → детекторы (AUDIT P0-5)
+            quote_abuse = any(f.type == "quote_abuse" for f in flags)
+            match_opts = MatchOptions(
+                exclude_quotes=bool(check.exclude_quotes),
+                exclude_bibliography=bool(check.exclude_bibliography),
+                min_match_words=int(check.min_match_words or 8),
+                quote_abuse=quote_abuse,
+            )
+            if quote_abuse:
+                for flag in flags:
+                    if flag.type == "quote_abuse":
+                        details = dict(flag.details or {})
+                        qp = float(details.get("quoted_percent") or 0)
+                        details["note"] = quote_abuse_report_note(qp)
+                        details["exclude_quotes_disabled"] = True
+                        flag.details = details
+
             # 6. Антиплагиат
+            t_search = time.perf_counter()
             plagiarism_result = await asyncio.to_thread(
-                detect_plagiarism, normalized, language
+                detect_plagiarism, normalized, language, 10, match_opts
             )
 
-            # 6b. ИИ-детектор (stub-v0 → будет заменён реальной моделью в Stage 7)
+            # 6b. ИИ-детектор
             def _ai_detect_and_spans():
                 result = detect_ai(normalized, language)
                 spans = result.spans
@@ -84,11 +117,16 @@ async def process_check(check_id: uuid.UUID) -> None:
                     spans = ai_spans(normalized, language)
                 return result, spans
 
+            t_ai = time.perf_counter()
             ai_result, ai_span_ranges = await asyncio.to_thread(_ai_detect_and_spans)
+            # Подсветка = целые абзацы с ИИ-фрагментами; % = доля отмеченных слов
+            ai_span_ranges = expand_spans_to_paragraphs(normalized, ai_span_ranges or [])
+            ai_ms = int((time.perf_counter() - t_ai) * 1000)
             try:
                 save_ai_spans(check_id, ai_span_ranges)
             except Exception:  # noqa: BLE001
                 pass
+            flagged_pct = flagged_coverage_percent(parse_result.raw_text, flags)
 
             # 7. Семантический поиск (Qdrant + BGE-M3) — paraphrase + cross_lingual
             shingle_covered = {
@@ -96,7 +134,7 @@ async def process_check(check_id: uuid.UUID) -> None:
                 for i in range(m.start_char, m.end_char)
             }
             semantic_matches = await asyncio.to_thread(
-                detect_semantic_plagiarism, normalized, language, shingle_covered
+                detect_semantic_plagiarism, normalized, language, shingle_covered, match_opts
             )
             # Объединяем шинглы + семантику
             all_matches = plagiarism_result.matches + semantic_matches
@@ -106,13 +144,44 @@ async def process_check(check_id: uuid.UUID) -> None:
             }
 
             # 8. Веб-поиск (Brave Search API + trafilatura)
-            web_result = await asyncio.to_thread(
-                run_web_search, normalized, language, combined_covered
+            org_q = await db.execute(
+                select(Organization).where(Organization.id == check.org_id)
             )
+            org = org_q.scalar_one_or_none()
+            org_web_on = True if org is None else bool(org.web_search_enabled)
+
+            web_result = await asyncio.to_thread(
+                run_web_search,
+                normalized,
+                language,
+                combined_covered,
+                match_opts,
+                org_id=str(check.org_id),
+                org_web_search_enabled=org_web_on,
+                student_name=check.student_name,
+            )
+            search_ms = int((time.perf_counter() - t_search) * 1000)
             if web_result.matches:
                 all_matches = all_matches + web_result.matches
 
-            # 8b. Brave-находки → Postgres корпус (дедуп по content_hash)
+            check.web_search_status = web_result.status
+            check.web_search_note = web_result.note
+
+            # 8b. Снимок hits для отчёта (воспроизводимость)
+            for hit in web_result.hits:
+                db.add(
+                    WebSearchHit(
+                        check_id=check_id,
+                        query_text=hit.query_text[:500],
+                        url=hit.url[:2000],
+                        fetched_at=hit.fetched_at,
+                        match_excerpt=(hit.match_excerpt or "")[:500],
+                        score=float(hit.score or 0),
+                        source_title=(hit.source_title or None),
+                    )
+                )
+
+            # 8c. В корпус — отпечаток + excerpt, не полный текст страницы
             if web_result.corpus_pages:
                 import hashlib
                 from app.models.corpus import CorpusDocument
@@ -123,7 +192,9 @@ async def process_check(check_id: uuid.UUID) -> None:
                     ).scalars().all()
                 )
                 for page in web_result.corpus_pages:
-                    h = hashlib.sha256(page.text.encode("utf-8")).hexdigest()
+                    h = page.content_hash or hashlib.sha256(
+                        page.text.encode("utf-8")
+                    ).hexdigest()
                     if h in existing_hashes:
                         continue
                     existing_hashes.add(h)
@@ -136,21 +207,18 @@ async def process_check(check_id: uuid.UUID) -> None:
                             language=page.language or language or "other",
                             source_type="web",
                             content_hash=h,
-                            content=page.text,
+                            content=page.text,  # fingerprint + excerpt
                             word_count=len(page.text.split()),
                             opensearch_id=str(doc_id),
                         )
                     )
 
-            # Финальный пересчёт покрытия
+            # Финальный пересчёт покрытия — по словам, без двойного счёта
+            from app.services.report_format import sources_count_for_report
+
             if all_matches:
-                all_covered = {
-                    i for m in all_matches
-                    for i in range(m.start_char, m.end_char)
-                }
-                total_chars = len(normalized.strip())
-                combined_sim = round(len(all_covered) / total_chars * 100, 2) if total_chars else 0.0
-                combined_sources = len({m.source_title for m in all_matches if m.source_title})
+                combined_sim = similarity_percent_by_words(normalized, all_matches)
+                combined_sources = sources_count_for_report(normalized, all_matches)
             else:
                 combined_sim = plagiarism_result.similarity_percent
                 combined_sources = plagiarism_result.sources_count
@@ -217,19 +285,10 @@ async def process_check(check_id: uuid.UUID) -> None:
                     )
                 )
 
-            # Пересчёт % без демо-совпадений
+            # Пересчёт % без демо-совпадений (по словам)
             if len(kept_matches) != len(all_matches):
-                covered = {
-                    i for m in kept_matches
-                    for i in range(m.start_char, m.end_char)
-                }
-                total = max(len(normalized), 1)
-                combined_sim = round(100.0 * len(covered) / total, 1)
-                combined_sources = len({
-                    ((m.source_url or "").strip(), (m.source_title or "").strip())
-                    for m in kept_matches
-                    if (m.source_url or m.source_title)
-                })
+                combined_sim = similarity_percent_by_words(normalized, kept_matches)
+                combined_sources = sources_count_for_report(normalized, kept_matches)
 
             # 9. Детектор машинного перевода
             mt_result = await asyncio.to_thread(detect_mt, normalized, language)
@@ -249,15 +308,16 @@ async def process_check(check_id: uuid.UUID) -> None:
             prev_texts = list(prev_texts_q.scalars().all())
             stylometry_result = await asyncio.to_thread(compute_stylometry, normalized, prev_texts)
 
-            # Сохраняем лог веб-поиска (даже если 0 запросов)
-            if web_result.queries_count > 0:
-                db.add(WebSearchLog(
-                    check_id=check_id,
-                    org_id=check.org_id,
-                    queries_count=web_result.queries_count,
-                    urls_fetched=web_result.urls_fetched,
-                    matches_found=web_result.matches_found,
-                ))
+            # Лог веб-поиска (всегда — в т.ч. disabled/unavailable)
+            db.add(WebSearchLog(
+                check_id=check_id,
+                org_id=check.org_id,
+                queries_count=web_result.queries_count,
+                urls_fetched=web_result.urls_fetched,
+                matches_found=web_result.matches_found,
+                status=web_result.status,
+                note=web_result.note,
+            ))
 
             # Сохраняем сегменты машинного перевода
             for seg in mt_result.segments:
@@ -269,15 +329,15 @@ async def process_check(check_id: uuid.UUID) -> None:
                     mt_kind=seg.mt_kind,
                 ))
 
-            # MT-wash → пол AI: цепочка переводов не должна обнулять риск ИИ
-            ai_pct = float(ai_result.ai_percent or 0.0)
+            # % ИИ = доля слов в отмеченных абзацах (как в подсветке), не «вероятность модели»
+            ai_pct = span_coverage_percent(normalized, ai_span_ranges)
             mt_pct = float(mt_result.mt_percent or 0.0)
             wash = float(getattr(mt_result, "wash_score", 0.0) or 0.0)
-            floor = ai_floor_from_mt(mt_pct, wash)
             ai_version = ai_result.model_version
-            if floor > ai_pct:
-                ai_pct = floor
-                ai_version = f"{ai_version}+mt-wash"
+            # MT-wash только флаг/mt_percent — не раздуваем ai_percent сверх подсветки
+            if wash >= 0.40 or mt_pct >= 15.0:
+                if "+mt-wash" not in str(ai_version):
+                    ai_version = f"{ai_version}+mt-wash"
 
             # Обновляем запись проверки
             check.status = "done"
@@ -287,10 +347,35 @@ async def process_check(check_id: uuid.UUID) -> None:
             check.similarity_sources_count = combined_sources
             check.ai_percent = ai_pct
             check.ai_model_version = ai_version
+            check.flagged_percent = flagged_pct
             check.mt_flag = mt_pct >= 15.0 or wash >= 0.40
             check.mt_percent = mt_pct
             check.stylometry_score = stylometry_result.score
             check.completed_at = datetime.now(timezone.utc)
+
+            # Учёт стоимости (P1-8)
+            brave_q = int(web_result.queries_count or 0)
+            brave_cache = int(getattr(web_result, "cache_hits", 0) or 0)
+            dx_windows = int(getattr(ai_result, "docmaxxing_windows", 0) or 0)
+            total_ms = int((time.perf_counter() - t0) * 1000)
+            cost_usd = (
+                brave_q * float(settings.BRAVE_QUERY_COST_USD)
+                + dx_windows * float(settings.DOCMAXXING_WINDOW_COST_USD)
+            )
+            db.add(
+                CheckCost(
+                    check_id=check_id,
+                    org_id=check.org_id,
+                    brave_queries=brave_q,
+                    brave_cache_hits=brave_cache,
+                    docmaxxing_windows=dx_windows,
+                    parse_ms=parse_ms,
+                    ai_ms=ai_ms,
+                    search_ms=search_ms,
+                    total_ms=total_ms,
+                    estimated_cost_usd=round(cost_usd, 6),
+                )
+            )
             await db.commit()
 
             # Сохранить в репозиторий школы (после коммита, graceful)

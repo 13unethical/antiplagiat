@@ -29,19 +29,34 @@
     </div>
 
     <div class="score-row">
+      {% if ai_heuristic %}
+      <div class="pct" style="font-size:28px;color:#b45309;">—</div>
+      <div class="lbl">{{ L.ai_label }} · упрощённая оценка</div>
+      {% elif ai_experimental %}
+      <div class="pct" style="font-size:28px;color:#b45309;">—</div>
+      <div class="lbl">{{ L.ai_label }} · экспериментальная оценка</div>
+      {% else %}
       <div class="pct">{{ ai_pct }}%</div>
       <div class="lbl">{{ L.ai_label }}</div>
+      {% endif %}
     </div>
-    <p class="hint">{{ L.ai_hint }}</p>
+    <p class="hint">Детектор: <strong>{{ ai_model_version }}</strong>. {{ L.ai_hint }}</p>
+    {% if ai_heuristic %}
+    <p class="hint" style="color:#b45309;">Упрощённая эвристика — процент ИИ не является основным результатом для комиссии.</p>
+    {% elif ai_experimental %}
+    <p class="hint" style="color:#b45309;">Экспериментальная оценка: для языка нет замера FPR≤1% на человеческих текстах. Крупный процент ИИ не является основным результатом{% if ai_pct is defined %} (служебная оценка модели: {{ ai_pct }}%){% endif %}.</p>
+    {% endif %}
 
+    {% if not ai_heuristic and not ai_experimental %}
     <div class="bar">
       <div class="fill" style="width:{{ ai_pct }}%"></div>
     </div>
+    {% endif %}
 
     <div class="stats">
       <div class="stat">
         <div class="big">{{ ai_paras_of }}</div>
-        <div class="cap">{{ L.ai_paras }}</div>
+        <div class="cap">{{ ai_paras_cap }}</div>
       </div>
       <div class="stat">
         <div class="big">{{ sty_txt }}</div>

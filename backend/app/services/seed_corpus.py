@@ -98,11 +98,12 @@ async def purge_demo_corpus(db: AsyncSession) -> int:
 
 
 async def seed_and_load(db: AsyncSession) -> None:
-    """Чистит демо-корпус, добавляет файлы из corpus_seed/, загружает кэш шинглов."""
+    """Чистит демо-корпус, добавляет файлы из corpus_seed/, догоняет шинглы в Postgres."""
+    import asyncio
+
     from app.services import corpus as corpus_service
 
     await purge_demo_corpus(db)
-    # Даже если демо уже удалены из Postgres — дочистить призраки в Qdrant
     try:
         from app.services.embedder import purge_demo_urls
         purge_demo_urls()
@@ -112,7 +113,11 @@ async def seed_and_load(db: AsyncSession) -> None:
     candidates = list(STARTER_DOCS) + _load_dir_docs()
 
     existing = set(
-        (await db.execute(select(CorpusDocument.content_hash))).scalars().all()
+        (
+            await db.execute(
+                select(CorpusDocument.content_hash).where(CorpusDocument.org_id.is_(None))
+            )
+        ).scalars().all()
     )
     added = 0
     for title, lang, url, content in candidates:
@@ -131,15 +136,8 @@ async def seed_and_load(db: AsyncSession) -> None:
         await db.commit()
         logger.info("Corpus: added %d new document(s)", added)
 
-    rows = (
-        await db.execute(
-            select(CorpusDocument)
-            .order_by(CorpusDocument.created_at.desc())
-            .limit(MARKLY_CORPUS_CACHE_LIMIT)
-        )
-    ).scalars().all()
-    corpus_service.load_cache(rows)
-    logger.info("Corpus cache loaded %d / limit %d", len(rows), MARKLY_CORPUS_CACHE_LIMIT)
+    n = await asyncio.to_thread(corpus_service.backfill_missing_shingles, MARKLY_CORPUS_CACHE_LIMIT)
+    logger.info("Corpus shingles backfill: %d", n)
 
 
 async def index_semantics() -> None:

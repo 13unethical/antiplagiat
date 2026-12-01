@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Markly check worker: BRPOP from Redis and run process_check."""
+"""Markly worker: BRPOP checks + archive batches from Redis."""
 from __future__ import annotations
 
 import asyncio
@@ -7,7 +7,7 @@ import logging
 import signal
 import uuid
 
-from app.services.check_queue import QUEUE_KEY, REDIS_URL, _client
+from app.services.check_queue import ARCHIVE_QUEUE_KEY, QUEUE_KEY, REDIS_URL, _client
 from app.services.processor import process_check
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -21,8 +21,7 @@ def _handle_sig(*_args) -> None:
     _stop = True
 
 
-async def _reclaim(*, all_processing: bool = False) -> None:
-    """Re-queue checks stuck in processing (worker crash / SEGV)."""
+async def _reclaim_checks(*, all_processing: bool = False) -> None:
     from datetime import datetime, timedelta, timezone
 
     from sqlalchemy import select
@@ -43,38 +42,76 @@ async def _reclaim(*, all_processing: bool = False) -> None:
         log.info("reclaimed %d stuck checks", len(rows))
 
 
+async def _reclaim_archives() -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from sqlalchemy import select
+
+    from app.database import AsyncSessionLocal
+    from app.models.archive_batch import ArchiveBatch
+    from app.services.check_queue import enqueue_archive
+
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=30)
+    async with AsyncSessionLocal() as db:
+        rows = (
+            await db.execute(
+                select(ArchiveBatch.id).where(
+                    ArchiveBatch.status == "processing",
+                    ArchiveBatch.started_at < cutoff,
+                )
+            )
+        ).scalars().all()
+    for bid in rows:
+        enqueue_archive(bid)
+    if rows:
+        log.info("reclaimed %d stuck archive batches", len(rows))
+
+
 async def main() -> None:
     signal.signal(signal.SIGTERM, _handle_sig)
     signal.signal(signal.SIGINT, _handle_sig)
-    # после рестарта — все processing (могли оборваться на SEGV)
-    await _reclaim(all_processing=True)
+    await _reclaim_checks(all_processing=True)
+    await _reclaim_archives()
     r = _client()
-    log.info("worker listening on %s (%s)", QUEUE_KEY, REDIS_URL)
+    log.info("worker listening on %s + %s (%s)", QUEUE_KEY, ARCHIVE_QUEUE_KEY, REDIS_URL)
     idle_ticks = 0
     while not _stop:
-        item = await asyncio.to_thread(r.blpop, QUEUE_KEY, 5)
+        item = await asyncio.to_thread(r.blpop, [QUEUE_KEY, ARCHIVE_QUEUE_KEY], 5)
         if not item:
             idle_ticks += 1
-            if idle_ticks >= 12:  # ~1 мин простоя
+            if idle_ticks >= 12:
                 idle_ticks = 0
                 try:
-                    await _reclaim(all_processing=False)
+                    await _reclaim_checks(all_processing=False)
+                    await _reclaim_archives()
                 except Exception:
                     log.exception("reclaim failed")
             continue
         idle_ticks = 0
-        _key, raw = item
+        key, raw = item
         try:
-            cid = uuid.UUID(raw)
+            job_id = uuid.UUID(raw)
         except ValueError:
             log.error("bad job id: %s", raw)
             continue
-        log.info("processing %s", cid)
+
+        if key == ARCHIVE_QUEUE_KEY:
+            log.info("archive batch %s", job_id)
+            try:
+                from app.services.archive_ingest import process_archive_batch
+
+                await process_archive_batch(job_id)
+                log.info("archive done %s", job_id)
+            except Exception:
+                log.exception("archive failed %s", job_id)
+            continue
+
+        log.info("processing check %s", job_id)
         try:
-            await process_check(cid)
-            log.info("done %s", cid)
+            await process_check(job_id)
+            log.info("done %s", job_id)
         except Exception:
-            log.exception("failed %s", cid)
+            log.exception("failed %s", job_id)
 
 
 if __name__ == "__main__":

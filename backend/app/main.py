@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.api.v1 import admin, auth, checks, corpus, groups, invitations, lti, org
+from app.api.v1 import admin, archive, auth, checks, corpus, groups, invitations, lti, org
 from app.config import settings
 from app.services.lti_keys import get_jwks
 
@@ -142,6 +142,8 @@ app.include_router(checks.router, prefix="/api/v1")
 app.include_router(corpus.router, prefix="/api/v1")
 app.include_router(groups.router, prefix="/api/v1")
 app.include_router(lti.router, prefix="/api/v1")
+app.include_router(archive.org_router, prefix="/api/v1")
+app.include_router(archive.admin_router, prefix="/api/v1")
 
 
 @app.get("/.well-known/jwks.json", tags=["lti"])

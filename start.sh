@@ -20,18 +20,26 @@ fi
 
 echo "=== Dev start: инфраструктура + локальный backend/frontend ==="
 
-echo "[1/3] Запуск инфраструктуры (postgres, opensearch, qdrant)..."
-$DOCKER -f "$SCRIPT_DIR/docker-compose.yml" up -d postgres opensearch qdrant
+echo "[1/4] Запуск инфраструктуры (postgres, redis, qdrant)..."
+$DOCKER -f "$SCRIPT_DIR/docker-compose.yml" up -d postgres redis qdrant
 echo "      Готово"
 
-echo "[2/3] Запуск бэкенда (порт 8000)..."
+echo "[2/4] Запуск бэкенда (порт 8000)..."
 cd "$SCRIPT_DIR/backend"
 source .venv/bin/activate
+export REDIS_URL="${REDIS_URL:-redis://127.0.0.1:6379/0}"
+export ENV="${ENV:-development}"
 uvicorn app.main:app --reload --port 8000 &
 BACKEND_PID=$!
 echo "      PID: $BACKEND_PID"
 
-echo "[3/3] Запуск фронтенда (порт 3000)..."
+echo "[3/4] Запуск worker (Redis queues)..."
+cd "$SCRIPT_DIR/backend"
+python worker_checks.py &
+WORKER_PID=$!
+echo "      PID: $WORKER_PID"
+
+echo "[4/4] Запуск фронтенда (порт 3000)..."
 cd "$SCRIPT_DIR/frontend"
 npm run dev &
 FRONTEND_PID=$!
@@ -45,5 +53,5 @@ echo "================================"
 echo "Для остановки нажмите Ctrl+C"
 echo ""
 
-trap "echo ''; echo 'Останавливаю...'; kill $BACKEND_PID $FRONTEND_PID 2>/dev/null; exit" INT TERM
+trap "echo ''; echo 'Останавливаю...'; kill $BACKEND_PID $WORKER_PID $FRONTEND_PID 2>/dev/null; exit" INT TERM
 wait

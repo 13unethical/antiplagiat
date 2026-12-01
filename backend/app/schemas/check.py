@@ -21,6 +21,9 @@ class CheckOut(BaseModel):
     similarity_sources_count: Optional[int]
     ai_percent: Optional[float] = None
     ai_model_version: Optional[str] = None
+    # Язык без замера FPR — UI не показывает крупный % как основной результат
+    ai_experimental: bool = False
+    flagged_percent: Optional[float] = None
     mt_flag: Optional[bool] = None
     mt_percent: Optional[float] = None
     stylometry_score: Optional[float] = None
@@ -30,6 +33,8 @@ class CheckOut(BaseModel):
     exclude_bibliography: bool = True
     min_match_words: int = 8
     flag_count: int = 0
+    web_search_status: Optional[str] = None
+    web_search_note: Optional[str] = None
     created_at: datetime
     completed_at: Optional[datetime]
 
@@ -56,10 +61,23 @@ class MTSegmentOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class WebSearchHitOut(BaseModel):
+    id: uuid.UUID
+    query_text: str
+    url: str
+    fetched_at: datetime
+    match_excerpt: str
+    score: float
+    source_title: Optional[str] = None
+
+    model_config = {"from_attributes": True}
+
+
 class CheckDetailOut(CheckOut):
     flags: list[FlagOut] = []
     matches: list[MatchOut] = []
     mt_segments: list[MTSegmentOut] = []
+    web_hits: list[WebSearchHitOut] = []
     text_preview: Optional[str] = None
     full_text: Optional[str] = None
     ocr_used: bool = False

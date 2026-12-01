@@ -138,24 +138,23 @@ export default function NewCheckPage() {
 
   const rows = all.map((item) => {
     const match = matchAuthor(item.file?.name ?? "", roster);
+    // Имя из файла принимаем сразу — без «Верно» / подтверждения
     const author = (item.author ?? match.name).trim();
-    const unconfirmed = item.author === null && match.level === "guess";
     const missing = requireStudent && !author;
     return {
       item,
       match,
       author,
-      unconfirmed,
+      unconfirmed: false,
       missing,
-      // раздел строки зависит только от автоподбора, чтобы она не прыгала во время правки
-      review: match.level === "guess" || (match.level === "none" && (requireStudent || all.length > 1)),
-      problem: unconfirmed || missing,
+      review: match.level === "none" && (requireStudent || all.length > 1),
+      problem: missing,
     };
   });
   const review = rows.filter((r) => r.review);
   const ready = rows.filter((r) => !r.review);
   const problems = rows.filter((r) => r.problem).length;
-  const unconfirmed = rows.filter((r) => r.unconfirmed).length;
+  const unconfirmed = 0;
 
   const single = all.length > 1 ? null : all[0] ?? draft;
   const singleRow = all.length === 1 ? rows[0] : null;
@@ -171,8 +170,6 @@ export default function NewCheckPage() {
       ? t("Укажите группу: этого требуют настройки школы")
       : rows.some((r) => r.missing)
       ? t("Укажите автора каждой работы: этого требуют настройки школы")
-      : unconfirmed > 0
-      ? t("Подтвердите авторов: {n}", { n: unconfirmed })
       : remaining !== null && all.length > remaining
       ? t("Не хватает лимита: доступно {left}, выбрано {n}", { left: remaining, n: all.length })
       : "";
@@ -439,10 +436,8 @@ export default function NewCheckPage() {
           <p className={`text-xs mt-0.5 ${r.problem ? "text-orange-700" : "text-gray-500"}`}>
             {r.missing
               ? t("Укажите автора")
-              : r.unconfirmed
-              ? t("Автор определён по имени файла, проверьте")
               : r.author
-              ? r.item.author === null
+              ? r.item.author === null && r.match.level !== "none"
                 ? t("Студент найден в группе")
                 : t("Автор указан")
               : t("Без автора: сравнить стиль с прошлыми работами не получится")}
@@ -456,15 +451,6 @@ export default function NewCheckPage() {
           aria-label={`${t("Автор")}: ${r.item.title}`}
           list="students"
         />
-        {r.unconfirmed && (
-          <button
-            type="button"
-            onClick={() => patchItem(r.item.key, { author: r.author })}
-            className="text-sm text-blue-700 font-medium hover:underline"
-          >
-            {t("Верно")}
-          </button>
-        )}
         <button
           type="button"
           onClick={() => removeItem(r.item.key)}
@@ -688,18 +674,6 @@ export default function NewCheckPage() {
                   placeholder="2024-0152"
                 />
               </div>
-              {singleRow?.unconfirmed && (
-                <p className="text-xs text-orange-700">
-                  {t("Определён по имени файла, проверьте.")}{" "}
-                  <button
-                    type="button"
-                    onClick={() => patchItem(single.key, { author: singleRow.author })}
-                    className="text-blue-700 font-medium hover:underline"
-                  >
-                    {t("Верно")}
-                  </button>
-                </p>
-              )}
               {single.coauthors.map((c, i) => (
                 <div
                   key={c.key}

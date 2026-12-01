@@ -40,12 +40,14 @@ function makeT(lang: Lang) {
   const p = (n: number, ru: string) => pick(tr(ru).split("|"), n, lang);
   const locale = LOCALES[lang];
   const num = (n: number) => n.toLocaleString(locale);
+  const pct = (n: number, digits = 1) =>
+    n.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const date = (d: string | number | Date, opts?: Intl.DateTimeFormatOptions) =>
     new Date(d).toLocaleDateString(locale, opts);
   const dateTime = (d: string | number | Date, opts?: Intl.DateTimeFormatOptions) =>
     new Date(d).toLocaleString(locale, opts);
   const time = (d: string | number | Date) => new Date(d).toLocaleTimeString(locale);
-  return { lang, t, p, num, date, dateTime, time, locale };
+  return { lang, t, p, num, pct, date, dateTime, time, locale };
 }
 
 type I18n = ReturnType<typeof makeT> & { setLang: (l: Lang) => void };

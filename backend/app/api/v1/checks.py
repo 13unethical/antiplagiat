@@ -10,7 +10,7 @@ import html as html_lib
 import io
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -22,13 +22,16 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import any_authenticated, get_current_user
 from app.config import settings
+from app.services.archive_ingest import parse_archive_url
+from app.services.corpus import archive_display_title
+from app.services.match_rules import count_words, similarity_percent_by_words
 from app.services.repository import parse_repo_url
 from app.database import get_db
 from app.models.check import Check, CheckDocument, CheckFlag
@@ -37,11 +40,23 @@ from app.models.match import CheckMatch
 from app.models.mt_segment import MTSegment
 from app.models.organization import Organization
 from app.models.user import User
-from app.schemas.check import CheckDetailOut, CheckOut, FlagOut, MTSegmentOut
+from app.models.web_search_hit import WebSearchHit
+from app.schemas.check import CheckDetailOut, CheckOut, FlagOut, MTSegmentOut, WebSearchHitOut
 from app.schemas.match import MatchOut
 from app.services.processor import process_check
-from app.services.ai_detector import ai_spans
+from app.services.ai_detector import ai_spans, is_experimental_version
 from app.services.source_colors import source_badge, source_highlight  # HTML-отчёт
+
+
+def _check_out_dict(check: Check) -> dict:
+    from app.services.ai_model import is_experimental_lang
+
+    out = CheckOut.model_validate(check).model_dump()
+    ver = check.ai_model_version
+    out["ai_experimental"] = bool(
+        is_experimental_version(ver) or is_experimental_lang(check.language)
+    )
+    return out
 
 router = APIRouter(prefix="/checks", tags=["checks"])
 
@@ -123,6 +138,15 @@ async def create_check(
     org_result = await db.execute(select(Organization).where(Organization.id == current_user.org_id))
     org = org_result.scalar_one_or_none()
     if org:
+        # P1-2: срок тарифа
+        if org.valid_until is not None and org.valid_until < date.today():
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    f"Срок подписки истёк {org.valid_until.isoformat()}. "
+                    "Новые проверки недоступны. Обратитесь к администратору Markly."
+                ),
+            )
         org_checks_q = await db.execute(
             select(func.count()).where(
                 Check.org_id == current_user.org_id,
@@ -185,7 +209,20 @@ async def create_check(
     from app.services.check_queue import enqueue_check
 
     if not enqueue_check(check_id):
-        # Redis недоступен — fallback на BackgroundTasks
+        if settings.ENV.lower() == "production":
+            check.status = "failed"
+            check.error_message = "Redis queue unavailable"
+            await db.commit()
+            raise HTTPException(
+                status_code=503,
+                detail="Queue unavailable. Try again later.",
+            )
+        import logging
+
+        logging.getLogger(__name__).warning(
+            "DEV: Redis unavailable — running check %s via BackgroundTasks",
+            check_id,
+        )
         background_tasks.add_task(process_check, check_id)
 
     return {"id": str(check_id), "status": "processing", "filename": check.filename}
@@ -217,7 +254,7 @@ async def list_checks(
 
     out = []
     for check in checks:
-        co = CheckOut.model_validate(check)
+        co = CheckOut.model_validate(_check_out_dict(check))
         co.flag_count = flag_counts.get(check.id, 0)
         out.append(co)
     return out
@@ -285,6 +322,53 @@ async def delete_check(
     return Response(status_code=204)
 
 
+@router.get("/{check_id}/file")
+async def download_original_file(
+    check_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(any_authenticated),
+):
+    """Скачать исходный загруженный файл (docx/pdf)."""
+    from urllib.parse import quote
+
+    result = await db.execute(select(Check).where(Check.id == check_id))
+    check = result.scalar_one_or_none()
+    if not check:
+        raise HTTPException(status_code=404, detail="Check not found")
+
+    if current_user.role == "teacher":
+        if check.submitted_by != current_user.id:
+            raise HTTPException(status_code=403, detail="Access denied")
+    elif current_user.role != "superadmin":
+        if check.org_id != current_user.org_id:
+            raise HTTPException(status_code=403, detail="Access denied")
+
+    path = Path(check.file_path)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="File not found on disk")
+
+    name = check.filename or path.name
+    lower = name.lower()
+    if lower.endswith(".pdf"):
+        media = "application/pdf"
+    elif lower.endswith(".docx"):
+        media = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    else:
+        media = "application/octet-stream"
+
+    ascii_name = "".join(ch if 32 <= ord(ch) < 127 and ch not in '\\"' else "_" for ch in name) or "file"
+    return FileResponse(
+        path,
+        media_type=media,
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="{ascii_name}"; '
+                f"filename*=UTF-8''{quote(name)}"
+            )
+        },
+    )
+
+
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 
 def _apply_match_filters(
@@ -292,48 +376,70 @@ def _apply_match_filters(
     check_org_id,
     excluded_sources: list,
     min_match_words: int,
+    full_text: str | None = None,
 ) -> tuple[list[MatchOut], float, int]:
     """
     Apply per-check filters:
       - Mask cross-org repo matches
       - Remove excluded sources
-      - Remove matches shorter than min_match_words
-    Returns (filtered_matches, recalculated_similarity_percent, sources_count).
+      - Remove matches shorter than min_match_words (по словам)
+    Returns (filtered_matches, recalculated_similarity_percent по словам, sources_count).
     """
-    total_text_len = max(1, max((m.end_char for m in matches), default=1))
     filtered: list[MatchOut] = []
 
     for m in matches:
-        # Mask cross-org repository matches
+        # Mask / label repository matches
         if m.source_url and m.source_url.startswith("repo://"):
             parsed = parse_repo_url(m.source_url)
             if parsed:
                 match_org_id, _ = parsed
                 if match_org_id != str(check_org_id):
-                    # Cross-org: mask details
                     m = m.model_copy(update={
                         "source_title": "Работа из другой организации",
                         "source_url": None,
                     })
 
+        # Archive of university works
+        if m.source_url and m.source_url.startswith("archive://"):
+            parsed = parse_archive_url(m.source_url)
+            if parsed:
+                match_org_id, _ = parsed
+                if match_org_id != str(check_org_id):
+                    m = m.model_copy(update={
+                        "source_title": "Работа из другой организации",
+                        "source_url": None,
+                    })
+                else:
+                    # title уже выставлен в plagiarism; если сырое имя файла — общий ярлык
+                    if not (m.source_title or "").startswith("Работа из архива"):
+                        m = m.model_copy(update={
+                            "source_title": archive_display_title(year=None, group_name=None),
+                        })
+
         # Skip excluded sources
         if m.source_title in (excluded_sources or []):
             continue
 
-        # Skip matches shorter than min_match_words (approximate: 5 chars/word)
-        char_len = m.end_char - m.start_char
-        if char_len < min_match_words * 5:
+        frag = m.matched_text or ""
+        if full_text and 0 <= m.start_char < m.end_char <= len(full_text):
+            frag = full_text[m.start_char:m.end_char]
+        if count_words(frag) < max(1, int(min_match_words or 1)):
             continue
 
         filtered.append(m)
 
-    # Recalculate coverage
-    covered: set[int] = set()
-    for m in filtered:
-        covered.update(range(m.start_char, m.end_char))
+    if full_text:
+        sim = similarity_percent_by_words(full_text, filtered)
+    else:
+        # без полного текста — доля покрытых символов относительно max end (fallback)
+        total_text_len = max(1, max((m.end_char for m in matches), default=1))
+        covered: set[int] = set()
+        for m in filtered:
+            covered.update(range(m.start_char, m.end_char))
+        sim = round(len(covered) / total_text_len * 100, 2) if covered else 0.0
+    from app.services.report_format import sources_count_for_report
 
-    sim = round(len(covered) / total_text_len * 100, 2) if covered else 0.0
-    sources = len({m.source_title for m in filtered if m.source_title})
+    sources = sources_count_for_report(full_text, filtered)
     return filtered, sim, sources
 
 
@@ -382,6 +488,14 @@ async def _load_check_detail(
     )
     mt_segments = [MTSegmentOut.model_validate(s) for s in mt_segs_result.scalars().all()]
 
+    hits_result = await db.execute(
+        select(WebSearchHit)
+        .where(WebSearchHit.check_id == check_id)
+        .order_by(WebSearchHit.score.desc())
+        .limit(50)
+    )
+    web_hits = [WebSearchHitOut.model_validate(h) for h in hits_result.scalars().all()]
+
     text_preview = None
     full_text = None
     if check.status == "done":
@@ -391,7 +505,7 @@ async def _load_check_detail(
             text_preview = doc.normalized_text[:400]
             full_text = doc.normalized_text
 
-    return check, flags, matches, mt_segments, text_preview, full_text
+    return check, flags, matches, mt_segments, text_preview, full_text, web_hits
 
 
 async def _load_report_payload(check_id: uuid.UUID, db: AsyncSession):
@@ -450,15 +564,18 @@ async def get_check(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(any_authenticated),
 ):
-    check, flags, matches, mt_segments, text_preview, full_text = await _load_check_detail(check_id, current_user, db)
-    matches, sim, srcs = _apply_match_filters(
-        matches, check.org_id, check.excluded_sources, check.min_match_words
+    check, flags, matches, mt_segments, text_preview, full_text, web_hits = await _load_check_detail(
+        check_id, current_user, db
     )
-    out = CheckOut.model_validate(check).model_dump()
+    matches, sim, srcs = _apply_match_filters(
+        matches, check.org_id, check.excluded_sources, check.min_match_words, full_text
+    )
+    out = _check_out_dict(check)
     out["flag_count"] = len(flags)
+    # Источники — всегда как в PDF (build_source_rows); % — при исключениях пересчёт
+    out["similarity_sources_count"] = srcs
     if check.excluded_sources:
         out["similarity_percent"] = sim
-        out["similarity_sources_count"] = srcs
     # PDF прогрев не запускаем здесь — Playwright на каждый GET /checks/{id}
     # вешает API. Кэш строится после проверки или при первом скачивании.
     return CheckDetailOut(
@@ -466,6 +583,7 @@ async def get_check(
         flags=flags,
         matches=matches,
         mt_segments=mt_segments,
+        web_hits=web_hits,
         text_preview=text_preview,
         full_text=full_text,
         ocr_used=False,
@@ -718,9 +836,22 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
       {f'<div style="font-size:11px;color:#9ca3af;">{check.similarity_sources_count} источн.</div>' if check.similarity_sources_count else ''}
     </div>
     <div style="border:1px solid #e5e7eb;border-radius:8px;padding:14px;text-align:center;">
-      {'<div style="font-size:28px;font-weight:700;color:' + ("#f97316" if (check.ai_percent or 0) >= 50 else "#d97706" if (check.ai_percent or 0) >= 25 else "#374151") + ';">' + (f"{check.ai_percent:.0f}%" if check.ai_percent is not None else "—") + '</div>' if check.ai_percent is not None else '<div style="font-size:28px;font-weight:700;color:#d1d5db;">—</div>'}
+      {(
+        '<div style="font-size:22px;font-weight:700;color:#b45309;">упрощ.</div>'
+        if (check.ai_model_version or "").startswith("heuristic")
+        else (
+          '<div style="font-size:22px;font-weight:700;color:#b45309;">эксп.</div>'
+          if ("experimental" in (check.ai_model_version or "").lower() or (check.language or "") in ("uz-Cyrl", "en"))
+          else (
+            ('<div style="font-size:28px;font-weight:700;color:' + ("#f97316" if (check.ai_percent or 0) >= 50 else "#d97706" if (check.ai_percent or 0) >= 25 else "#374151") + ';">' + (f"{check.ai_percent:.0f}%" if check.ai_percent is not None else "—") + '</div>'
+             if check.ai_percent is not None else '<div style="font-size:28px;font-weight:700;color:#d1d5db;">—</div>')
+          )
+        )
+      )}
       <div style="font-size:11px;color:#6b7280;margin-top:4px;">Вероятный ИИ-текст</div>
-      <div style="font-size:11px;color:#d1d5db;">{check.ai_model_version or "stub · модель в разработке"}</div>
+      <div style="font-size:11px;color:#6b7280;">{html_lib.escape(check.ai_model_version or "неизвестно")}</div>
+      {('<div style="font-size:10px;color:#b45309;margin-top:4px;">Упрощённая оценка (эвристика) — не основной результат</div>' if (check.ai_model_version or "").startswith("heuristic") else "")}
+      {('<div style="font-size:10px;color:#b45309;margin-top:4px;">Экспериментальная оценка — для этого языка нет замера FPR≤1%; процент не основной результат</div>' if (not (check.ai_model_version or "").startswith("heuristic") and ("experimental" in (check.ai_model_version or "").lower() or (check.language or "") in ("uz-Cyrl", "en"))) else "")}
     </div>
     <div style="border:1px solid #e5e7eb;border-radius:8px;padding:14px;text-align:center;">
       <div style="font-size:28px;font-weight:700;color:{'#f97316' if flags else '#d1d5db'};">{len(flags)}</div>
@@ -731,7 +862,12 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
   <!-- Дисклеймер -->
   <div style="font-size:11px;color:#9ca3af;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:10px 14px;margin-bottom:4px;">
     ИИ-оценка — вероятность, а не доказательство. Перед выводами откройте подсвеченные фрагменты и поговорите со студентом.
+    Детектор: {html_lib.escape(check.ai_model_version or "неизвестно")}.
   </div>
+
+  {f'''<div style="font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 14px;margin:10px 0 4px;">
+    {html_lib.escape(check.web_search_note)}
+  </div>''' if getattr(check, "web_search_note", None) else ""}
 
   {flags_html}
   {matches_html}
@@ -767,14 +903,28 @@ def _render_text_report(check: Check, flags: list[FlagOut], matches: list[MatchO
     lines += [
         f"Совпадения: {f'{check.similarity_percent:.1f}%' if check.similarity_percent is not None else '—'}"
         + (f" ({check.similarity_sources_count} источников)" if check.similarity_sources_count else ""),
-        f"Вероятный ИИ-текст: {f'{check.ai_percent:.1f}%' if check.ai_percent is not None else '—'}"
-        + (f" ({check.ai_model_version})" if check.ai_model_version else " (модель в разработке)"),
+        (
+            f"Вероятный ИИ-текст: упрощённая оценка (эвристика) — процент не является основным результатом"
+            if (check.ai_model_version or "").startswith("heuristic")
+            else (
+                "Вероятный ИИ-текст: экспериментальная оценка — для языка нет замера FPR≤1%, "
+                "процент не является основным результатом"
+                if ("experimental" in (check.ai_model_version or "").lower()
+                    or (check.language or "") in ("uz-Cyrl", "en"))
+                else f"Вероятный ИИ-текст: {f'{check.ai_percent:.1f}%' if check.ai_percent is not None else '—'}"
+            )
+        )
+        + (f" · модель: {check.ai_model_version}" if check.ai_model_version else ""),
         (f"Машинный перевод: вероятно, {len(mt_segments)} фрагментов"
          if check.mt_flag else ""),
         (f"Стилометрия: резкое отличие от предыдущих работ (score={check.stylometry_score:.2f})"
          if check.stylometry_score is not None and check.stylometry_score < 0.45 else ""),
         f"Flagged: {len(flags)}"
         + ((" — " + ", ".join(FLAG_LABELS.get(f.type, f.type) for f in flags)) if flags else ""),
+    ]
+    if getattr(check, "web_search_note", None):
+        lines.append(str(check.web_search_note))
+    lines += [
         "",
         "ИИ-оценка — вероятность, а не доказательство.",
         f"Полный отчёт: {settings.FRONTEND_URL}/checks/{check.id}",
@@ -1120,16 +1270,41 @@ def _render_docx_report(
     doc.add_paragraph()
 
     if kind == "ai":
+        heuristic = (check.ai_model_version or "").startswith("heuristic")
+        experimental = (
+            "experimental" in (check.ai_model_version or "").lower()
+            or (check.language or "") in ("uz-Cyrl", "en")
+        )
         ai_pct = check.ai_percent if check.ai_percent is not None else 0
         h = doc.add_paragraph()
-        r = h.add_run(f"{ai_pct:.0f}% ")
-        r.bold = True
-        r.font.size = Pt(28)
-        h.add_run("похоже на текст ИИ").font.size = Pt(14)
-        _small(doc.add_paragraph(
-            "Насколько текст по стилю похож на написанный нейросетью. "
-            "Это оценка вероятности, а не доказательство"
-        ), size=9)
+        if heuristic:
+            r = h.add_run("Упрощённая оценка")
+            r.bold = True
+            r.font.size = Pt(20)
+            _small(doc.add_paragraph(
+                f"Детектор: {check.ai_model_version}. Эвристика не является основным результатом; "
+                "процент ИИ не следует использовать для решений комиссии без ONNX/DocMaxxing."
+            ), size=9)
+        elif experimental:
+            r = h.add_run("Экспериментальная оценка")
+            r.bold = True
+            r.font.size = Pt(20)
+            _small(doc.add_paragraph(
+                f"Детектор: {check.ai_model_version or 'неизвестно'}. "
+                "Для этого языка нет замера FPR≤1% на человеческих текстах. "
+                "Крупный процент ИИ не является основным результатом для комиссии."
+                + (f" Служебная оценка модели: {ai_pct:.0f}%." if check.ai_percent is not None else "")
+            ), size=9)
+        else:
+            r = h.add_run(f"{ai_pct:.0f}% ")
+            r.bold = True
+            r.font.size = Pt(28)
+            h.add_run("похоже на текст ИИ").font.size = Pt(14)
+            _small(doc.add_paragraph(
+                f"Детектор: {check.ai_model_version or 'неизвестно'}. "
+                "Насколько текст по стилю похож на написанный нейросетью. "
+                "Это оценка вероятности, а не доказательство"
+            ), size=9)
 
         spans_ai = (
             ai_spans(full_text or "", check.language or "unknown", check_id=check.id)
@@ -1287,11 +1462,22 @@ async def _serve_pdf_report(
         return _pdf_file_response(check_id, pdf_kind, cached)
 
     flags, matches, mt_segments, full_text = await _load_report_payload(check_id, db)
+    matches, sim, srcs = _apply_match_filters(
+        matches, check.org_id, check.excluded_sources, check.min_match_words, full_text
+    )
+    if check.excluded_sources:
+        check.similarity_percent = sim
+        check.similarity_sources_count = srcs
+    else:
+        # число источников в PDF = тот же расчёт, что в API/UI
+        check.similarity_sources_count = srcs
     for attr in (
         "id", "status", "language", "work_title", "filename",
-        "similarity_percent", "ai_percent", "student_name", "group_name",
+        "similarity_percent", "similarity_sources_count", "ai_percent",
+        "student_name", "group_name",
         "student_id", "word_count", "created_at", "completed_at",
-        "mt_flag", "mt_percent", "stylometry_score",
+        "mt_flag", "mt_percent", "stylometry_score", "excluded_sources",
+        "min_match_words", "ai_model_version",
     ):
         getattr(check, attr, None)
     db.expunge(check)
@@ -1368,7 +1554,9 @@ async def get_report(
     if format == "pdf":
         return await _serve_pdf_report(check_id, kind, current_user, db)
 
-    check, flags, matches, mt_segments, _, full_text = await _load_check_detail(check_id, current_user, db)
+    check, flags, matches, mt_segments, _, full_text, web_hits = await _load_check_detail(
+        check_id, current_user, db
+    )
 
     if check.status != "done":
         raise HTTPException(status_code=400, detail="Check is not done yet")
@@ -1383,10 +1571,11 @@ async def get_report(
 
     if format == "json":
         payload = CheckDetailOut(
-            **CheckOut.model_validate(check).model_dump(),
+            **_check_out_dict(check),
             flags=flags,
             matches=matches,
             mt_segments=mt_segments,
+            web_hits=web_hits,
             full_text=full_text,
             ocr_used=False,
         )
@@ -1446,7 +1635,13 @@ async def exclude_source(
         select(CheckMatch).where(CheckMatch.check_id == check_id)
     )
     all_matches = [MatchOut.model_validate(m) for m in matches_q.scalars().all()]
-    filtered, sim, srcs = _apply_match_filters(all_matches, check.org_id, excluded, check.min_match_words)
+    doc_q = await db.execute(
+        select(CheckDocument.normalized_text).where(CheckDocument.check_id == check_id)
+    )
+    full_text = doc_q.scalar_one_or_none()
+    filtered, sim, srcs = _apply_match_filters(
+        all_matches, check.org_id, excluded, check.min_match_words, full_text
+    )
 
     check.similarity_percent = sim
     check.similarity_sources_count = srcs

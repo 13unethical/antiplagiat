@@ -23,6 +23,7 @@ class OrganizationOut(BaseModel):
     default_exclude_bibliography: bool = True
     default_save_to_repository: bool = False
     default_min_match_words: int = 8
+    web_search_enabled: bool = True
     require_student_name: bool = False
     require_group: bool = False
     report_footer: str = ""
@@ -40,6 +41,7 @@ class OrganizationUpdate(BaseModel):
     default_exclude_bibliography: Optional[bool] = None
     default_save_to_repository: Optional[bool] = None
     default_min_match_words: Optional[int] = None
+    web_search_enabled: Optional[bool] = None
     require_student_name: Optional[bool] = None
     require_group: Optional[bool] = None
     report_footer: Optional[str] = None

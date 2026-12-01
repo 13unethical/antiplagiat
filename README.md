@@ -15,7 +15,7 @@ B2B SaaS для проверки студенческих работ на пла
 ### 1. Инфраструктура
 
 ```bash
-docker compose up -d postgres opensearch qdrant
+docker compose up -d postgres redis qdrant
 ```
 
 ### 2. Backend

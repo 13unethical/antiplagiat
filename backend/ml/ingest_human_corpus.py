@@ -18,7 +18,8 @@ import argparse
 import shutil
 from pathlib import Path
 
-BUCKETS = ("ru", "uz_latin", "uz_cyrillic")
+# uz_cyrillic намеренно не подключаем — обучение только ru + uz-Latn
+BUCKETS = ("ru", "uz_latin")
 
 
 def _link_or_copy(src: Path, dst: Path, copy: bool) -> None:

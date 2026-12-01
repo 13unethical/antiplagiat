@@ -241,6 +241,27 @@ def estimate_pages(chars: int, page_count: int | None = None) -> int:
     return max(1, (chars + 1799) // 1800)
 
 
+def expand_spans_to_paragraphs(text: str, spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Если в абзаце есть отмеченный фрагмент — помечаем весь абзац (как в PDF/отчёте)."""
+    if not text or not spans:
+        return []
+    paras: list[tuple[int, int]] = []
+    start = 0
+    while start <= len(text):
+        nl = text.find("\n", start)
+        end = len(text) if nl < 0 else nl
+        if end > start and text[start:end].strip():
+            paras.append((start, end))
+        if nl < 0:
+            break
+        start = nl + 1
+    hit: list[tuple[int, int]] = []
+    for ps, pe in paras:
+        if any(not (e <= ps or s >= pe) for s, e in spans):
+            hit.append((ps, pe))
+    return hit
+
+
 def count_ai_paragraphs(text: str, ai_span_ranges: list[tuple[int, int]]) -> tuple[int, int]:
     """(ai_paragraphs, total_paragraphs)."""
     if not text:

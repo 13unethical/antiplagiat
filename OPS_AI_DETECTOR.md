@@ -96,45 +96,43 @@ DOCMAXXING_AI_THRESHOLD=0
 
 ## C. Обучение RU/UZ (повторяемый цикл)
 
-### C1. Данные
+### C1. Данные (только ru + uz-Latn; кириллица off)
 
 ```bash
 cd backend/ml
-# симлинки human из Desktop/human_corpus
 python ingest_human_corpus.py --src ~/Desktop/human_corpus --out data/human
 
-# ИИ уже в data/ai_v2/ (или gen_ai_v2 / make_dataset --gen-llm)
-# Собрать v3 jsonl
-python make_dataset_v3.py --human data/human --ai data/ai_v2 --out data/v3
+# MT-wash против обхода переводчиком
+python wash_ai.py --ai data/ai_v2 --per-lang 900 --langs ru uz-Latn --chains all
+
+# human + raw AI + wash-* → v4
+python make_dataset_v3.py --human data/human --ai data/ai_v2 --out data/v4 --per-lang 5000
+# или: bash run_v4_pipeline.sh
 ```
 
-Цели по human (ориентир SPEC):
-
-| Язык | Сейчас (human_corpus) | Цель |
+| Язык | human_corpus | Цель |
 |---|---|---|
 | ru | ~30k | держать ≥ ИИ |
 | uz-Latn | ~4.6k | ≥ 5k |
-| uz-Cyrl | ~16 | **≥ 1–2k** (критический пробел) |
-
-uz-Cyrl: партнёрские архивы / ziyonet / временный Latn→Cyrl с меткой `attack=translit` (не считать «чистым» human в eval).
+| uz-Cyrl | — | **не учим** |
 
 ### C2. Train → eval → ONNX
 
 ```bash
 # GPU / Colab: XLM-R
-python train.py --data data/v3 --model xlm-roberta-base --epochs 3 --out runs/ai-v3
+python train.py --data data/v4 --model xlm-roberta-base --epochs 3 --out runs/ai-v4-wash
 
-# Mac M1 (MPS): XLM-R часто OOM → DistilBERT multilingual
-python train.py --data data/v3 --model distilbert-base-multilingual-cased \
-  --epochs 3 --batch 8 --max-len 128 --out runs/ai-v3
+# Mac M1 (MPS): DistilBERT multilingual
+python train.py --data data/v4 --model distilbert-base-multilingual-cased \
+  --epochs 3 --batch 8 --max-len 128 --out runs/ai-v4-wash
 
 # Leave-one-model-out
-python make_dataset_v3.py ... --exclude-generator gpt-4o-mini
-python train.py --data data/v3 --out runs/ai-v3-lomo
-python eval.py --model runs/ai-v3-lomo --data data/v3/holdout.jsonl
+python make_dataset_v3.py ... --exclude-generator gpt-4o-mini --out data/v4-lomo
+python train.py --data data/v4-lomo --out runs/ai-v4-lomo
+python eval.py --model runs/ai-v4-lomo --data data/v4-lomo/holdout.jsonl
 
 # Порог: FPR на human ≤ 1% (SPEC §3.3)
-python export_onnx.py --model runs/ai-v3 --out ../app/ml_model
+python export_onnx.py --model runs/ai-v4-wash --out ../app/ml_model
 ```
 
 В `.env`: `AI_MODEL_DIR=./app/ml_model` → рестарт.

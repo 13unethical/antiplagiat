@@ -187,6 +187,7 @@ def _read_ai(ai_dir: Path, per_lang: int) -> list[dict]:
                     text = path.read_text(encoding="utf-8").strip()
                 except Exception:
                     continue
+                attack = "mt_wash" if generator.startswith("wash-") else "none"
                 doc_id = f"ai:{generator}:{lang}:{path.stem}"
                 for w in _windows(text):
                     by_lang[lang].append(
@@ -197,16 +198,31 @@ def _read_ai(ai_dir: Path, per_lang: int) -> list[dict]:
                             "generator": generator,
                             "doc_id": doc_id,
                             "year": None,
+                            "attack": attack,
                         }
                     )
 
     rows: list[dict] = []
+    # доля washed в AI-классе — иначе raw AI забивает выборку
+    wash_frac = 0.25
     for lang in LANGS:
         pool = by_lang[lang]
-        random.shuffle(pool)
-        # баланс AI ≈ human: берём до per_lang
-        chosen = pool[:per_lang]
-        print(f"  ai    {lang:8s}: pool={len(pool)} selected={len(chosen)}")
+        wash = [r for r in pool if r.get("attack") == "mt_wash"]
+        clean = [r for r in pool if r.get("attack") != "mt_wash"]
+        random.shuffle(wash)
+        random.shuffle(clean)
+        n_wash = min(len(wash), int(per_lang * wash_frac))
+        n_clean = min(len(clean), per_lang - n_wash)
+        # если wash мало — добираем clean; если clean мало — добираем wash
+        chosen = wash[:n_wash] + clean[:n_clean]
+        if len(chosen) < per_lang:
+            rest = wash[n_wash:] + clean[n_clean:]
+            chosen += rest[: per_lang - len(chosen)]
+        random.shuffle(chosen)
+        print(
+            f"  ai    {lang:8s}: pool={len(pool)} wash={len(wash)} "
+            f"selected={len(chosen)} (wash_in={sum(1 for r in chosen if r.get('attack')=='mt_wash')})"
+        )
         rows.extend(chosen)
     return rows
 

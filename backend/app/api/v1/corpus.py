@@ -29,7 +29,7 @@ router = APIRouter(prefix="/corpus", tags=["corpus"])
 @router.get("/stats")
 async def corpus_stats(_: None = Depends(superadmin_only)):
     count = await _run_sync(corpus_service.get_document_count)
-    return {"opensearch_count": count}
+    return {"opensearch_count": count, "document_count": count}
 
 
 @router.get("", response_model=list[CorpusDocumentOut])

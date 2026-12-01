@@ -102,7 +102,11 @@ export default function VerifyPage() {
               {result.ai_percent != null && (
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">{t("Вероятность ИИ")}</span>
-                  <span className="font-semibold text-gray-800">{result.ai_percent.toFixed(0)}%</span>
+                  {result.language === "uz-Cyrl" || result.language === "en" ? (
+                    <span className="font-semibold text-amber-700">{t("Экспериментальная оценка")}</span>
+                  ) : (
+                    <span className="font-semibold text-gray-800">{result.ai_percent.toFixed(0)}%</span>
+                  )}
                 </div>
               )}
               {result.completed_at && (

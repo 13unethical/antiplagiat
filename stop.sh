@@ -17,8 +17,10 @@ lsof -ti:8000 | xargs kill -9 2>/dev/null && echo "Готово" || echo "Уже
 echo "Останавливаю фронтенд (порт 3000)..."
 lsof -ti:3000 | xargs kill -9 2>/dev/null && echo "Готово" || echo "Уже остановлен"
 
+pkill -f "python worker_checks.py" 2>/dev/null || true
+
 echo "Останавливаю инфраструктуру..."
-$DOCKER -f "$SCRIPT_DIR/docker-compose.yml" stop postgres opensearch qdrant
+$DOCKER -f "$SCRIPT_DIR/docker-compose.yml" stop postgres redis qdrant
 echo "Готово"
 
 echo ""

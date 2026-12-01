@@ -17,9 +17,11 @@ Pillow
 pypdfium2
 aiofiles
 sentry-sdk[fastapi]>=2.0.0
-# Этап 3: антиплагиат
-opensearch-py==2.7.1
+# Этап 3: антиплагиат (шинглы в Postgres; sync-движок для corpus.py)
+psycopg[binary]>=3.2
 rapidfuzz==3.10.1
+pytest==8.3.4
+pytest-asyncio==0.24.0
 # Этап 8: семантический поиск
 fastembed==0.4.1
 qdrant-client==1.12.1

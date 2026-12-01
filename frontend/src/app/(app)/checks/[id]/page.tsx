@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { apiFetch, ApiError, downloadPdfReport } from "@/lib/api";
+import { apiFetch, ApiError, downloadOriginalFile, downloadPdfReport } from "@/lib/api";
 import { Icon, PageHeader, Ring } from "../../ui";
 import { useT } from "@/lib/i18n";
 
@@ -48,6 +48,8 @@ interface CheckDetail {
   similarity_sources_count: number | null;
   ai_percent: number | null;
   ai_model_version: string | null;
+  ai_experimental?: boolean;
+  flagged_percent?: number | null;
   mt_flag: boolean | null;
   mt_percent: number | null;
   stylometry_score: number | null;
@@ -61,6 +63,17 @@ interface CheckDetail {
   full_text: string | null;
   error_message?: string | null;
   ocr_used?: boolean;
+  web_search_status?: string | null;
+  web_search_note?: string | null;
+  web_hits?: Array<{
+    id: string;
+    query_text: string;
+    url: string;
+    fetched_at: string;
+    match_excerpt: string;
+    score: number;
+    source_title?: string | null;
+  }>;
 }
 
 const FLAG_LABELS: Record<string, string> = {
@@ -199,7 +212,7 @@ function HighlightedText({
 // ────────────────────────────────────────────────────────────────────────────
 
 export default function CheckDetailPage() {
-  const { t, dateTime } = useT();
+  const { t, dateTime, pct } = useT();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [check, setCheck] = useState<CheckDetail | null>(null);
@@ -238,6 +251,15 @@ export default function CheckDetailPage() {
     }
   }
 
+  async function downloadFile() {
+    if (!check) return;
+    try {
+      await downloadOriginalFile(check.id, check.filename);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : t("Не удалось скачать файл"));
+    }
+  }
+
   if (error) {
     return (
       <div className="p-8">
@@ -267,7 +289,16 @@ export default function CheckDetailPage() {
   const hasHighlight = check.full_text && check.matches.length > 0;
 
   const aiPct = check.status === "done" ? check.ai_percent : null;
-  const isAiStub = check.ai_model_version?.startsWith("stub") ?? true;
+  const aiVersion = check.ai_model_version || "";
+  const isHeuristic = aiVersion.startsWith("heuristic");
+  const isExperimental =
+    !!check.ai_experimental ||
+    aiVersion.toLowerCase().includes("experimental") ||
+    ((check.language === "uz-Cyrl" || check.language === "en") &&
+      !isHeuristic &&
+      !!aiVersion);
+  const isAiStub = aiVersion.startsWith("stub") || (!aiVersion && check.status === "done");
+  const hideAiPercent = isHeuristic || isExperimental;
 
   return (
     <>
@@ -284,8 +315,18 @@ export default function CheckDetailPage() {
             <span className="truncate">{check.work_title || check.filename}</span>
           </span>
         }
-      />
+      >
+        <button onClick={downloadFile} className="btn btn-secondary">
+          <Icon name="download" className="text-gray-500" />
+          {t("Скачать файл")}
+        </button>
+      </PageHeader>
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6">
+      {check.web_search_note && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {check.web_search_note}
+        </div>
+      )}
       <div>
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -389,7 +430,7 @@ export default function CheckDetailPage() {
             <div className="px-5 py-4">
               <p className={`text-2xl font-semibold tracking-tight flex items-center gap-2.5 ${simColor(simPct)}`}>
                 <Ring value={simPct} />
-                {simPct.toFixed(1)}%
+                {pct(simPct, 1)}%
               </p>
               <p className="text-xs text-gray-500 mt-1">{t("Совпадения")}</p>
               {check.similarity_sources_count != null &&
@@ -400,14 +441,24 @@ export default function CheckDetailPage() {
                 )}
             </div>
             <div className="px-5 py-4">
-              {aiPct !== null && aiPct !== undefined ? (
+              {hideAiPercent ? (
                 <>
-                  <p className={`text-2xl font-semibold tracking-tight ${
-                    "text-gray-900"
-                  }`}>
+                  <p className="text-2xl font-semibold tracking-tight text-amber-700">—</p>
+                  <p className="text-xs text-gray-500 mt-1">{t("Вероятный ИИ-текст")}</p>
+                  <p className="text-xs text-amber-700 mt-0.5">
+                    {isHeuristic ? t("Упрощённая оценка") : t("Экспериментальная оценка")}
+                  </p>
+                  <p className="text-[11px] text-gray-500 mt-0.5 font-mono">{aiVersion}</p>
+                </>
+              ) : aiPct !== null && aiPct !== undefined ? (
+                <>
+                  <p className="text-2xl font-semibold tracking-tight text-gray-900">
                     {aiPct.toFixed(0)}%
                   </p>
                   <p className="text-xs text-gray-500 mt-1">{t("Вероятный ИИ-текст")}</p>
+                  {aiVersion && (
+                    <p className="text-[11px] text-gray-500 mt-0.5 font-mono">{aiVersion}</p>
+                  )}
                   {isAiStub && (
                     <p className="text-xs text-gray-500 mt-0.5">{t("модель в разработке")}</p>
                   )}
@@ -422,15 +473,24 @@ export default function CheckDetailPage() {
             <div className="px-5 py-4">
               <p
                 className={`text-2xl font-semibold tracking-tight ${
-                  check.flags.length > 0 ? "text-orange-700" : "text-gray-400"
+                  (check.flagged_percent ?? 0) > 0 || check.flags.length > 0
+                    ? "text-orange-700"
+                    : "text-gray-400"
                 }`}
               >
-                {check.flags.length}
+                {check.flagged_percent != null
+                  ? `${check.flagged_percent.toFixed(0)}%`
+                  : check.flags.length > 0
+                  ? check.flags.length
+                  : "0%"}
               </p>
               <p className="text-xs text-gray-500 mt-1">{t("Попытки обхода")}</p>
-              {flagsHigh.length > 0 && (
-                <p className="text-xs text-red-700 mt-0.5">
-                  {t("критичных: {n}", { n: flagsHigh.length })}
+              {check.flags.length > 0 && (
+                <p className="text-xs text-gray-400 mt-0.5">
+                  {t("признаков: {n}", { n: check.flags.length })}
+                  {flagsHigh.length > 0
+                    ? ` · ${t("критичных: {n}", { n: flagsHigh.length })}`
+                    : ""}
                 </p>
               )}
             </div>
@@ -438,8 +498,28 @@ export default function CheckDetailPage() {
 
           {/* Disclaimer */}
           <p className="text-xs text-gray-600 bg-gray-50 rounded-xl px-4 py-3">
-            {t("Оценка ИИ — это вероятность, а не доказательство. Перед выводами откройте подсвеченные фрагменты и поговорите со студентом.")}
+            {t("Проценты — доля отмеченного текста (совпадения / ИИ / обход), не доказательство. Перед выводами откройте подсветку и поговорите со студентом.")}
+            {aiVersion ? ` ${t("Детектор")}: ${aiVersion}.` : ""}
           </p>
+          {isHeuristic && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-900">
+              <span className="font-medium">{t("Упрощённая оценка")}</span>
+              {" — "}
+              {t("Сейчас работает эвристика, а не обученная модель. Процент ИИ не показывается как основной результат и не подходит для решений комиссии.")}
+            </div>
+          )}
+          {isExperimental && !isHeuristic && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-900">
+              <span className="font-medium">{t("Экспериментальная оценка")}</span>
+              {" — "}
+              {t("Для этого языка нет замера ложных срабатываний на человеческих текстах (FPR≤1%). Крупный процент ИИ не показывается как основной результат и не подходит для решений комиссии.")}
+              {aiPct != null && (
+                <span className="block mt-1 text-xs text-amber-800/80">
+                  {t("Служебная оценка модели")}: {aiPct.toFixed(0)}%
+                </span>
+              )}
+            </div>
+          )}
 
           {/* MT flag */}
           {check.mt_flag && (
@@ -470,7 +550,54 @@ export default function CheckDetailPage() {
       {excludedSources.length > 0 && (
         <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3 text-sm text-green-800">
           <span className="font-medium">{t("Исключено источников: {n}.", { n: excludedSources.length })}</span>
-          {recalcSim !== null && ` ${t("Пересчитанный процент совпадений: {pct}%.", { pct: recalcSim.toFixed(1) })}`}
+          {recalcSim !== null && ` ${t("Пересчитанный процент совпадений: {pct}%.", { pct: pct(recalcSim, 1) })}`}
+        </div>
+      )}
+
+      {/* ── Web search snapshot ─────────────────────────────────────────── */}
+      {check.web_hits && check.web_hits.length > 0 && (
+        <div>
+          <h2 className="text-base font-semibold mb-2">
+            {t("Веб-находки ({n})", { n: check.web_hits.length })}
+          </h2>
+          <p className="text-xs text-gray-500 mb-3">
+            {t("Снимок запросов и URL на момент проверки — для комиссии через год.")}
+          </p>
+          <div className="space-y-2">
+            {check.web_hits.map((h) => (
+              <div key={h.id} className="border border-orange-100 rounded-lg p-3 text-sm">
+                <div className="flex justify-between gap-2 text-xs text-gray-500">
+                  <span className="truncate">{h.source_title || h.url}</span>
+                  <span className="shrink-0">{Math.round((h.score || 0) * 100)}%</span>
+                </div>
+                {h.url && (
+                  <a
+                    href={h.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-blue-600 truncate block mt-0.5"
+                  >
+                    {h.url}
+                  </a>
+                )}
+                <p className="text-xs text-gray-400 mt-1 truncate">
+                  {t("Запрос")}: {h.query_text}
+                </p>
+                {h.match_excerpt && (
+                  <p className="text-sm text-gray-800 mt-1 line-clamp-3">{h.match_excerpt}</p>
+                )}
+                <p className="text-[11px] text-gray-400 mt-1">
+                  {dateTime(h.fetched_at, {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

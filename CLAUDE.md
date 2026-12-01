@@ -34,7 +34,7 @@ B2B SaaS **Markly** (антиплагиат + ИИ-детектор) для шк
 | Frontend | Next.js 14 App Router + TypeScript + Tailwind CSS |
 | База данных | PostgreSQL 16 |
 | Auth | JWT (python-jose): access 30 мин + refresh 7 дней, bcrypt (passlib) |
-| Поиск точный | OpenSearch 2 — шинглы (N-граммы слов), BM25 |
+| Поиск точный | Postgres `corpus_shingles` (5-словные шинглы, btree) |
 | Поиск семантический | Qdrant + fastembed (BGE-M3, мультиязычный) |
 | Веб-поиск | Brave Search API + trafilatura + httpx + rapidfuzz |
 | Парсинг | python-docx, pypdf, pytesseract + Pillow (OCR сканов) |
@@ -55,7 +55,7 @@ antiplagiat/
 ├── PROJECT_STATUS.md       # Детальное текущее состояние
 ├── CLAUDE.md               # Этот файл
 ├── README.md               # Быстрый старт
-├── docker-compose.yml      # postgres + opensearch + qdrant + backend/frontend (--profile prod)
+├── docker-compose.yml      # postgres + redis + qdrant + backend/worker/frontend (--profile prod)
 ├── start.sh / stop.sh      # ./start.sh [prod]
 │
 ├── backend/
@@ -146,7 +146,7 @@ antiplagiat/
 
 ```bash
 # 1. Инфраструктура
-docker compose up -d postgres opensearch qdrant
+docker compose up -d postgres redis qdrant
 
 # 2. Backend
 cd backend
@@ -171,7 +171,7 @@ docker compose --profile prod up --build -d
 ./stop.sh prod
 ```
 
-Порты: frontend 3000, backend 8000, postgres 5432, opensearch 9200, qdrant 6333.
+Порты: frontend 3000, backend 8000, postgres 5432, redis 6379, qdrant 6333.
 
 ---
 

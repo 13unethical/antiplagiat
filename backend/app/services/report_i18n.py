@@ -95,9 +95,9 @@ _STRINGS: dict[str, dict[ReportLang, str]] = {
         "en": "How closely the style matches text written by a neural net. This is a probability score, not proof",
     },
     "ai_paras": {
-        "ru": "абзацев похожи на ИИ",
-        "uz": "xatboshi SI ga o‘xshash",
-        "en": "paragraphs look like AI",
+        "ru": "{pct}% текста по объёму · {n} из {total} абзацев (включая заголовки, оглавление и короткие строки)",
+        "uz": "{pct}% matn hajmi bo‘yicha · {n} / {total} xatboshi (sarlavha, mundarija va qisqa qatorlar bilan)",
+        "en": "{pct}% of text by volume · {n} of {total} paragraphs (including headings, TOC and short lines)",
     },
     "ai_paras_of": {
         "ru": "{n} из {total}",

@@ -20,6 +20,7 @@ interface OrgSettings {
   default_exclude_bibliography: boolean;
   default_save_to_repository: boolean;
   default_min_match_words: number;
+  web_search_enabled: boolean;
   require_student_name: boolean;
   require_group: boolean;
   report_footer: string;
@@ -294,6 +295,17 @@ export default function SettingsPage() {
                       />
                       {t("Сохранять работы в репозиторий школы")}
                     </label>
+                    <label className={checkCls}>
+                      <input
+                        type="checkbox"
+                        checked={settings.web_search_enabled !== false}
+                        onChange={(e) => patch({ web_search_enabled: e.target.checked })}
+                      />
+                      {t("Искать совпадения в интернете")}
+                    </label>
+                    <p className="text-xs text-gray-500 -mt-1 ml-6">
+                      {t("Выключите, если студенческие тексты нельзя отправлять во внешний поиск. По умолчанию включено.")}
+                    </p>
                     <div className="pt-1">
                       <label htmlFor="min-words" className={labelCls}>{t("Учитывать совпадения от, слов")}</label>
                       <input

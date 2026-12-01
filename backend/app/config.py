@@ -18,10 +18,15 @@ class Settings(BaseSettings):
             v = "postgresql+asyncpg://" + v[len("postgresql://"):]
         return v
     SECRET_KEY: str = "dev-secret-key-CHANGE-IN-PRODUCTION"
+    # production | development — в production очередь только через Redis (без BackgroundTasks)
+    ENV: str = "development"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     FRONTEND_URL: str = "http://localhost:3000"
     UPLOAD_DIR: str = "./uploads"
+    REDIS_URL: str = "redis://127.0.0.1:6379/0"
+    # Максимальный размер ZIP-архива вуза (байты), по умолчанию 2 ГБ
+    ARCHIVE_ZIP_MAX_BYTES: int = 2 * 1024 * 1024 * 1024
     # Qdrant: если QDRANT_URL пуст — используется локальный режим (на диске), без сервера/Docker
     QDRANT_URL: str = ""
     QDRANT_PATH: str = "./qdrant_local"
@@ -50,6 +55,18 @@ class Settings(BaseSettings):
     WEB_SEARCH_MATCH_THRESHOLD: int = 70
     # Cache TTL in seconds (default 7 days)
     WEB_SEARCH_CACHE_TTL: int = 60 * 60 * 24 * 7
+    # Глобальный QPS к Brave (token bucket в Redis)
+    WEB_SEARCH_QPS: float = 2.0
+    # Дневные лимиты запросов Brave
+    WEB_SEARCH_DAILY_LIMIT_ORG: int = 500
+    WEB_SEARCH_DAILY_LIMIT_PLATFORM: int = 10000
+    WEB_SEARCH_MAX_RETRIES: int = 3
+    # В корпус из веба — только отпечаток + excerpt (символов)
+    WEB_SEARCH_CORPUS_EXCERPT_CHARS: int = 2000
+    # Стоимость внешних API (USD). Cache hit Brave = 0.
+    BRAVE_QUERY_COST_USD: float = 0.005
+    DOCMAXXING_WINDOW_COST_USD: float = 0.0
+
 
     # Stage 19: Email (SMTP)
     # Leave SMTP_HOST empty to disable real sending (prints to console instead)
@@ -66,6 +83,9 @@ class Settings(BaseSettings):
     LTI_PRIVATE_KEY_PATH: str = "./lti_private.pem"
     # Public base URL of this API (used in JWKS, OIDC redirects, Canvas launch URLs)
     API_PUBLIC_URL: str = "http://localhost:8000"
+
+    # Таймзона организации для PDF/отчётов (UI обычно совпадает с браузером пользователя)
+    DEFAULT_ORG_TIMEZONE: str = "Asia/Tashkent"
 
     # Monitoring — пустой DSN → Sentry выключен
     SENTRY_DSN: str = ""

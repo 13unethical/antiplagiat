@@ -102,6 +102,49 @@ export async function downloadPdfReport(
   a.remove();
 }
 
+export async function downloadOriginalFile(checkId: string, filename?: string | null): Promise<void> {
+  if (DEMO) {
+    throw new Error("Демо-режим: скачивание файлов доступно после подключения бэкенда.");
+  }
+  const token = getStoredToken();
+  const res = await fetch(`${BASE_URL}/api/v1/checks/${checkId}/file`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (res.status === 401) {
+    const refreshed = await tryRefresh();
+    if (!refreshed) throw new ApiError(401, "Unauthorized");
+    return downloadOriginalFile(checkId, filename);
+  }
+  if (!res.ok) {
+    let message = "Download failed";
+    try {
+      const data = await res.json();
+      if (typeof data?.detail === "string") message = data.detail;
+    } catch {
+      /* ignore */
+    }
+    throw new ApiError(res.status, message);
+  }
+  const blob = await res.blob();
+  const cd = res.headers.get("Content-Disposition") || "";
+  const star = /filename\*=UTF-8''([^;]+)/i.exec(cd);
+  const plain = /filename="([^"]+)"/i.exec(cd);
+  const fromHeader = star
+    ? decodeURIComponent(star[1])
+    : plain
+      ? plain[1]
+      : null;
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = fromHeader || filename || "file";
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 export async function apiFetch<T = unknown>(
   path: string,
   options: RequestInit & { authToken?: string } = {},

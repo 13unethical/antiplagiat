@@ -5,11 +5,11 @@ import base64
 import html as html_lib
 import logging
 import threading
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
 from app.config import settings
+from app.services.report_format import format_percent, format_report_dt, similarity_headline
 from app.services.report_i18n import report_lang, source_type_label, t as tr
 from app.services.report_sources import (
     AI_HL,
@@ -32,29 +32,12 @@ _LOGO = _ASSETS / "markly-pdf" / "markly-logo.png"
 _ICONS = _ASSETS / "markly-pdf" / "icons-png"
 _CSS = (_TEMPLATES / "base.css").read_text(encoding="utf-8")
 
-_MONTHS_RU = (
-    "", "января", "февраля", "марта", "апреля", "мая", "июня",
-    "июля", "августа", "сентября", "октября", "ноября", "декабря",
-)
-_MONTHS_UZ = (
-    "", "yanvar", "fevral", "mart", "aprel", "may", "iyun",
-    "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr",
-)
-_MONTHS_EN = (
-    "", "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-)
-
 _browser_lock = threading.Lock()
 _browser = None
 
 
-def _fmt_dt(dt: datetime, lang: str = "ru") -> str:
-    local = dt.astimezone() if dt.tzinfo else dt.replace(tzinfo=timezone.utc).astimezone()
-    months = {"uz": _MONTHS_UZ, "en": _MONTHS_EN}.get(lang, _MONTHS_RU)
-    if lang == "en":
-        return f"{months[local.month]} {local.day}, {local.year}, {local.strftime('%H:%M')}"
-    return f"{local.day} {months[local.month]} {local.year}, {local.strftime('%H:%M')}"
+def _fmt_dt(dt, lang: str = "ru") -> str:
+    return format_report_dt(dt, lang)
 
 
 def _sid(check) -> str:
@@ -200,28 +183,16 @@ def _paras(inner: str) -> str:
     return "".join(paras) or f"<p>{inner}</p>"
 
 
-def _expand_ai_paragraphs(text: str, spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
-    if not text or not spans:
-        return []
-    paras: list[tuple[int, int]] = []
-    start = 0
-    while start <= len(text):
-        nl = text.find("\n", start)
-        end = len(text) if nl < 0 else nl
-        if end > start and text[start:end].strip():
-            paras.append((start, end))
-        if nl < 0:
-            break
-        start = nl + 1
-    hit = []
-    for ps, pe in paras:
-        if any(not (e <= ps or s >= pe) for s, e in spans):
-            hit.append((ps, pe))
-    return hit
-
-
 def _highlight_ai_html(text: str, spans: list[tuple[int, int]]) -> str:
-    ranges = _expand_ai_paragraphs(text, spans)
+    # spans уже абзацные (processor); если старые проверки — расширим
+    from app.services.report_sources import expand_spans_to_paragraphs
+
+    ranges = spans if spans else []
+    # эвристика: если спаны короче типичного абзаца и их много — уже предложения
+    if ranges and text and max(e - s for s, e in ranges) < 400:
+        expanded = expand_spans_to_paragraphs(text, ranges)
+        if expanded:
+            ranges = expanded
     if not text:
         return ""
     parts: list[str] = []
@@ -288,8 +259,21 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
     }
 
     if kind == "ai":
-        from app.services.ai_detector import ai_spans
+        from app.services.ai_detector import (
+            ai_spans,
+            is_experimental_version,
+            is_heuristic_version,
+        )
+        from app.services.ai_model import is_experimental_lang
 
+        heuristic = is_heuristic_version(getattr(check, "ai_model_version", None))
+        experimental = (
+            not heuristic
+            and (
+                is_experimental_version(getattr(check, "ai_model_version", None))
+                or is_experimental_lang(getattr(check, "language", None))
+            )
+        )
         ai_pct = float(check.ai_percent) if check.ai_percent is not None else 0.0
         spans = (
             ai_spans(full_text, check.language or "unknown", check_id=check.id)
@@ -297,21 +281,34 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
         )
         ai_n, total_n = count_ai_paragraphs(full_text or "", spans)
         sty = check.stylometry_score
-        sep = "," if lang != "en" else "."
-        sty_txt = f"{sty:.2f}".replace(".", sep) if sty is not None else "—"
+        sty_txt = (
+            format_percent(sty, lang, digits=2) if sty is not None else "—"
+        )
         sty_cap = tr("sty_cap_diff", lang) if sty is not None else tr("sty_cap", lang)
         if check.mt_flag:
             mt_txt, mt_cap = tr("mt_yes", lang), tr("mt_cap_yes", lang)
             if check.mt_percent is not None:
-                mt_cap += f" · {check.mt_percent:.0f}%"
+                mt_cap += f" · {format_percent(check.mt_percent, lang, digits=0)}%"
         else:
             mt_txt, mt_cap = tr("mt_no", lang), tr("mt_cap_no", lang)
         body = _highlight_ai_html(full_text, spans) if full_text else ""
+        ai_pct_disp = int(round(ai_pct))
+        ai_caption = tr(
+            "ai_paras",
+            lang,
+            pct=format_percent(ai_pct, lang, digits=0),
+            n=ai_n,
+            total=total_n,
+        )
         base.update({
-            "ai_pct": int(round(ai_pct)),
+            "ai_pct": ai_pct_disp,
+            "ai_heuristic": heuristic,
+            "ai_experimental": experimental,
+            "ai_model_version": getattr(check, "ai_model_version", None) or "unknown",
             "ai_n": ai_n,
             "total_n": total_n,
             "ai_paras_of": tr("ai_paras_of", lang, n=ai_n, total=total_n),
+            "ai_paras_cap": ai_caption,
             "sty_txt": sty_txt,
             "sty_cap": sty_cap,
             "mt_txt": mt_txt,
@@ -322,11 +319,11 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
 
     rows = build_source_rows(full_text or "", matches)
     total_share = sum(r.share_percent for r in rows) or 1
-    sim = (
-        int(round(check.similarity_percent))
-        if check.similarity_percent is not None
-        else int(sum(r.share_percent for r in rows))
+    sim_val, sources_count = similarity_headline(
+        check, filtered_matches=matches, full_text=full_text
     )
+    # при exclusions check.similarity_percent уже пересчитан в _serve_pdf_report
+    sim_display = format_percent(sim_val, lang, digits=1)
     src_rows = []
     for r in rows:
         src_rows.append({
@@ -342,7 +339,9 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
         })
     body = _highlight_plagiarism_html(full_text, matches) if full_text else ""
     base.update({
-        "sim": sim,
+        "sim": sim_display,
+        "sim_value": sim_val,
+        "sources_count": sources_count,
         "rows": src_rows,
         "types": _type_rows(rows, lang),
         "flags": _flag_rows(flags, lang),
@@ -448,7 +447,9 @@ def render_html_pdf(
 
     if k == "flagged":
         ctx = _build_context(check, flags, [], mt_segments, full_text, "flagged")
-        ctx["sim"] = 0
+        ctx["sim"] = format_percent(0, lang, digits=1)
+        ctx["sim_value"] = 0.0
+        ctx["sources_count"] = 0
         ctx["rows"] = []
         ctx["types"] = _type_rows([], lang)
         ctx["kind_title"] = kind_title

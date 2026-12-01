@@ -144,15 +144,18 @@ def _check_spaced_text(text: str) -> FlagResult | None:
         r"(?<![^\s])[а-яёА-ЯЁa-zA-Z\u00C0-\u024F]"
         r"(?:\s[а-яёА-ЯЁa-zA-Z\u00C0-\u024F]){2,}(?![^\s])"
     )
-    matches = pattern.findall(text)
-    if not matches:
+    found = list(pattern.finditer(text))
+    if not found:
         return None
 
     return FlagResult(
         type="spaced_text",
         severity="medium",
-        count=len(matches),
-        details={"examples": matches[:10]},
+        count=len(found),
+        details={
+            "examples": [m.group() for m in found[:10]],
+            "spans": [{"start": m.start(), "end": m.end(), "text": m.group()} for m in found[:200]],
+        },
     )
 
 
@@ -163,8 +166,8 @@ def _check_quote_abuse(text: str) -> FlagResult | None:
     """
     # Находим всё содержимое в кавычках
     pattern = re.compile(r"[«\u201C\u2018\"][^»\u201D\u2019\"]{5,}[»\u201D\u2019\"]")
-    quoted_parts = pattern.findall(text)
-    quoted_len = sum(len(p) for p in quoted_parts)
+    found = list(pattern.finditer(text))
+    quoted_len = sum(m.end() - m.start() for m in found)
     text_len = len(text.strip())
 
     if text_len == 0 or quoted_len == 0:
@@ -174,13 +177,18 @@ def _check_quote_abuse(text: str) -> FlagResult | None:
     if ratio <= 0.25:
         return None
 
+    quoted_pct = round(ratio * 100, 1)
+    from app.services.match_rules import quote_abuse_report_note
+
     return FlagResult(
         type="quote_abuse",
         severity="medium",
-        count=len(quoted_parts),
+        count=len(found),
         details={
-            "quoted_percent": round(ratio * 100, 1),
-            "note": "Citation exclusion disabled for this document",
+            "quoted_percent": quoted_pct,
+            "note": quote_abuse_report_note(quoted_pct),
+            "exclude_quotes_disabled": True,
+            "spans": [{"start": m.start(), "end": m.end()} for m in found[:500]],
         },
     )
 
@@ -225,3 +233,54 @@ def run_flagged_checks(raw_text: str, parse_result: "ParseResult") -> list[FlagR
             flags.append(result)
 
     return flags
+
+
+def flagged_spans(raw_text: str, flags: list[FlagResult]) -> list[tuple[int, int]]:
+    """Диапазоны сырого текста, затронутые попытками обхода."""
+    spans: list[tuple[int, int]] = []
+    for f in flags:
+        details = f.details or {}
+        if f.type == "homoglyph":
+            for ex in details.get("examples") or []:
+                start = int(ex.get("position") or 0)
+                word = ex.get("word") or ""
+                if word:
+                    spans.append((start, start + len(word)))
+        elif f.type in ("spaced_text", "quote_abuse"):
+            for s in details.get("spans") or []:
+                a, b = int(s.get("start") or 0), int(s.get("end") or 0)
+                if b > a:
+                    spans.append((a, b))
+        elif f.type == "invisible_char":
+            for ch in INVISIBLE_CHARS:
+                start = 0
+                while True:
+                    i = raw_text.find(ch, start)
+                    if i < 0:
+                        break
+                    spans.append((i, i + len(ch)))
+                    start = i + len(ch)
+        elif f.type == "hidden_text":
+            # скрытый текст не в raw — учитываем как хвост покрытия по объёму
+            total = int(details.get("total_chars") or 0)
+            if total > 0 and raw_text:
+                # синтетический диапазон в конце, пропорциональный доле скрытого
+                n = min(len(raw_text), max(1, int(len(raw_text) * total / max(len(raw_text) + total, 1))))
+                spans.append((max(0, len(raw_text) - n), len(raw_text)))
+    return spans
+
+
+def flagged_coverage_percent(raw_text: str, flags: list[FlagResult]) -> float:
+    """Доля слов, затронутых обходом (0..100) — как подсветка/отчёт."""
+    if not flags:
+        return 0.0
+    from app.services.match_rules import span_coverage_percent
+
+    spans = flagged_spans(raw_text, flags)
+    if not spans:
+        # fallback: quote_abuse уже даёт quoted_percent
+        for f in flags:
+            if f.type == "quote_abuse":
+                return float((f.details or {}).get("quoted_percent") or 0.0)
+        return 0.0
+    return span_coverage_percent(raw_text, spans)

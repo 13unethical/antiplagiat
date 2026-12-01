@@ -1,44 +1,25 @@
 """
-Обнаружение плагиата на основе OpenSearch + rapidfuzz.
+Обнаружение плагиата по шинглам (Postgres corpus) + rapidfuzz.
 
-Алгоритм:
-1. Разбиваем текст на скользящие окна (30 слов, шаг 15)
-2. Ищем кандидатов через OpenSearch more_like_this
-3. Для каждого кандидата делаем точечное выравнивание через rapidfuzz
-4. Применяем исключения: цитаты, библиография, шаблонные фразы, < 8 слов
-5. Считаем покрытие уникальных символов (без двойного счёта)
+Исключения и % совпадений — через match_rules (AUDIT P0-5):
+  доля слов без двойного счёта; exclude_quotes / bibliography / min_match_words;
+  quote_abuse отключает исключение цитат.
 """
 from __future__ import annotations
 
-import re
 import uuid
 from dataclasses import dataclass, field
 from typing import Optional
 
 from app.services import corpus as corpus_service
+from app.services.match_rules import (
+    MatchOptions,
+    should_exclude_sentence,
+    similarity_percent_by_words,
+)
 from app.services.shingles import split_sentences, get_query_windows
 
 
-# ---------------------------------------------------------------------------
-# Шаблонные исключения
-# ---------------------------------------------------------------------------
-_TEMPLATE_PHRASES = [
-    "в данной работе", "целью данной работы", "в ходе работы",
-    "данная работа посвящена", "в заключение можно сказать",
-    "таким образом", "следует отметить", "необходимо отметить",
-    "как известно", "в настоящее время", "в современных условиях",
-    "ushbu ishda", "ushbu tadqiqot", "xulosa qilib aytish mumkin",
-    "список литературы", "список использованных источников",
-    "библиографический список", "references",
-]
-
-_BIBLIOGRAPHY_RE = re.compile(r"^\s*(\d+\.|[•\-\*]|\[\d+\])\s", re.IGNORECASE)
-_QUOTE_RE = re.compile(r'^\s*[«»""\'"]')
-
-
-# ---------------------------------------------------------------------------
-# Data classes
-# ---------------------------------------------------------------------------
 @dataclass
 class MatchResult:
     start_char: int
@@ -48,7 +29,7 @@ class MatchResult:
     source_url: Optional[str]
     source_lang: str
     corpus_doc_id: Optional[uuid.UUID]
-    match_kind: str  # exact | paraphrase
+    match_kind: str  # exact | paraphrase | cross_lingual | web
     score: float
 
 
@@ -59,40 +40,22 @@ class PlagiarismResult:
     matches: list[MatchResult] = field(default_factory=list)
 
 
-# ---------------------------------------------------------------------------
-# Exclusion logic
-# ---------------------------------------------------------------------------
-def _is_excluded(sentence: str) -> bool:
-    """True если предложение следует исключить из проверки плагиата."""
-    s = sentence.strip()
-    if len(s.split()) < 8:
-        return True
-    if _QUOTE_RE.match(s):
-        return True
-    if _BIBLIOGRAPHY_RE.match(s):
-        return True
-    s_lower = s.lower()
-    return any(phrase in s_lower for phrase in _TEMPLATE_PHRASES)
-
-
-# ---------------------------------------------------------------------------
-# Core detection
-# ---------------------------------------------------------------------------
 def detect_plagiarism(
     normalized_text: str,
     language: Optional[str] = None,
     top_k: int = 10,
+    options: Optional[MatchOptions] = None,
 ) -> PlagiarismResult:
     """
     Запускает антиплагиат для нормализованного текста.
     Работает синхронно — вызывать через asyncio.to_thread из async-кода.
     """
+    opts = options or MatchOptions()
     if not normalized_text or len(normalized_text.split()) < 10:
         return PlagiarismResult(similarity_percent=0.0, sources_count=0)
 
-    # 1. Собираем кандидатов из OpenSearch
     windows = get_query_windows(normalized_text, window_words=30, step_words=15)
-    candidate_map: dict[str, dict] = {}  # doc_id → лучший hit
+    candidate_map: dict[str, dict] = {}
 
     for window in windows:
         hits = corpus_service.search_similar(window, language=language, top_k=top_k)
@@ -104,14 +67,12 @@ def detect_plagiarism(
     if not candidate_map:
         return PlagiarismResult(similarity_percent=0.0, sources_count=0)
 
-    # 2. Детальное выравнивание через rapidfuzz
     try:
         from rapidfuzz import fuzz
         from rapidfuzz import process as rfprocess
     except ImportError:
         return PlagiarismResult(similarity_percent=0.0, sources_count=0)
 
-    # Вычисляем позиции предложений в тексте
     query_sentences = split_sentences(normalized_text)
     sentence_positions: list[tuple[int, int]] = []
     pos = 0
@@ -123,7 +84,6 @@ def detect_plagiarism(
         pos = idx + len(sent)
 
     all_matches: list[MatchResult] = []
-    covered: set[int] = set()  # покрытые символьные позиции
 
     for candidate in candidate_map.values():
         corpus_text = candidate.get("content", "")
@@ -134,8 +94,20 @@ def detect_plagiarism(
         if not corpus_sentences:
             continue
 
+        source_title = candidate.get("title", "") or ""
+        source_url = candidate.get("url") or None
+        # Архив вуза — человекочитаемый заголовок
+        if source_url and str(source_url).startswith("archive://"):
+            from app.services.corpus import archive_display_title
+
+            source_title = archive_display_title(
+                year=candidate.get("year"),
+                group_name=candidate.get("group_name"),
+                work_type=candidate.get("work_type"),
+            )
+
         for q_sent, (start, end) in zip(query_sentences, sentence_positions):
-            if _is_excluded(q_sent):
+            if should_exclude_sentence(q_sent, opts):
                 continue
 
             best = rfprocess.extractOne(
@@ -164,21 +136,16 @@ def detect_plagiarism(
                     start_char=start,
                     end_char=end,
                     matched_text=q_sent[:500],
-                    source_title=candidate.get("title", ""),
-                    source_url=candidate.get("url") or None,
+                    source_title=source_title,
+                    source_url=source_url,
                     source_lang=candidate.get("language", "ru"),
                     corpus_doc_id=corp_doc_id,
                     match_kind=match_kind,
                     score=score_norm,
                 )
             )
-            covered.update(range(start, end))
 
-    # 3. Similarity %
-    total_chars = len(normalized_text.strip())
-    similarity_percent = (len(covered) / total_chars * 100) if total_chars > 0 else 0.0
-    similarity_percent = round(min(similarity_percent, 100.0), 2)
-
+    similarity_percent = similarity_percent_by_words(normalized_text, all_matches)
     sources = {m.source_title for m in all_matches if m.source_title}
 
     return PlagiarismResult(

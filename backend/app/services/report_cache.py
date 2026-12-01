@@ -16,6 +16,8 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 PDF_KINDS = ("plagiarism", "ai", "flagged")
+# bump при смене формата цифр/дат/подписей — старый кэш не отдаём
+PDF_CACHE_VERSION = "3"
 _TICKET_TTL = 180
 
 
@@ -26,7 +28,11 @@ def normalize_pdf_kind(kind: str) -> str:
 
 
 def report_pdf_path(check_id: uuid.UUID | str, kind: str) -> Path:
-    return Path(settings.UPLOAD_DIR) / str(check_id) / f"report-{normalize_pdf_kind(kind)}.pdf"
+    return (
+        Path(settings.UPLOAD_DIR)
+        / str(check_id)
+        / f"report-v{PDF_CACHE_VERSION}-{normalize_pdf_kind(kind)}.pdf"
+    )
 
 
 def get_cached_pdf(check_id: uuid.UUID | str, kind: str) -> Path | None:

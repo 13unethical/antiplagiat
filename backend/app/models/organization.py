@@ -27,6 +27,8 @@ class Organization(Base):
     default_exclude_bibliography: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     default_save_to_repository: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     default_min_match_words: Mapped[int] = mapped_column(Integer, nullable=False, default=8)
+    # True = искать в интернете (Brave); False = «Не использовать поиск в интернете»
+    web_search_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     require_student_name: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     require_group: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     report_footer: Mapped[str] = mapped_column(String(255), nullable=False, default="")

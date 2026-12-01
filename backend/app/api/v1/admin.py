@@ -5,6 +5,7 @@
   - Список всех пользователей
   - Управление спорами (disputes)
 """
+import asyncio
 import hashlib
 import os
 import secrets
@@ -31,6 +32,7 @@ from app.models.api_key import ApiKey
 from app.models.api_request_log import ApiRequestLog
 from app.models.audit_log import AuditLog
 from app.models.check import Check, CheckDocument, CheckFlag
+from app.models.check_cost import CheckCost
 from app.models.dataset_entry import DatasetEntry
 from app.models.dispute import Dispute
 from app.models.model_version import ModelVersion
@@ -44,6 +46,68 @@ from app.schemas.invitation import InvitationCreate, InvitationOut
 from app.schemas.organization import OrganizationCreate, OrganizationOut, OrganizationUpdate
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+def _period_bounds(period: str) -> tuple[datetime, datetime]:
+    """period: day | month → [start, end) UTC."""
+    now = datetime.now(timezone.utc)
+    if period == "day":
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    else:
+        start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return start, now
+
+
+async def _cost_agg(db: AsyncSession, start: datetime, end: datetime, org_id: uuid.UUID | None = None):
+    q = (
+        select(
+            func.count(CheckCost.id).label("checks"),
+            func.coalesce(func.sum(CheckCost.estimated_cost_usd), 0).label("cost_usd"),
+            func.coalesce(func.sum(CheckCost.brave_queries), 0).label("brave_queries"),
+            func.coalesce(func.sum(CheckCost.brave_cache_hits), 0).label("brave_cache_hits"),
+            func.coalesce(func.sum(CheckCost.docmaxxing_windows), 0).label("docmaxxing_windows"),
+            func.coalesce(func.avg(CheckCost.total_ms), 0).label("avg_total_ms"),
+            func.coalesce(func.avg(CheckCost.estimated_cost_usd), 0).label("avg_cost_usd"),
+        )
+        .where(CheckCost.created_at >= start, CheckCost.created_at < end)
+    )
+    if org_id is not None:
+        q = q.where(CheckCost.org_id == org_id)
+    row = (await db.execute(q)).one()
+    checks = int(row.checks or 0)
+    return {
+        "checks": checks,
+        "cost_usd": round(float(row.cost_usd or 0), 4),
+        "brave_queries": int(row.brave_queries or 0),
+        "brave_cache_hits": int(row.brave_cache_hits or 0),
+        "docmaxxing_windows": int(row.docmaxxing_windows or 0),
+        "avg_total_ms": int(row.avg_total_ms or 0),
+        "avg_cost_usd": round(float(row.avg_cost_usd or 0), 6),
+    }
+
+
+async def _checks_per_student(db: AsyncSession, start: datetime, end: datetime, org_id: uuid.UUID | None = None) -> float | None:
+    """Среднее число проверок на студента (по student_id || student_name)."""
+    key = func.coalesce(
+        func.nullif(Check.student_id, ""),
+        func.nullif(Check.student_name, ""),
+    )
+    q = (
+        select(key.label("student"), func.count(Check.id).label("n"))
+        .where(
+            Check.created_at >= start,
+            Check.created_at < end,
+            key.is_not(None),
+        )
+        .group_by(key)
+    )
+    if org_id is not None:
+        q = q.where(Check.org_id == org_id)
+    rows = (await db.execute(q)).all()
+    if not rows:
+        return None
+    return round(sum(int(r.n) for r in rows) / len(rows), 2)
+
 
 # ---------------------------------------------------------------------------
 # Статистика платформы
@@ -96,6 +160,50 @@ async def platform_stats(
         "web_queries_this_month": int(web_queries_q.scalar() or 0),
         "web_urls_fetched_this_month": int(web_urls_q.scalar() or 0),
         "web_matches_this_month": int(web_matches_q.scalar() or 0),
+    }
+
+
+@router.get("/costs")
+async def platform_costs(
+    period: str = "month",
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(superadmin_only),
+):
+    """
+    Расходы за день/месяц: платформа + по организациям.
+    period=day|month
+    """
+    if period not in ("day", "month"):
+        raise HTTPException(status_code=400, detail="period must be 'day' or 'month'")
+
+    start, end = _period_bounds(period)
+    platform = await _cost_agg(db, start, end)
+    platform["avg_checks_per_student"] = await _checks_per_student(db, start, end)
+
+    orgs_q = await db.execute(select(Organization).order_by(Organization.name))
+    orgs = orgs_q.scalars().all()
+    by_org = []
+    for org in orgs:
+        agg = await _cost_agg(db, start, end, org.id)
+        if agg["checks"] == 0 and agg["cost_usd"] == 0:
+            continue
+        agg["org_id"] = str(org.id)
+        agg["org_name"] = org.name
+        agg["avg_checks_per_student"] = await _checks_per_student(db, start, end, org.id)
+        by_org.append(agg)
+
+    by_org.sort(key=lambda r: r["cost_usd"], reverse=True)
+
+    return {
+        "period": period,
+        "from": start.isoformat(),
+        "to": end.isoformat(),
+        "prices": {
+            "brave_query_usd": settings.BRAVE_QUERY_COST_USD,
+            "docmaxxing_window_usd": settings.DOCMAXXING_WINDOW_COST_USD,
+        },
+        "platform": platform,
+        "organizations": by_org,
     }
 
 
@@ -773,37 +881,41 @@ async def system_status(
             "detail": str(exc)[:100],
         })
 
-    # 3. OpenSearch
+    # 3. Redis queue
     t0 = time.monotonic()
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
-            r = await client.get("http://localhost:9200/_cluster/health")
-            os_ms = int((time.monotonic() - t0) * 1000)
-            if r.status_code == 200:
-                h = r.json()
-                try:
-                    r2 = await client.get("http://localhost:9200/_cat/count?format=json")
-                    doc_count = r2.json()[0].get("count", "?") if r2.status_code == 200 else "?"
-                except Exception:
-                    doc_count = "?"
-                stat = h.get("status", "unknown")
-                services.append({
-                    "name": "OpenSearch",
-                    "status": "ok" if stat in ("green", "yellow") else "error",
-                    "latency": f"{os_ms}мс",
-                    "detail": f"Статус: {stat} · {doc_count} документов",
-                })
-            else:
-                services.append({
-                    "name": "OpenSearch",
-                    "status": "error",
-                    "detail": f"HTTP {r.status_code}",
-                })
-    except Exception:
+        from app.services.check_queue import redis_available
+
+        ok = await asyncio.to_thread(redis_available)
+        redis_ms = int((time.monotonic() - t0) * 1000)
         services.append({
-            "name": "OpenSearch",
+            "name": "Redis (очередь)",
+            "status": "ok" if ok else "error",
+            "latency": f"{redis_ms}мс",
+            "detail": "BRPOP checks + archive" if ok else "Недоступен",
+        })
+    except Exception as exc:
+        services.append({
+            "name": "Redis (очередь)",
+            "status": "error",
+            "detail": str(exc)[:100],
+        })
+
+    # 3b. Shingle index (Postgres)
+    try:
+        from app.services import corpus as corpus_service
+
+        n_docs = await asyncio.to_thread(corpus_service.get_document_count)
+        services.append({
+            "name": "Корпус (Postgres shingles)",
+            "status": "ok",
+            "detail": f"{n_docs} документов",
+        })
+    except Exception as exc:
+        services.append({
+            "name": "Корпус (Postgres shingles)",
             "status": "warn",
-            "detail": "Недоступен",
+            "detail": str(exc)[:100],
         })
 
     # 4. Qdrant

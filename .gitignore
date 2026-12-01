@@ -22,11 +22,14 @@ backend/ml/runs/
 backend/ml/data/*.jsonl
 backend/ml/data/human/*
 backend/ml/data/ai/*
+backend/ml/data/ai_*/
+backend/ml/data/v*/
 !backend/ml/data/human/.gitkeep
 !backend/ml/data/ai/.gitkeep
 backend/ml/export/
 backend/ml/*.zip
 backend/app/ml_model/
+backend/app/ml_model_*/
 
 backend/ml/.env
 human_corpus/

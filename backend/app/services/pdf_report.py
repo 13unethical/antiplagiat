@@ -11,6 +11,7 @@ from app.config import settings
 from app.models.check import Check
 from app.schemas.check import FlagOut, MTSegmentOut
 from app.schemas.match import MatchOut
+from app.services.report_format import format_percent, format_report_dt, similarity_headline
 from app.services.report_sources import (
     AI_HL,
     SOURCE_BADGE,
@@ -66,8 +67,7 @@ def _ensure_pdf_fonts() -> None:
 
 
 def _fmt_dt(dt: datetime) -> str:
-    local = dt.astimezone() if dt.tzinfo else dt.replace(tzinfo=timezone.utc).astimezone()
-    return f"{local.day} {_MONTHS_RU[local.month]} {local.year}, {local.strftime('%H:%M')}"
+    return format_report_dt(dt, "ru")
 
 
 def _submission_id(check: Check) -> str:
@@ -383,7 +383,10 @@ def _plagiarism_page1(check, matches, flags, full_text, st, esc) -> list:
 
     rows = build_source_rows(full_text or "", matches)
     types = type_breakdown(rows)
-    sim = check.similarity_percent if check.similarity_percent is not None else sum(r.share_percent for r in rows)
+    sim, sources_count = similarity_headline(
+        check, filtered_matches=matches, full_text=full_text
+    )
+    sim_txt = format_percent(sim, "ru", digits=1)
 
     items: list = []
     title = check.work_title or check.filename or "Документ"
@@ -392,7 +395,7 @@ def _plagiarism_page1(check, matches, flags, full_text, st, esc) -> list:
     items.append(Spacer(1, 16))
 
     pct_tbl = Table([[
-        Paragraph(f"{sim:.0f}%", st["big_pct"]),
+        Paragraph(f"{sim_txt}%", st["big_pct"]),
         Paragraph("совпадений", st["big_label"]),
     ]], colWidths=[32 * mm, 100 * mm])
     pct_tbl.setStyle(TableStyle([
@@ -403,6 +406,8 @@ def _plagiarism_page1(check, matches, flags, full_text, st, esc) -> list:
         ("BOTTOMPADDING", (1, 0), (1, 0), 8),
     ]))
     items.append(pct_tbl)
+    if sources_count:
+        items.append(Paragraph(f"{sources_count} источников", st["hint"]))
     items.append(Paragraph(
         "Такая часть работы совпадает с другими текстами, повторы засчитаны один раз",
         st["hint"],
@@ -543,10 +548,26 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
     items.append(Spacer(1, 16))
 
     ai_pct = float(check.ai_percent) if check.ai_percent is not None else 0.0
-    pct_tbl = Table([[
-        Paragraph(f"{ai_pct:.0f}%", st["big_pct"]),
-        Paragraph("похоже на текст ИИ", st["big_label"]),
-    ]], colWidths=[32 * mm, 120 * mm])
+    ver = (getattr(check, "ai_model_version", None) or "")
+    heuristic = ver.startswith("heuristic")
+    experimental = (not heuristic) and (
+        "experimental" in ver.lower() or (getattr(check, "language", None) or "") in ("uz-Cyrl", "en")
+    )
+    if heuristic:
+        pct_tbl = Table([[
+            Paragraph("—", st["big_pct"]),
+            Paragraph("упрощённая оценка", st["big_label"]),
+        ]], colWidths=[32 * mm, 120 * mm])
+    elif experimental:
+        pct_tbl = Table([[
+            Paragraph("—", st["big_pct"]),
+            Paragraph("экспериментальная оценка", st["big_label"]),
+        ]], colWidths=[32 * mm, 120 * mm])
+    else:
+        pct_tbl = Table([[
+            Paragraph(f"{ai_pct:.0f}%", st["big_pct"]),
+            Paragraph("похоже на текст ИИ", st["big_label"]),
+        ]], colWidths=[32 * mm, 120 * mm])
     pct_tbl.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
         ("LEFTPADDING", (0, 0), (-1, -1), 0),
@@ -554,41 +575,62 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
         ("BOTTOMPADDING", (1, 0), (1, 0), 8),
     ]))
     items.append(pct_tbl)
-    items.append(Paragraph(
-        "Насколько текст по стилю похож на написанный нейросетью. Это оценка вероятности, а не доказательство",
-        st["hint"],
-    ))
+    if heuristic:
+        items.append(Paragraph(
+            "Эвристика — процент ИИ не является основным результатом для комиссии.",
+            st["hint"],
+        ))
+    elif experimental:
+        items.append(Paragraph(
+            "Для языка нет замера FPR≤1% на человеческих текстах. "
+            "Крупный процент ИИ не является основным результатом"
+            + (f" (служебная оценка модели: {ai_pct:.0f}%)." if check.ai_percent is not None else "."),
+            st["hint"],
+        ))
+    else:
+        items.append(Paragraph(
+            "Доля текста, отмеченного как похожий на ИИ (по подсветке). Это не доказательство авторства.",
+            st["hint"],
+        ))
     items.append(Spacer(1, 4))
 
-    class AiBar(Flowable):
-        def __init__(self, pct: float):
-            Flowable.__init__(self)
-            self.pct = max(0.0, min(100.0, pct))
-            self.width = CONTENT_W_MM * mm
-            self.height = 7
+    if not heuristic and not experimental:
+        class AiBar(Flowable):
+            def __init__(self, pct: float):
+                Flowable.__init__(self)
+                self.pct = max(0.0, min(100.0, pct))
+                self.width = CONTENT_W_MM * mm
+                self.height = 7
 
-        def draw(self):
-            self.canv.setFillColor(HexColor(SOFT))
-            self.canv.roundRect(0, 0, self.width, self.height, 2, fill=1, stroke=0)
-            fill_w = self.width * self.pct / 100.0
-            if fill_w > 0.5:
-                self.canv.setFillColor(HexColor(AI_BAR))
-                self.canv.roundRect(0, 0, fill_w, self.height, 2, fill=1, stroke=0)
+            def draw(self):
+                self.canv.setFillColor(HexColor(SOFT))
+                self.canv.roundRect(0, 0, self.width, self.height, 2, fill=1, stroke=0)
+                fill_w = self.width * self.pct / 100.0
+                if fill_w > 0.5:
+                    self.canv.setFillColor(HexColor(AI_BAR))
+                    self.canv.roundRect(0, 0, fill_w, self.height, 2, fill=1, stroke=0)
 
-    items.append(AiBar(ai_pct))
-    items.append(Spacer(1, 14))
+        items.append(AiBar(ai_pct))
+        items.append(Spacer(1, 14))
+    else:
+        items.append(Spacer(1, 14))
 
     spans = list(ai_span_ranges or [])
     ai_n, total_n = count_ai_paragraphs(full_text or "", spans)
+    ai_cap = (
+        f"{format_percent(ai_pct, 'ru', digits=0)}% текста по объёму · "
+        f"{ai_n} из {total_n} абзацев (включая заголовки, оглавление и короткие строки)"
+    )
 
     sty = check.stylometry_score
-    sty_txt = f"{sty:.2f}".replace(".", ",") if sty is not None else "—"
+    sty_txt = format_percent(sty, "ru", digits=2) if sty is not None else "—"
     sty_cap = "стилометрия: отличие от прошлых работ студента" if sty is not None else "стилометрия"
 
     if check.mt_flag:
         mt_txt = "да"
         mt_cap = "перевод через онлайн-переводчик" + (
-            f" · {check.mt_percent:.0f}%" if check.mt_percent is not None else ""
+            f" · {format_percent(check.mt_percent, 'ru', digits=0)}%"
+            if check.mt_percent is not None else ""
         )
     else:
         mt_txt = "нет"
@@ -610,7 +652,7 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
         return t
 
     stats = Table([[
-        _stat_box(f"{ai_n} из {total_n}", "абзацев похожи на ИИ"),
+        _stat_box(f"{ai_n} из {total_n}", ai_cap),
         _stat_box(sty_txt, sty_cap),
         _stat_box(mt_txt, mt_cap),
     ]], colWidths=[58 * mm, 58 * mm, 58 * mm])
@@ -767,7 +809,20 @@ def render_pdf_report(
         story.append(Paragraph(esc(check.work_title or check.filename or "Документ"), st["title"]))
         story.extend(_meta_grid(check, full_text, st, esc))
         story.append(Spacer(1, 12))
-        story.append(Paragraph(f"{len(flags)} признаков обхода", st["big_label"]))
+        fp = getattr(check, "flagged_percent", None)
+        if fp is None and flags and full_text:
+            from app.services.flagged import FlagResult, flagged_coverage_percent
+            tmp = [
+                FlagResult(type=f.type, severity=f.severity, count=f.count, details=f.details or {})
+                for f in flags
+            ]
+            fp = flagged_coverage_percent(full_text, tmp)
+        fp = float(fp or 0.0)
+        story.append(Paragraph(f"{fp:.0f}%", st["big_pct"]))
+        story.append(Paragraph(
+            f"доля текста с признаками обхода · {len(flags)} сигналов",
+            st["big_label"],
+        ))
         labels = {
             "homoglyph": "Подмена букв",
             "invisible_char": "Невидимые символы",

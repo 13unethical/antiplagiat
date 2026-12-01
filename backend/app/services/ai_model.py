@@ -4,26 +4,65 @@
 Активируется, если в .env задан AI_MODEL_DIR и в нём лежат:
   model.onnx                 — экспортированная модель-классификатор (2 класса)
   токенайзер (tokenizer.json / sentencepiece) — формат HuggingFace
+  calibration.json           — temperature (+ опционально пороги)
 
 Если каталог не задан или библиотеки/файлы отсутствуют — возвращает None,
 и вызывающий код откатывается на эвристику (ai_detector.heuristic).
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
+from dataclasses import dataclass
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
 _session = None
 _tokenizer = None
 _temperature = 1.0
+_calib: dict[str, Any] = {}
 _loaded = False
 _available = False
 
+# Прод-пороги по умолчанию (совпадают с подсветкой предложений в ai_detector.ai_spans)
+DEFAULT_DOC_THRESHOLD = 0.50
+DEFAULT_SENT_THRESHOLD = 0.45
+
+# Языки с измеренным FPR≤1% на holdout (остальные — «экспериментальная оценка»)
+MEASURED_LANGS_DEFAULT = ("ru", "uz-Latn")
+EXPERIMENTAL_LANGS_DEFAULT = ("uz-Cyrl", "en")
+
+
+@dataclass
+class OnnxModelInfo:
+    available: bool
+    model_dir: str
+    version: str
+    backbone: str
+    temperature: float
+    doc_threshold: float
+    sent_threshold: float
+    calib: dict[str, Any]
+    thresholds_by_lang: dict[str, dict[str, Any]]
+
+
+def _version_from_calib(calib: dict[str, Any]) -> str:
+    """Стабильное имя для UI/аудита: distilbert-onnx-v3 и т.п."""
+    explicit = calib.get("model_version") or calib.get("version")
+    if explicit:
+        return str(explicit)
+    backbone = str(calib.get("backbone") or "onnx")
+    if "distilbert" in backbone.lower():
+        return "distilbert-onnx-v3"
+    if "xlm" in backbone.lower() or "roberta" in backbone.lower():
+        return "xlmr-onnx-v1"
+    return "onnx-detector-v1"
+
 
 def _load() -> bool:
-    global _session, _tokenizer, _temperature, _loaded, _available
+    global _session, _tokenizer, _temperature, _calib, _loaded, _available
     if _loaded:
         return _available
     _loaded = True
@@ -37,7 +76,6 @@ def _load() -> bool:
         logger.warning("AI_MODEL_DIR задан, но model.onnx не найден")
         return False
     try:
-        import json
         import onnxruntime as ort
         from transformers import AutoTokenizer
 
@@ -45,20 +83,123 @@ def _load() -> bool:
         _session = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
         calib_path = os.path.join(model_dir, "calibration.json")
         _temperature = 1.0
+        _calib = {}
         if os.path.isfile(calib_path):
             try:
-                calib = json.loads(open(calib_path, encoding="utf-8").read())
-                _temperature = float(calib.get("temperature", 1.0)) or 1.0
+                _calib = json.loads(open(calib_path, encoding="utf-8").read())
+                _temperature = float(_calib.get("temperature", 1.0)) or 1.0
             except Exception:  # noqa: BLE001
                 _temperature = 1.0
+                _calib = {}
         _available = True
         logger.info(
-            "Loaded ONNX AI-detector from %s (T=%.3f)", model_dir, _temperature
+            "Loaded ONNX AI-detector from %s (T=%.3f, ver=%s)",
+            model_dir,
+            _temperature,
+            _version_from_calib(_calib),
         )
     except Exception as exc:  # noqa: BLE001
         logger.warning("Cannot load ONNX AI-detector: %s", exc)
         _available = False
     return _available
+
+
+def get_model_info() -> OnnxModelInfo:
+    from app.config import settings
+
+    ok = _load()
+    calib = dict(_calib) if ok else {}
+    by_lang = calib.get("thresholds_by_lang") or {}
+    if not isinstance(by_lang, dict):
+        by_lang = {}
+    return OnnxModelInfo(
+        available=ok,
+        model_dir=settings.AI_MODEL_DIR or "",
+        version=_version_from_calib(calib) if ok else "unavailable",
+        backbone=str(calib.get("backbone") or ""),
+        temperature=float(_temperature) if ok else 1.0,
+        doc_threshold=float(calib.get("doc_threshold", DEFAULT_DOC_THRESHOLD)),
+        sent_threshold=float(calib.get("sent_threshold", DEFAULT_SENT_THRESHOLD)),
+        calib=calib,
+        thresholds_by_lang={str(k): dict(v) for k, v in by_lang.items() if isinstance(v, dict)},
+    )
+
+
+def _norm_lang_key(language: str | None) -> str:
+    if not language:
+        return "other"
+    l = language.strip()
+    if l in ("uz", "uzb", "uzbek"):
+        return "uz-Latn"
+    if l.lower().startswith("uz") and "cyr" in l.lower():
+        return "uz-Cyrl"
+    if l.lower().startswith("uz"):
+        return "uz-Latn"
+    return l
+
+
+def lang_threshold_entry(language: str | None) -> dict[str, Any]:
+    """Запись thresholds_by_lang для языка (может быть пустой)."""
+    info = get_model_info()
+    key = _norm_lang_key(language)
+    return dict(info.thresholds_by_lang.get(key) or {})
+
+
+def is_experimental_lang(language: str | None) -> bool:
+    """True если для языка нет измеренного FPR≤1% (или явно experimental)."""
+    key = _norm_lang_key(language)
+    entry = lang_threshold_entry(language)
+    status = str(entry.get("status") or "").lower()
+    if status == "measured":
+        return False
+    if status in ("experimental", "unmeasured"):
+        return True
+    if key in EXPERIMENTAL_LANGS_DEFAULT or key == "en":
+        return True
+    if key in MEASURED_LANGS_DEFAULT:
+        return False
+    # mixed / other / неизвестный — не выдаём как измеренный прод-результат
+    return True
+
+
+def doc_threshold_for_lang(language: str | None) -> float:
+    info = get_model_info()
+    entry = lang_threshold_entry(language)
+    if entry.get("doc") is not None:
+        try:
+            return float(entry["doc"])
+        except (TypeError, ValueError):
+            pass
+    return float(info.doc_threshold)
+
+
+def sent_threshold_for_lang(language: str | None) -> float:
+    info = get_model_info()
+    entry = lang_threshold_entry(language)
+    if entry.get("sent") is not None:
+        try:
+            return float(entry["sent"])
+        except (TypeError, ValueError):
+            pass
+    # Чуть ниже документного, если задан только doc
+    if entry.get("doc") is not None:
+        try:
+            return max(0.05, float(entry["doc"]) - 0.05)
+        except (TypeError, ValueError):
+            pass
+    return float(info.sent_threshold)
+
+
+def require_onnx() -> OnnxModelInfo:
+    """Для eval/отчётов вузу: эвристика запрещена."""
+    info = get_model_info()
+    if not info.available:
+        raise RuntimeError(
+            "Прод-детектор ONNX не загружен (AI_MODEL_DIR / model.onnx). "
+            "Эвристика heuristic-v1 для отчёта точности вузу неприемлема — "
+            "укажите AI_MODEL_DIR и перезапустите."
+        )
+    return info
 
 
 def _softmax(x):
@@ -90,8 +231,33 @@ def predict_ai_prob(text: str, max_len: int = 256) -> float | None:
 
 
 def predict_ai_percent(text: str, max_len: int = 512) -> float | None:
-    """Вероятность ИИ (0..100) по обученной модели, или None если модель недоступна."""
-    p = predict_ai_prob(text, max_len=max_len)
-    if p is None:
+    """Доля ИИ (0..100) по ONNX.
+
+    Короткий текст — один проход. Длинный — окна по ~280 слов со сдвигом,
+    среднее вероятностей (иначе оценивался только титул/начало и % занижался
+    относительно подсветки предложений).
+    """
+    if not text or not text.strip():
         return None
-    return round(p * 100, 1)
+    words = text.split()
+    if len(words) <= 320:
+        p = predict_ai_prob(text, max_len=max_len)
+        return None if p is None else round(p * 100, 1)
+
+    window, step = 280, 160
+    probs: list[float] = []
+    for i in range(0, len(words), step):
+        chunk = " ".join(words[i : i + window])
+        if len(chunk.split()) < 40:
+            continue
+        p = predict_ai_prob(chunk, max_len=max_len)
+        if p is None:
+            if not probs:
+                return None
+            break
+        probs.append(p)
+        if i + window >= len(words):
+            break
+    if not probs:
+        return None
+    return round(sum(probs) / len(probs) * 100, 1)

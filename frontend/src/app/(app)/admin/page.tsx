@@ -15,6 +15,9 @@ interface OrgStats {
   monthly_quota: number;
   checks_this_month: number;
   flagged_this_month: number;
+  valid_until?: string | null;
+  days_until_expiry?: number | null;
+  subscription_warning?: "expires_soon" | "expired" | null;
 }
 
 interface Teacher {
@@ -56,9 +59,25 @@ export default function AdminOverviewPage() {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
+  const warn = stats?.subscription_warning;
+
   return (
     <>
       <PageHeader title={t("Обзор школы")} />
+      {warn === "expired" && (
+        <div className="mx-4 md:mx-6 mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {t("Срок подписки истёк")}
+          {stats?.valid_until ? ` (${stats.valid_until}).` : "."}{" "}
+          {t("Новые проверки недоступны. Обратитесь в поддержку Markly.")}
+        </div>
+      )}
+      {warn === "expires_soon" && (
+        <div className="mx-4 md:mx-6 mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {t("Подписка заканчивается через {n} дн.", { n: stats?.days_until_expiry ?? 0 })}
+          {stats?.valid_until ? ` (${stats.valid_until}).` : "."}{" "}
+          {t("Продлите тариф, чтобы проверки не остановились.")}
+        </div>
+      )}
       <Stats
         items={[
           {

@@ -48,7 +48,23 @@ python train.py --data data/v3 --model xlm-roberta-base --epochs 3 --out runs/ai
 
 Модель сохраняется в `runs/ai-v3`.
 
-## 3. Честная оценка (leave-one-model-out)
+## 3. Отчёт точности для вуза (`eval_on_archive.py`)
+
+Честный FPR/TPR на человеческих текстах до Nov 2022 и holdout ИИ (включая wash).
+Падает, если в проде нет ONNX (эвристика запрещена). Прод-порог не меняет.
+
+```bash
+export AI_MODEL_DIR=./app/ml_model
+python ml/eval_on_archive.py --org-id <uuid> \
+  --fallback-human-jsonl ml/data/v3/test.jsonl \
+  --ai-jsonl ml/data/v3/test.jsonl \
+  --train-jsonl ml/data/v3/train.jsonl \
+  --wash-dir ml/data/ai_v2 \
+  --doc-only
+# → ../reports/ai_accuracy_<slug>_<date>.md + .pdf
+```
+
+## 3b. Честная оценка (leave-one-model-out)
 
 Чтобы проверить, что детектор обобщается на **невиданный** генератор, а не
 запоминает «почерк» одного, уберите генератор из обучения и оцените на нём:
