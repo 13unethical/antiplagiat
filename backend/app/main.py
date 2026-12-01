@@ -48,24 +48,31 @@ async def _startup_corpus() -> None:
     from app.services.seed_corpus import seed_and_load, index_semantics
 
     log = logging.getLogger(__name__)
+    import os
+
     try:
-        async with AsyncSessionLocal() as db:
-            await seed_and_load(db)
-            cutoff = datetime.now(timezone.utc) - timedelta(minutes=2)
-            stuck = (
-                await db.execute(
-                    select(Check.id).where(
-                        Check.status == "processing",
-                        Check.created_at < cutoff,
+        if os.environ.get("SKIP_CORPUS_STARTUP", "0") == "1":
+            log.info("Skipping corpus startup (SKIP_CORPUS_STARTUP=1)")
+        else:
+            async with AsyncSessionLocal() as db:
+                try:
+                    await asyncio.wait_for(seed_and_load(db), timeout=20)
+                except asyncio.TimeoutError:
+                    log.warning("Corpus startup timed out after 20s — continuing")
+                cutoff = datetime.now(timezone.utc) - timedelta(minutes=2)
+                stuck = (
+                    await db.execute(
+                        select(Check.id).where(
+                            Check.status == "processing",
+                            Check.created_at < cutoff,
+                        )
                     )
-                )
-            ).scalars().all()
-        for cid in stuck:
-            enqueue_check(cid)
-        if stuck:
-            log.info("Re-queued %d stuck checks", len(stuck))
+                ).scalars().all()
+            for cid in stuck:
+                enqueue_check(cid)
+            if stuck:
+                log.info("Re-queued %d stuck checks", len(stuck))
         # семантику индексируем в фоне, чтобы не держать старт сервера
-        import os
         if os.environ.get("SKIP_SEMANTIC_STARTUP", "1") != "0":
             log.info("Skipping semantic startup index (SKIP_SEMANTIC_STARTUP)")
         else:
