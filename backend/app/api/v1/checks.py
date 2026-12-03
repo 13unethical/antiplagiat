@@ -48,6 +48,12 @@ from app.services.ai_detector import ai_spans, is_experimental_version
 from app.services.source_colors import source_badge, source_highlight  # HTML-отчёт
 
 
+def _updated_banner_ru(check: Check) -> str | None:
+    from app.services.report_updates import updated_banner_text
+
+    return updated_banner_text(check)
+
+
 def _check_out_dict(check: Check) -> dict:
     from app.services.ai_model import detector_version_for_display, is_experimental_lang
 
@@ -738,7 +744,7 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
                 </mark>
               </td>
               <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;color:#6b7280;font-size:11px;">{html_lib.escape(m.source_url or "—")}</td>
-              <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;">{'Точное' if m.match_kind == 'exact' else 'Перефраз'}</td>
+              <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;">{'Точное' if m.match_kind in ('exact', 'web') else 'Перефраз'}</td>
               <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;font-weight:600;">{int(m.score * 100)}%</td>
             </tr>"""
             for i, m in enumerate(matches)
@@ -884,6 +890,10 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
     {html_lib.escape(check.web_search_note)}
   </div>''' if getattr(check, "web_search_note", None) else ""}
 
+  {f'''<div style="font-size:12px;color:#1e3a8a;background:#eff6ff;border:1px solid #93c5fd;border-radius:6px;padding:10px 14px;margin:10px 0 4px;">
+    {html_lib.escape(_updated_banner_ru(check))}
+  </div>''' if _updated_banner_ru(check) else ""}
+
   {flags_html}
   {matches_html}
   {text_html}
@@ -894,9 +904,10 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
       <div>ID: {str(check.id)}</div>
       <div style="margin-top:3px;">
         Проверьте подлинность:
-        <a href="{settings.FRONTEND_URL}/verify/{str(check.id)}" style="color:#2563eb;">
+        <a href="{settings.FRONTEND_URL}/verify/{str(check.id)}?v={int(check.report_version or 1)}" style="color:#2563eb;">
           markly.study/verify/{check_id_short}
         </a>
+        <span> · версия отчёта v{int(check.report_version or 1)}</span>
       </div>
     </div>
     <span>Сгенерировано автоматически · markly.study</span>
@@ -951,11 +962,14 @@ def _render_text_report(check: Check, flags: list[FlagOut], matches: list[MatchO
     ]
     if getattr(check, "web_search_note", None):
         lines.append(str(check.web_search_note))
+    _banner = _updated_banner_ru(check)
+    if _banner:
+        lines.append(f"{_banner} · версия отчёта v{int(check.report_version or 1)}")
     lines += [
         "",
         "ИИ-оценка — вероятность, а не доказательство.",
         f"Полный отчёт: {settings.FRONTEND_URL}/checks/{check.id}",
-        f"Верификация: {settings.FRONTEND_URL}/verify/{check.id}",
+        f"Верификация: {settings.FRONTEND_URL}/verify/{check.id}?v={int(check.report_version or 1)}",
     ]
     return "\n".join(filter(None, lines))
 
@@ -992,6 +1006,7 @@ MATCH_KIND_LABELS = {
     "paraphrase": "Перефразирование",
     "crosslingual": "Межъязыковые совпадения",
     "web": "Веб-источники",
+    "web_paraphrase": "Веб-источники (пересказ)",
 }
 
 FLAG_HOW = {
@@ -1427,11 +1442,16 @@ def _render_docx_report(
         _add_highlighted_text_docx(doc, full_text, spans, legend, title)
 
     doc.add_paragraph()
+    _banner = _updated_banner_ru(check)
+    if _banner:
+        bp = doc.add_paragraph()
+        br = bp.add_run(f"{_banner} · версия отчёта v{int(check.report_version or 1)}")
+        br.bold = True
     vp = doc.add_paragraph()
     vp.add_run("Проверить подлинность отчёта: ").bold = True
     host = (settings.FRONTEND_URL or "https://markly.study").replace("https://", "").replace("http://", "").rstrip("/")
     short = str(check.id).replace("-", "")[:8].lower()
-    vp.add_run(f"{host}/verify/{short}")
+    vp.add_run(f"{host}/verify/{short}?v={int(check.report_version or 1)}")
     _small(vp, color="6B7280", size=9)
 
     buf = io.BytesIO()
@@ -1697,18 +1717,40 @@ async def exclude_source(
 
 @router.get("/{check_id}/verify")
 async def verify_check(
-    check_id: uuid.UUID,
+    check_id: str,
+    v: int | None = None,
     db: AsyncSession = Depends(get_db),
 ):
     """
     Публичный endpoint для проверки подлинности отчёта.
     Не требует авторизации — встраивается в QR-код PDF.
+
+    Принимает полный UUID или короткий ID из PDF (?v=N — версия отчёта
+    в PDF; если N < текущей — у отчёта есть более новая версия).
     """
-    result = await db.execute(select(Check).where(Check.id == check_id))
-    check = result.scalar_one_or_none()
+    from app.services.report_updates import has_newer_version
+
+    check: Check | None = None
+    try:
+        uid = uuid.UUID(check_id)
+        result = await db.execute(select(Check).where(Check.id == uid))
+        check = result.scalar_one_or_none()
+    except (ValueError, AttributeError):
+        short = check_id.replace("-", "").lower()
+        if len(short) >= 6:
+            from sqlalchemy import String, cast, func as sa_func
+
+            hexid = sa_func.replace(cast(Check.id, String), "-", "")
+            result = await db.execute(
+                select(Check).where(hexid.startswith(short)).limit(2)
+            )
+            rows = result.scalars().all()
+            if len(rows) == 1:
+                check = rows[0]
     if not check or check.status != "done":
         raise HTTPException(status_code=404, detail="Report not found")
 
+    current_version = int(check.report_version or 1)
     return {
         "id": str(check.id),
         "id_short": str(check.id).upper()[:8],
@@ -1720,6 +1762,11 @@ async def verify_check(
         "word_count": check.word_count,
         "language": check.language,
         "completed_at": check.completed_at.isoformat() if check.completed_at else None,
+        "report_version": current_version,
+        "requested_version": v if v is not None else 1,
+        "has_newer_version": has_newer_version(current_version, v),
+        "report_updated_at": check.report_updated_at.isoformat() if check.report_updated_at else None,
+        "report_update_note": check.report_update_note,
     }
 
 

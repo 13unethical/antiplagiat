@@ -30,7 +30,7 @@ SOURCE_TYPE_LABEL_PLURAL = {
 def resolve_source_type(match_kind: str | None, source_url: str | None) -> str:
     url = (source_url or "").strip()
     kind = (match_kind or "").strip()
-    if kind == "web":
+    if kind in ("web", "web_paraphrase"):
         return SOURCE_TYPE_WEB
     if kind == "repo" or url.startswith("repo://"):
         return SOURCE_TYPE_REPO

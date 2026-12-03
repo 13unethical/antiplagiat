@@ -204,6 +204,239 @@ def select_rare_fragments(
 
 
 # ---------------------------------------------------------------------------
+# Web search v2: запросы «ключевые слова + числа», PII без вырезания цифр,
+# Serper (Google), ссылки из сносок, слой пересказа. Всё — за флагом
+# settings.WEB_SEARCH_V2_ENABLED, выключенный флаг = старое поведение.
+# ---------------------------------------------------------------------------
+
+_PASSPORT_RE = re.compile(r"\b[A-Z]{2}\d{7}\b")
+_LONG_DIGITS_RE = re.compile(r"\+?\d[\d\s\-()]{8,}\d")
+_NUM_TOKEN_RE = re.compile(r"\d+(?:[.,]\d+)?\s?%?")
+_QUERY_STOP = set("""и в на с по для от до из у о об за не что это как а но или же при над под про без
+the of and to in a is for on as are was with they be at one have this from or had by word
+который которая которые которого которой этом эта этом всего также между более""".split())
+_ORG_HINTS = ("банк", "bank", "статисти", "агентств", "комитет", "министерств",
+              "университет", "sqb", "stat", "cbu", "мвф", "всемирн", "центральн", "%")
+_HOMO = str.maketrans({
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x",
+    "і": "i", "ј": "j", "ѕ": "s", "А": "A", "В": "B", "Е": "E", "К": "K",
+    "М": "M", "Н": "H", "О": "O", "Р": "P", "С": "C", "Т": "T", "Х": "X",
+})
+
+
+def scrub_pii_v2(text: str, student_name: str | None = None) -> str:
+    """PII для v2: email, паспорта, телефоны (длинные цифровые цепочки), ФИО.
+
+    Проценты, годы и суммы не трогаем — без них поиск по фактам не работает.
+    """
+    if not text:
+        return text
+    out = _EMAIL_RE.sub(" ", text)
+    out = _PASSPORT_RE.sub(" ", out)
+
+    def _drop_phone(m: re.Match) -> str:
+        span = m.group(0)
+        digits = sum(ch.isdigit() for ch in span)
+        return " " if digits >= 10 or span.lstrip().startswith("+") else span
+
+    out = _LONG_DIGITS_RE.sub(_drop_phone, out)
+    if student_name:
+        name = student_name.strip()
+        if len(name) >= 3:
+            out = re.sub(re.escape(name), " ", out, flags=re.IGNORECASE)
+            for p in re.split(r"\s+", name):
+                if len(p) >= 2:
+                    out = re.sub(rf"\b{re.escape(p)}\b", " ", out, flags=re.IGNORECASE)
+    out = _FIO_RE.sub(" ", out)
+    return re.sub(r"\s{2,}", " ", out).strip()
+
+
+def build_keyword_query(sentence: str, max_terms: int = 14) -> str:
+    """Запрос v2: все числа предложения + 6–10 ключевых слов (без кавычек)."""
+    nums = [n.strip() for n in _NUM_TOKEN_RE.findall(sentence) if n.strip()]
+    words = re.findall(r"[A-Za-zА-Яа-яЁёЎўҚқҒғҲҳ'ʼ-]{4,}", sentence)
+    scored: list[tuple[float, int, str]] = []
+    for i, w in enumerate(words):
+        if w.lower() in _QUERY_STOP:
+            continue
+        score = (2.0 if w[:1].isupper() else 0.0) + min(len(w), 12) / 10.0
+        scored.append((score, i, w))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    keywords = [w for _, _, w in sorted(scored[:9], key=lambda x: x[1])]
+    return " ".join((nums + keywords)[:max_terms]).strip()
+
+
+def select_fact_fragments(
+    text: str,
+    max_fragments: int = 40,
+    options: MatchOptions | None = None,
+) -> list[str]:
+    """Фрагменты v2: приоритет предложениям с цифрами и организациями."""
+    opts = options or MatchOptions()
+    raw = re.split(r"(?<=[.!?])\s+|\n+", text.strip())
+    scored: list[tuple[float, int, str]] = []
+    for pos, s in enumerate(raw):
+        s = re.sub(r"\s+", " ", s).strip(" -–—•\t")
+        if not (50 <= len(s) <= 600):
+            continue
+        low = s.lower()
+        if contains_stop_phrase(low) or should_exclude_sentence(s, opts):
+            continue
+        score = 0.0
+        if any(ch.isdigit() for ch in s):
+            score += 3.0
+        if any(h in low for h in _ORG_HINTS):
+            score += 2.0
+        if len(s) >= 120:
+            score += 1.0
+        if score > 0:
+            scored.append((score, pos, s))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    seen: set[str] = set()
+    out: list[str] = []
+    for _, _, s in scored:
+        key = s[:60].lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(s)
+        if len(out) >= max_fragments:
+            break
+    return out
+
+
+def serper_search(query: str, api_key: str, count: int = 10) -> list[dict]:
+    """Google через Serper. Raises BraveSearchError (совместимые коды ретраев)."""
+    if not _HTTPX_OK:
+        raise BraveSearchError("httpx unavailable", retryable=False)
+    import httpx
+
+    try:
+        resp = httpx.post(
+            "https://google.serper.dev/search",
+            headers={"X-API-KEY": api_key, "Content-Type": "application/json"},
+            json={"q": query, "num": count},
+            timeout=20,
+        )
+    except httpx.TimeoutException as exc:
+        raise BraveSearchError("serper timeout", retryable=True) from exc
+    except httpx.HTTPError as exc:
+        raise BraveSearchError(f"serper http error: {exc}", retryable=True) from exc
+    if resp.status_code == 429:
+        raise BraveSearchError("serper rate limited", status_code=429, retryable=True)
+    if resp.status_code in (500, 502, 503, 504):
+        raise BraveSearchError(f"serper server {resp.status_code}",
+                               status_code=resp.status_code, retryable=True)
+    if resp.status_code != 200:
+        raise BraveSearchError(f"serper status {resp.status_code}",
+                               status_code=resp.status_code, retryable=False)
+    data = resp.json()
+    organic = data.get("organic", []) or []
+    return [{"url": r.get("link", ""), "title": r.get("title", "")}
+            for r in organic if r.get("link")]
+
+
+def extract_reference_urls(text: str, limit: int = 30) -> list[str]:
+    """URL из сносок и списка литературы (чистка букв-двойников на всякий случай)."""
+    raw = re.findall(r"[^\s)\"'»]*://[^\s)\"'»]+|www\.[^\s)\"'»]+", text or "")
+    out: list[str] = []
+    for m in raw:
+        u = m.rstrip(".,;:").translate(_HOMO)
+        if "://" not in u:
+            u = "https://" + u
+        if u.startswith("http") and u not in out:
+            out.append(u)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _norm_words(s: str) -> list[str]:
+    s = s.lower().replace("ё", "е")
+    s = re.sub(r"[^0-9a-zа-яўқғҳ ]+", " ", s)
+    return s.split()
+
+
+def _numbers_of(s: str) -> set[str]:
+    out: set[str] = set()
+    for m in re.findall(r"\d+(?:[.,]\d+)?", s):
+        v = m.replace(",", ".")
+        if "." in v:
+            v = v.rstrip("0").rstrip(".")
+        if v:
+            out.add(v)
+    return out
+
+
+def _find_paraphrase_matches(
+    document_text: str,
+    page_text: str,
+    source_url: str,
+    source_title: str,
+    threshold: int,
+    options: MatchOptions | None = None,
+) -> list[MatchResult]:
+    """Слой пересказа: предложения с общими числами/редкими словами, rapidfuzz.
+
+    Точными (шингл 8 слов / ratio>=95) не считаем — они ловятся основным путём.
+    """
+    if not _RAPIDFUZZ_OK:
+        return []
+    opts = options or MatchOptions()
+    doc_raw = re.split(r"(?<=[.!?])\s+|\n+", document_text)
+    page_raw = re.split(r"(?<=[.!?])\s+|\n+", page_text)
+    page_info = []
+    page_shingles: set[tuple] = set()
+    page_words_all = _norm_words(page_text)
+    for i in range(len(page_words_all) - 7):
+        page_shingles.add(tuple(page_words_all[i:i + 8]))
+    for ps in page_raw:
+        ps = ps.strip()
+        if len(ps) < 50:
+            continue
+        pw = _norm_words(ps)
+        page_info.append({
+            "sent": ps, "nums": _numbers_of(ps),
+            "rare": {w for w in pw if len(w) >= 6},
+        })
+    matches: list[MatchResult] = []
+    for sent in doc_raw:
+        s = sent.strip()
+        if len(s) < 50 or should_exclude_sentence(s, opts):
+            continue
+        sw = _norm_words(s)
+        s_nums = _numbers_of(s)
+        s_rare = {w for w in sw if len(w) >= 6}
+        s_shingles = {tuple(sw[i:i + 8]) for i in range(len(sw) - 7)}
+        if s_shingles & page_shingles:
+            continue  # точное совпадение — не пересказ
+        best, _best_ps = 0.0, ""
+        for pi in page_info:
+            if not (s_nums & pi["nums"]) and len(s_rare & pi["rare"]) < 3:
+                continue
+            r = _fuzz.token_set_ratio(s, pi["sent"])
+            if r > best:
+                best, _best_ps = r, pi["sent"]
+        if best < threshold or best >= 95:
+            continue
+        start = document_text.find(s)
+        if start == -1:
+            continue
+        matches.append(MatchResult(
+            start_char=start,
+            end_char=start + len(s),
+            matched_text=s[:500],
+            source_title=source_title,
+            source_url=source_url,
+            source_lang=None,
+            corpus_doc_id=None,
+            match_kind="web_paraphrase",
+            score=round(best / 100, 4),
+        ))
+    return _dedup_matches(matches)
+
+
+# ---------------------------------------------------------------------------
 # File cache
 # ---------------------------------------------------------------------------
 
@@ -301,16 +534,17 @@ def _parse_retry_after(resp) -> float:
         return 0.0
 
 
-def _brave_search_once(query: str, api_key: str, count: int = 5) -> list[dict]:
+def _brave_search_once(query: str, api_key: str, count: int = 5, *, phrase: bool = True) -> list[dict]:
     """Один HTTP-вызов. Raises BraveSearchError on failure."""
     if not _HTTPX_OK:
         raise BraveSearchError("httpx unavailable", retryable=False)
     import httpx
 
+    q = f'"{query[:120]}"' if phrase else query[:400]
     try:
         resp = httpx.get(
             "https://api.search.brave.com/res/v1/web/search",
-            params={"q": f'"{query[:120]}"', "count": count, "text_decorations": False},
+            params={"q": q, "count": count, "text_decorations": False},
             headers={"Accept": "application/json", "X-Subscription-Token": api_key},
             timeout=10,
         )
@@ -345,6 +579,7 @@ def brave_search(
     *,
     org_id: str | None = None,
     max_retries: int | None = None,
+    phrase: bool = True,
 ) -> list[dict]:
     """
     Brave search с token bucket, дневными лимитами и retry/backoff.
@@ -367,7 +602,7 @@ def brave_search(
     last_exc: Exception | None = None
     for attempt in range(retries + 1):
         try:
-            return _brave_search_once(query, api_key, count=count)
+            return _brave_search_once(query, api_key, count=count, phrase=phrase)
         except BraveSearchError as exc:
             last_exc = exc
             if not exc.retryable or attempt >= retries:
@@ -398,6 +633,19 @@ def _brave_search(query: str, api_key: str, count: int = 5) -> list[dict]:
 # Page fetch
 # ---------------------------------------------------------------------------
 
+def _extract_pdf_text(raw: bytes) -> Optional[str]:
+    """Текст PDF-источника (ЦБ, госпорталы и библиотеки часто отдают PDF)."""
+    try:
+        import io
+
+        from pypdf import PdfReader
+
+        reader = PdfReader(io.BytesIO(raw))
+        return "\n".join((p.extract_text() or "") for p in reader.pages)
+    except Exception:
+        return None
+
+
 def _fetch_text(url: str) -> Optional[str]:
     cached = _cache_get(url)
     if cached is not None:
@@ -413,6 +661,13 @@ def _fetch_text(url: str) -> Optional[str]:
             follow_redirects=True,
         )
         if resp.status_code != 200:
+            return None
+        ctype = resp.headers.get("content-type", "")
+        if "pdf" in ctype or url.lower().split("?")[0].endswith(".pdf"):
+            text = _extract_pdf_text(resp.content)
+            if text and len(text) > 100:
+                _cache_set(url, text)
+                return text
             return None
         raw_html = resp.text
     except Exception:
@@ -561,17 +816,25 @@ def run_web_search(
         result.note = WEB_UNAVAILABLE_NOTE
         return result
 
-    if not settings.BRAVE_API_KEY:
+    v2 = bool(getattr(settings, "WEB_SEARCH_V2_ENABLED", False))
+    if not settings.BRAVE_API_KEY and not (v2 and settings.SERPER_API_KEY):
         result.status = "unavailable"
         result.note = WEB_UNAVAILABLE_NOTE
         return result
 
     try:
-        fragments = select_rare_fragments(
-            normalized_text,
-            max_fragments=settings.WEB_SEARCH_MAX_QUERIES,
-            options=opts,
-        )
+        if v2:
+            fragments = select_fact_fragments(
+                normalized_text,
+                max_fragments=settings.WEB_SEARCH_V2_MAX_QUERIES,
+                options=opts,
+            )
+        else:
+            fragments = select_rare_fragments(
+                normalized_text,
+                max_fragments=settings.WEB_SEARCH_MAX_QUERIES,
+                options=opts,
+            )
         if not fragments:
             result.status = "ok"
             return result
@@ -584,20 +847,34 @@ def run_web_search(
 
         queries: list[str] = []
         for fragment in fragments:
-            query = scrub_pii_for_web(fragment, student_name=student_name)
-            for name in title_names:
-                query = scrub_pii_for_web(query, student_name=name)
-            if len(query) >= 20:
-                queries.append(query)
-        queries = queries[: settings.WEB_SEARCH_MAX_QUERIES]
+            if v2:
+                query = scrub_pii_v2(fragment, student_name=student_name)
+                for name in title_names:
+                    query = scrub_pii_v2(query, student_name=name)
+                query = build_keyword_query(query)
+                if len(query) >= 10:
+                    queries.append(query)
+            else:
+                query = scrub_pii_for_web(fragment, student_name=student_name)
+                for name in title_names:
+                    query = scrub_pii_for_web(query, student_name=name)
+                if len(query) >= 20:
+                    queries.append(query)
+        queries = queries[: (settings.WEB_SEARCH_V2_MAX_QUERIES if v2
+                             else settings.WEB_SEARCH_MAX_QUERIES)]
 
         # Фаза A: Brave — кэш последовательно, сеть параллельно (QPS — внутри brave_search)
         from concurrent.futures import ThreadPoolExecutor, as_completed
 
+        engine = "serper" if (v2 and settings.SERPER_API_KEY) else "brave"
+
+        def _cache_key(q: str) -> str:
+            return f"{engine}::{q}" if v2 else q
+
         search_by_idx: dict[int, list[dict]] = {}
         pending: dict[int, str] = {}
         for i, q in enumerate(queries):
-            cached_hits = _brave_query_cache_get(q)
+            cached_hits = _brave_query_cache_get(_cache_key(q))
             if cached_hits is not None:
                 search_by_idx[i] = cached_hits
                 result.cache_hits += 1
@@ -606,8 +883,26 @@ def run_web_search(
                 pending[i] = q
 
         def _brave(q: str) -> list[dict]:
-            hits = brave_search(q, settings.BRAVE_API_KEY, count=5, org_id=org_id)
-            _brave_query_cache_set(q, hits)
+            if engine == "serper":
+                blocked = web_rate_limit.check_and_incr_daily(
+                    org_id,
+                    settings.WEB_SEARCH_DAILY_LIMIT_ORG,
+                    settings.WEB_SEARCH_DAILY_LIMIT_PLATFORM,
+                )
+                if blocked:
+                    raise BraveSearchError(f"{blocked} daily quota", retryable=False)
+                try:
+                    hits = serper_search(q, settings.SERPER_API_KEY, count=10)
+                except BraveSearchError:
+                    if not settings.BRAVE_API_KEY:
+                        raise
+                    hits = brave_search(q, settings.BRAVE_API_KEY, count=10,
+                                        org_id=org_id, phrase=False)
+            else:
+                hits = brave_search(q, settings.BRAVE_API_KEY,
+                                    count=10 if v2 else 5, org_id=org_id,
+                                    phrase=not v2)
+            _brave_query_cache_set(_cache_key(q), hits)
             return hits
 
         if pending:
@@ -627,6 +922,7 @@ def run_web_search(
                             logger.warning("brave_search failed for check fragment: %s", exc)
 
         # Фаза B: кандидаты-URL в исходном порядке запросов (дедуп, кап)
+        max_urls = settings.WEB_SEARCH_V2_MAX_URLS if v2 else settings.WEB_SEARCH_MAX_URLS
         candidates: list[tuple[str, dict, str]] = []
         seen_urls: set[str] = set()
         for i in range(len(queries)):
@@ -642,10 +938,20 @@ def run_web_search(
                     continue
                 seen_urls.add(url)
                 candidates.append((queries[i], hit, url))
-                if len(candidates) >= settings.WEB_SEARCH_MAX_URLS:
+                if len(candidates) >= max_urls:
                     break
-            if len(candidates) >= settings.WEB_SEARCH_MAX_URLS:
+            if len(candidates) >= max_urls:
                 break
+
+        # v2: прямая проверка URL из сносок и списка литературы (без поисковика)
+        if v2:
+            for u in extract_reference_urls(normalized_text):
+                if u in seen_urls:
+                    continue
+                seen_urls.add(u)
+                candidates.append(("[bibliography]", {"url": u, "title": u}, u))
+                if len(candidates) >= max_urls + 15:
+                    break
 
         # Фаза C: скачивание страниц параллельно (файловый кэш — внутри _fetch_text)
         page_by_idx: dict[int, str] = {}
@@ -670,6 +976,15 @@ def run_web_search(
                 threshold=settings.WEB_SEARCH_MATCH_THRESHOLD,
                 options=opts,
             )
+            if v2:
+                ms = _dedup_matches(ms + _find_paraphrase_matches(
+                    normalized_text,
+                    page_text,
+                    source_url=url,
+                    source_title=hit["title"],
+                    threshold=settings.WEB_SEARCH_PARAPHRASE_THRESHOLD,
+                    options=opts,
+                ))
             if already_covered:
                 kept: list[MatchResult] = []
                 for m in ms:
