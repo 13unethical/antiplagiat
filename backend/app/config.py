@@ -25,6 +25,22 @@ class Settings(BaseSettings):
     FRONTEND_URL: str = "http://localhost:3000"
     UPLOAD_DIR: str = "./uploads"
     REDIS_URL: str = "redis://127.0.0.1:6379/0"
+    # Воркеры проверок: процессов (docker scale) × параллельных проверок в процессе.
+    # Модели (ONNX ~0.6 ГБ RSS + эмбеддер ~0.3 ГБ RSS) — синглтоны процесса и
+    # разделяются потоками внутри него, поэтому параллелизм внутри процесса
+    # почти бесплатен по памяти, а каждый новый процесс стоит ещё ~0.9 ГБ.
+    # На 8 ГБ: 2 процесса × 2 = 4 слота. На ≥16 ГБ допустимо 3 процесса.
+    WORKER_PROCESSES: int = 2
+    CHECK_WORKER_CONCURRENCY: int = 2
+    WORKER_HEARTBEAT_TTL_SEC: int = 45
+    # Оценка ETA в суперадминке, если истории CheckCost ещё нет (сек/проверка)
+    QUEUE_ETA_DEFAULT_SEC: float = 45.0
+    # Дневной лимит Brave исчерпан → веб-часть в ночную очередь (не молча).
+    # Окно в WEB_NIGHT_TZ: после полуночи дневной счётчик (тот же TZ) уже новый.
+    WEB_DEFERRED_ENABLED: bool = True
+    WEB_NIGHT_TZ: str = "Asia/Tashkent"
+    WEB_NIGHT_START_HOUR: int = 1
+    WEB_NIGHT_END_HOUR: int = 5
     # Максимальный размер ZIP-архива вуза (байты), по умолчанию 2 ГБ
     ARCHIVE_ZIP_MAX_BYTES: int = 2 * 1024 * 1024 * 1024
     # Qdrant: если QDRANT_URL пуст — используется локальный режим (на диске), без сервера/Docker
@@ -35,6 +51,10 @@ class Settings(BaseSettings):
     # Каталог с обученной ONNX-моделью ИИ-детектора (model.onnx + токенайзер).
     # Пусто -> используется эвристика heuristic-v1.
     AI_MODEL_DIR: str = ""
+    # ONNX Runtime под прод (2 ядра): intra-op потоки, inter-op, размер батча предложений
+    AI_ONNX_INTRA_THREADS: int = 2
+    AI_ONNX_INTER_THREADS: int = 1
+    AI_BATCH_SIZE: int = 24
 
     # DocMaxxing EN DeBERTa (POST {URL}/score). Для language=en.
     DOCMAXXING_AI_ENABLED: bool = True
@@ -57,6 +77,8 @@ class Settings(BaseSettings):
     WEB_SEARCH_CACHE_TTL: int = 60 * 60 * 24 * 7
     # Глобальный QPS к Brave (token bucket в Redis)
     WEB_SEARCH_QPS: float = 2.0
+    # Параллельных воркеров Brave/скачивания страниц (в пределах QPS-лимита выше)
+    WEB_SEARCH_PARALLEL: int = 4
     # Дневные лимиты запросов Brave
     WEB_SEARCH_DAILY_LIMIT_ORG: int = 500
     WEB_SEARCH_DAILY_LIMIT_PLATFORM: int = 10000
@@ -65,6 +87,15 @@ class Settings(BaseSettings):
     WEB_SEARCH_CORPUS_EXCERPT_CHARS: int = 2000
     # Стоимость внешних API (USD). Cache hit Brave = 0.
     BRAVE_QUERY_COST_USD: float = 0.005
+    # Web search v2 (за флагом; откат — WEB_SEARCH_V2_ENABLED=false):
+    # запросы «ключевые слова + числа», Serper основной / Brave запасной,
+    # PDF-источники, прямая проверка сносок, слой пересказа.
+    WEB_SEARCH_V2_ENABLED: bool = False
+    SERPER_API_KEY: str = ""
+    WEB_SEARCH_V2_MAX_QUERIES: int = 40
+    WEB_SEARCH_V2_MAX_URLS: int = 20
+    # Порог слоя пересказа (rapidfuzz token_set_ratio 0-100, общие числа/редкие слова)
+    WEB_SEARCH_PARAPHRASE_THRESHOLD: int = 72
     DOCMAXXING_WINDOW_COST_USD: float = 0.0
 
 

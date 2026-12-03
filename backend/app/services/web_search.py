@@ -62,6 +62,27 @@ WEB_DISABLED_NOTE = (
 WEB_QUOTA_NOTE = (
     "Веб-поиск недоступен (дневной лимит запросов), проверка выполнена по базе"
 )
+# Дневной лимит исчерпан: отчёт готов по базе, веб-часть довыполнится ночью.
+WEB_DEFERRED_NOTE = (
+    "Веб-поиск будет добавлен позже: дневной лимит Brave исчерпан, "
+    "веб-часть поставлена в очередь на ночь — отчёт дополнится автоматически"
+)
+
+
+def is_web_night_window(now: datetime | None = None) -> bool:
+    """Ночное окно доводки веб-поиска, по умолчанию 01:00–05:00 Asia/Tashkent.
+    Дневной счётчик Brave считается в том же TZ, поэтому после полуночи лимит новый."""
+    try:
+        from zoneinfo import ZoneInfo
+
+        tz = ZoneInfo(settings.WEB_NIGHT_TZ or "Asia/Tashkent")
+    except Exception:  # noqa: BLE001
+        tz = timezone.utc
+    local = (now or datetime.now(tz)).astimezone(tz)
+    start, end = int(settings.WEB_NIGHT_START_HOUR), int(settings.WEB_NIGHT_END_HOUR)
+    if start <= end:
+        return start <= local.hour < end
+    return local.hour >= start or local.hour < end
 
 
 @dataclass
@@ -96,6 +117,8 @@ class WebSearchResult:
     # ok | disabled | unavailable | quota | degraded | skipped
     status: str = "skipped"
     note: Optional[str] = None
+    # True, если хотя бы один фрагмент упёрся в дневной лимит (org/platform)
+    quota_exhausted: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -230,12 +253,18 @@ def _brave_query_cache_get(query: str) -> Optional[list[dict]]:
         if time.time() - data["ts"] > settings.WEB_SEARCH_CACHE_TTL:
             return None
         hits = data.get("hits")
-        return hits if isinstance(hits, list) else None
+        if not isinstance(hits, list) or not hits:
+            # Пустые результаты не используем и не кэшируем: один пустой ответ
+            # Brave навсегда «закрывал» источник для всех повторных проверок.
+            return None
+        return hits
     except Exception:
         return None
 
 
 def _brave_query_cache_set(query: str, hits: list[dict]) -> None:
+    if not hits:
+        return
     try:
         with open(_brave_query_cache_path(query), "w", encoding="utf-8") as f:
             json.dump({"ts": time.time(), "hits": hits, "q": query[:200]}, f, ensure_ascii=False)
@@ -548,114 +577,150 @@ def run_web_search(
             return result
 
         title_names = _title_page_names(normalized_text)
-        seen_urls: set[str] = set()
         any_success = False
         hard_fail = False
         quota_fail = False
+        parallel = max(1, min(8, int(getattr(settings, "WEB_SEARCH_PARALLEL", 4) or 4)))
 
+        queries: list[str] = []
         for fragment in fragments:
-            if result.queries_count >= settings.WEB_SEARCH_MAX_QUERIES:
-                break
-
             query = scrub_pii_for_web(fragment, student_name=student_name)
             for name in title_names:
                 query = scrub_pii_for_web(query, student_name=name)
-            if len(query) < 20:
-                continue
+            if len(query) >= 20:
+                queries.append(query)
+        queries = queries[: settings.WEB_SEARCH_MAX_QUERIES]
 
-            cached_hits = _brave_query_cache_get(query)
+        # Фаза A: Brave — кэш последовательно, сеть параллельно (QPS — внутри brave_search)
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+
+        search_by_idx: dict[int, list[dict]] = {}
+        pending: dict[int, str] = {}
+        for i, q in enumerate(queries):
+            cached_hits = _brave_query_cache_get(q)
             if cached_hits is not None:
-                search_hits = cached_hits
+                search_by_idx[i] = cached_hits
                 result.cache_hits += 1
                 any_success = True
             else:
-                try:
-                    search_hits = brave_search(
-                        query,
-                        settings.BRAVE_API_KEY,
-                        count=5,
-                        org_id=org_id,
-                    )
-                    result.queries_count += 1
-                    _brave_query_cache_set(query, search_hits)
-                    any_success = True
-                except BraveSearchError as exc:
-                    msg = str(exc).lower()
-                    if "quota" in msg:
-                        quota_fail = True
-                        break
-                    hard_fail = True
-                    logger.warning("brave_search failed for check fragment: %s", exc)
-                    continue
+                pending[i] = q
 
-            if not search_hits:
-                continue
+        def _brave(q: str) -> list[dict]:
+            hits = brave_search(q, settings.BRAVE_API_KEY, count=5, org_id=org_id)
+            _brave_query_cache_set(q, hits)
+            return hits
 
-            for hit in search_hits:
+        if pending:
+            with ThreadPoolExecutor(max_workers=parallel) as ex:
+                futs = {ex.submit(_brave, q): i for i, q in pending.items()}
+                for fut in as_completed(futs):
+                    i = futs[fut]
+                    try:
+                        search_by_idx[i] = fut.result()
+                        result.queries_count += 1
+                        any_success = True
+                    except BraveSearchError as exc:
+                        if "quota" in str(exc).lower():
+                            quota_fail = True
+                        else:
+                            hard_fail = True
+                            logger.warning("brave_search failed for check fragment: %s", exc)
+
+        # Фаза B: кандидаты-URL в исходном порядке запросов (дедуп, кап)
+        candidates: list[tuple[str, dict, str]] = []
+        seen_urls: set[str] = set()
+        for i in range(len(queries)):
+            for hit in search_by_idx.get(i) or []:
                 url = hit["url"]
                 if url in seen_urls:
                     continue
-                if result.urls_fetched >= settings.WEB_SEARCH_MAX_URLS:
-                    break
                 try:
                     parsed = urlparse(url)
                     if not parsed.scheme or not parsed.netloc:
                         continue
                 except Exception:
                     continue
-
-                page_text = _fetch_text(url)
-                if not page_text:
-                    continue
-
                 seen_urls.add(url)
-                result.urls_fetched += 1
-                fetched_at = datetime.now(timezone.utc)
+                candidates.append((queries[i], hit, url))
+                if len(candidates) >= settings.WEB_SEARCH_MAX_URLS:
+                    break
+            if len(candidates) >= settings.WEB_SEARCH_MAX_URLS:
+                break
 
-                page_matches = _find_matches_in_page(
-                    normalized_text,
-                    page_text,
-                    source_url=url,
-                    source_title=hit["title"],
-                    threshold=settings.WEB_SEARCH_MATCH_THRESHOLD,
-                    options=opts,
-                )
+        # Фаза C: скачивание страниц параллельно (файловый кэш — внутри _fetch_text)
+        page_by_idx: dict[int, str] = {}
+        if candidates:
+            with ThreadPoolExecutor(max_workers=parallel) as ex:
+                futs = {ex.submit(_fetch_text, url): i for i, (_, _, url) in enumerate(candidates)}
+                for fut in as_completed(futs):
+                    page_text = fut.result()
+                    if page_text:
+                        page_by_idx[futs[fut]] = page_text
+            result.urls_fetched = len(page_by_idx)
 
-                if already_covered:
-                    filtered: list[MatchResult] = []
-                    for m in page_matches:
-                        span = m.end_char - m.start_char
-                        if span > 0:
-                            overlap = sum(
-                                1 for i in range(m.start_char, min(m.end_char, m.start_char + 300))
-                                if i in already_covered
-                            )
-                            if overlap > span * 0.5:
-                                continue
-                        filtered.append(m)
-                    page_matches = filtered
+        # Фаза D: сравнение страниц параллельно, слияние — в порядке кандидатов
+        def _match(item: tuple[int, str]) -> list[MatchResult]:
+            ci, page_text = item
+            _q, hit, url = candidates[ci]
+            ms = _find_matches_in_page(
+                normalized_text,
+                page_text,
+                source_url=url,
+                source_title=hit["title"],
+                threshold=settings.WEB_SEARCH_MATCH_THRESHOLD,
+                options=opts,
+            )
+            if already_covered:
+                kept: list[MatchResult] = []
+                for m in ms:
+                    span = m.end_char - m.start_char
+                    if span > 0:
+                        overlap = sum(
+                            1 for j in range(m.start_char, min(m.end_char, m.start_char + 300))
+                            if j in already_covered
+                        )
+                        if overlap > span * 0.5:
+                            continue
+                    kept.append(m)
+                ms = kept
+            return ms
 
-                if page_matches:
-                    result.matches.extend(page_matches)
-                    result.matches_found += len(page_matches)
-                    for m in page_matches:
-                        result.hits.append(WebHitRecord(
-                            query_text=query[:500],
-                            url=url[:2000],
-                            fetched_at=fetched_at,
-                            match_excerpt=(m.matched_text or "")[:500],
-                            score=float(m.score or 0),
-                            source_title=(hit.get("title") or "")[:500] or None,
-                        ))
-                    _remember_page(
-                        result,
-                        url,
-                        hit["title"],
-                        page_text,
-                        language,
-                        [m.matched_text for m in page_matches if m.matched_text],
-                    )
+        matches_by_idx: dict[int, list[MatchResult]] = {}
+        if page_by_idx:
+            with ThreadPoolExecutor(max_workers=parallel) as ex:
+                futs = {
+                    ex.submit(_match, (ci, page_by_idx[ci])): ci for ci in sorted(page_by_idx)
+                }
+                for fut in as_completed(futs):
+                    matches_by_idx[futs[fut]] = fut.result()
 
+        fetched_at = datetime.now(timezone.utc)
+        for ci in sorted(matches_by_idx):
+            query, hit, url = candidates[ci]
+            page_matches = matches_by_idx[ci]
+            if not page_matches:
+                continue
+            result.matches.extend(page_matches)
+            result.matches_found += len(page_matches)
+            for m in page_matches:
+                result.hits.append(WebHitRecord(
+                    query_text=query[:500],
+                    url=url[:2000],
+                    fetched_at=fetched_at,
+                    match_excerpt=(m.matched_text or "")[:500],
+                    score=float(m.score or 0),
+                    source_title=(hit.get("title") or "")[:500] or None,
+                ))
+            _remember_page(
+                result,
+                url,
+                hit["title"],
+                page_by_idx[ci],
+                language,
+                [m.matched_text for m in page_matches if m.matched_text],
+            )
+
+        result.quota_exhausted = bool(quota_fail)
         if quota_fail and not any_success:
             result.status = "quota"
             result.note = WEB_QUOTA_NOTE
