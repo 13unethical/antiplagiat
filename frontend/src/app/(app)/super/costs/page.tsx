@@ -9,6 +9,7 @@ interface CostAgg {
   checks: number;
   cost_usd: number;
   brave_queries: number;
+  serper_queries: number;
   brave_cache_hits: number;
   docmaxxing_windows: number;
   avg_total_ms: number;
@@ -22,7 +23,11 @@ interface CostsResponse {
   period: "day" | "month";
   from: string;
   to: string;
-  prices: { brave_query_usd: number; docmaxxing_window_usd: number };
+  prices: {
+    brave_query_usd: number;
+    serper_query_usd?: number;
+    docmaxxing_window_usd: number;
+  };
   platform: CostAgg;
   organizations: CostAgg[];
 }
@@ -86,6 +91,8 @@ export default function CostsPage() {
 
       {data && (
         <p className="px-4 md:px-6 py-2 text-sm text-gray-500">
+          {t("Тариф Serper")}: {usd(data.prices.serper_query_usd ?? 0.001)}/{t("запрос")}
+          {" · "}
           {t("Тариф Brave")}: {usd(data.prices.brave_query_usd)}/{t("запрос")}
           {data.prices.docmaxxing_window_usd > 0
             ? ` · DocMaxxing: ${usd(data.prices.docmaxxing_window_usd)}/${t("окно")}`
@@ -121,6 +128,10 @@ export default function CostsPage() {
       />
 
       <div className="px-4 md:px-6 py-3 border-b flex flex-wrap gap-x-6 gap-y-1 text-gray-600 tabular text-sm">
+        <span className="font-medium text-gray-900">{t("Serper")}</span>
+        <span>
+          {t("запросов")}: {loading || !p ? "—" : (p.serper_queries ?? 0)}
+        </span>
         <span className="font-medium text-gray-900">{t("Brave")}</span>
         <span>
           {t("запросов")}: {loading || !p ? "—" : p.brave_queries}
@@ -147,19 +158,20 @@ export default function CostsPage() {
               <th>{t("Ср. стоимость")}</th>
               <th>{t("Ср. время")}</th>
               <th>{t("На студента")}</th>
+              <th>Serper</th>
               <th>Brave</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} className="table-empty">
+                <td colSpan={8} className="table-empty">
                   {t("Загрузка...")}
                 </td>
               </tr>
             ) : !data?.organizations.length ? (
               <tr>
-                <td colSpan={7} className="table-empty">
+                <td colSpan={8} className="table-empty">
                   {t("Пока нет данных о расходах за период")}
                 </td>
               </tr>
@@ -172,6 +184,7 @@ export default function CostsPage() {
                   <td className="tabular">{usd(o.avg_cost_usd)}</td>
                   <td className="tabular">{ms(o.avg_total_ms)}</td>
                   <td className="tabular">{o.avg_checks_per_student ?? "—"}</td>
+                  <td className="tabular text-gray-600">{o.serper_queries ?? 0}</td>
                   <td className="tabular text-gray-600">
                     {o.brave_queries}
                     {o.brave_cache_hits ? ` (+${o.brave_cache_hits} cache)` : ""}

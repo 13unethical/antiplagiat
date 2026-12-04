@@ -123,8 +123,10 @@ class WebPageHit:
 @dataclass
 class WebSearchResult:
     matches: list[MatchResult] = field(default_factory=list)
-    queries_count: int = 0  # billable Brave HTTP calls
-    cache_hits: int = 0  # Brave query cache (не биллится)
+    queries_count: int = 0  # billable search HTTP calls (serper + brave)
+    serper_queries: int = 0
+    brave_queries: int = 0
+    cache_hits: int = 0  # query cache (не биллится)
     urls_fetched: int = 0
     matches_found: int = 0
     corpus_pages: list[WebPageHit] = field(default_factory=list)
@@ -483,51 +485,57 @@ def _find_paraphrase_matches(
     if not _RAPIDFUZZ_OK:
         return []
     opts = options or MatchOptions()
+    # Жёсткие капы: на длинных работах без капа пересказ съедал 8+ минут
+    page_text = page_text[:60_000]
     doc_raw = re.split(r"(?<=[.!?])\s+|\n+", document_text)
     page_raw = re.split(r"(?<=[.!?])\s+|\n+", page_text)
     page_info = []
     page_shingles: set[tuple] = set()
     page_words_all = _norm_words(page_text)
-    for i in range(len(page_words_all) - 7):
+    # шинглы только по урезанному тексту страницы
+    for i in range(0, max(0, len(page_words_all) - 7), 1):
         page_shingles.add(tuple(page_words_all[i:i + 8]))
+        if len(page_shingles) >= 8000:
+            break
     for ps in page_raw:
         ps = ps.strip()
         if len(ps) < 50:
             continue
-        pw = _norm_words(ps)
         nums = _numbers_of(ps)
-        # ускорение: на стороне страницы держим только предложения с цифрами
-        # или достаточно длинные (кандидаты на пересказ фактов)
-        if not nums and len(ps) < 120:
+        # только предложения с цифрами — основной сигнал пересказа фактов
+        if not nums:
             continue
+        pw = _norm_words(ps)
         page_info.append({
             "sent": ps, "nums": nums,
             "rare": {w for w in pw if len(w) >= 6},
         })
+        if len(page_info) >= 80:
+            break
     if not page_info:
         return []
     matches: list[MatchResult] = []
-    # ускорение: из документа — только предложения с цифрами или «редкими» маркерами
+    doc_candidates = 0
     for sent in doc_raw:
+        if doc_candidates >= 50 or len(matches) >= 8:
+            break
         s = sent.strip()
         if len(s) < 50 or should_exclude_sentence(s, opts):
             continue
         s_nums = _numbers_of(s)
-        if not s_nums and len(s) < 140:
+        if not s_nums:
             continue
+        doc_candidates += 1
         sw = _norm_words(s)
         s_rare = {w for w in sw if len(w) >= 6}
-        if len(s_rare) < 3 and not s_nums:
-            continue
         s_shingles = {tuple(sw[i:i + 8]) for i in range(len(sw) - 7)}
         if s_shingles & page_shingles:
             continue  # точное совпадение — не пересказ
         best = 0.0
         for pi in page_info:
-            if s_nums:
-                if not (s_nums & pi["nums"]):
-                    continue
-            elif len(s_rare & pi["rare"]) < 3:
+            if not (s_nums & pi["nums"]):
+                continue
+            if len(s_rare & pi["rare"]) < 2:
                 continue
             r = _fuzz.token_set_ratio(s, pi["sent"])
             if r > best:
@@ -988,8 +996,8 @@ def run_web_search(
         # Фаза A: Brave — кэш последовательно, сеть параллельно (QPS — внутри brave_search)
         from concurrent.futures import ThreadPoolExecutor, as_completed
 
-        # Шаг 1 (04.12.2026): на 40 запросах Brave нашёл 4/6 доменов Turnitin,
-        # Serper — 3/6 → Brave основной, Serper запасной при ошибке.
+        # Эталон 04.12.2026: Serper основной (тот же recall, быстрее/дешевле),
+        # Brave — запасной при ошибке или пустой выдаче.
         engine = "serper" if (v2 and settings.WEB_SEARCH_V2_ENGINE == "serper"
                               and settings.SERPER_API_KEY) else "brave"
 
@@ -1007,7 +1015,9 @@ def run_web_search(
             else:
                 pending[i] = q
 
-        def _brave(q: str) -> list[dict]:
+        def _search(q: str) -> tuple[list[dict], int, int]:
+            """Возвращает (hits, serper_calls, brave_calls) — оба биллятся при fallback."""
+            serper_n = brave_n = 0
             if engine == "serper":
                 blocked = web_rate_limit.check_and_incr_daily(
                     org_id,
@@ -1018,16 +1028,28 @@ def run_web_search(
                     raise BraveSearchError(f"{blocked} daily quota", retryable=False)
                 try:
                     hits = serper_search(q, settings.SERPER_API_KEY, count=10)
+                    serper_n = 1
                 except BraveSearchError:
                     if not settings.BRAVE_API_KEY:
                         raise
                     hits = brave_search(q, settings.BRAVE_API_KEY, count=10,
                                         org_id=org_id, phrase=False)
+                    brave_n = 1
+                else:
+                    # Пустая выдача Serper → запасной Brave (Serper уже оплачен)
+                    if not hits and settings.BRAVE_API_KEY:
+                        try:
+                            hits = brave_search(q, settings.BRAVE_API_KEY, count=10,
+                                                org_id=org_id, phrase=False)
+                            brave_n = 1
+                        except BraveSearchError:
+                            hits = []
             else:
                 try:
                     hits = brave_search(q, settings.BRAVE_API_KEY,
                                         count=10 if v2 else 5, org_id=org_id,
                                         phrase=not v2)
+                    brave_n = 1
                 except BraveSearchError:
                     if not (v2 and settings.SERPER_API_KEY):
                         raise
@@ -1039,24 +1061,35 @@ def run_web_search(
                     if blocked:
                         raise
                     hits = serper_search(q, settings.SERPER_API_KEY, count=10)
+                    serper_n = 1
+                else:
+                    if v2 and not hits and settings.SERPER_API_KEY:
+                        try:
+                            hits = serper_search(q, settings.SERPER_API_KEY, count=10)
+                            serper_n = 1
+                        except BraveSearchError:
+                            hits = []
             _brave_query_cache_set(_cache_key(q), hits)
-            return hits
+            return hits, serper_n, brave_n
 
         if pending:
             with ThreadPoolExecutor(max_workers=parallel) as ex:
-                futs = {ex.submit(_brave, q): i for i, q in pending.items()}
+                futs = {ex.submit(_search, q): i for i, q in pending.items()}
                 for fut in as_completed(futs):
                     i = futs[fut]
                     try:
-                        search_by_idx[i] = fut.result()
-                        result.queries_count += 1
+                        hits, sn, bn = fut.result()
+                        search_by_idx[i] = hits
+                        result.serper_queries += sn
+                        result.brave_queries += bn
+                        result.queries_count += sn + bn
                         any_success = True
                     except BraveSearchError as exc:
                         if "quota" in str(exc).lower():
                             quota_fail = True
                         else:
                             hard_fail = True
-                            logger.warning("brave_search failed for check fragment: %s", exc)
+                            logger.warning("web_search failed for check fragment: %s", exc)
 
         # Фаза B: кандидаты-URL (дедуп, кап).
         # v2: сначала сноски/библиография (иначе поиск заполняет слоты и anhor/cbu отваливаются),
@@ -1115,6 +1148,8 @@ def run_web_search(
         def _match(item: tuple[int, str]) -> list[MatchResult]:
             ci, page_text = item
             _q, hit, url = candidates[ci]
+            # Обрезка огромных PDF/страниц — иначе сравнение на 20k-словных работах >6 мин
+            page_text = page_text[:80_000]
             ms = _find_matches_in_page(
                 normalized_text,
                 page_text,
@@ -1124,14 +1159,16 @@ def run_web_search(
                 options=opts,
             )
             if v2:
-                ms = _dedup_matches(ms + _find_paraphrase_matches(
-                    normalized_text,
-                    page_text,
-                    source_url=url,
-                    source_title=hit["title"],
-                    threshold=settings.WEB_SEARCH_PARAPHRASE_THRESHOLD,
-                    options=opts,
-                ))
+                # пересказ только если точных совпадений мало (экономия CPU)
+                if len(ms) < 5:
+                    ms = _dedup_matches(ms + _find_paraphrase_matches(
+                        normalized_text,
+                        page_text,
+                        source_url=url,
+                        source_title=hit["title"],
+                        threshold=settings.WEB_SEARCH_PARAPHRASE_THRESHOLD,
+                        options=opts,
+                    ))
             if already_covered:
                 kept: list[MatchResult] = []
                 for m in ms:

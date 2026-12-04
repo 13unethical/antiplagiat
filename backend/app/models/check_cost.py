@@ -21,6 +21,7 @@ class CheckCost(Base):
         UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=False, index=True
     )
     brave_queries: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    serper_queries: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     brave_cache_hits: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     docmaxxing_windows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     parse_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

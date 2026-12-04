@@ -64,6 +64,7 @@ async def _cost_agg(db: AsyncSession, start: datetime, end: datetime, org_id: uu
             func.count(CheckCost.id).label("checks"),
             func.coalesce(func.sum(CheckCost.estimated_cost_usd), 0).label("cost_usd"),
             func.coalesce(func.sum(CheckCost.brave_queries), 0).label("brave_queries"),
+            func.coalesce(func.sum(CheckCost.serper_queries), 0).label("serper_queries"),
             func.coalesce(func.sum(CheckCost.brave_cache_hits), 0).label("brave_cache_hits"),
             func.coalesce(func.sum(CheckCost.docmaxxing_windows), 0).label("docmaxxing_windows"),
             func.coalesce(func.avg(CheckCost.total_ms), 0).label("avg_total_ms"),
@@ -79,6 +80,7 @@ async def _cost_agg(db: AsyncSession, start: datetime, end: datetime, org_id: uu
         "checks": checks,
         "cost_usd": round(float(row.cost_usd or 0), 4),
         "brave_queries": int(row.brave_queries or 0),
+        "serper_queries": int(row.serper_queries or 0),
         "brave_cache_hits": int(row.brave_cache_hits or 0),
         "docmaxxing_windows": int(row.docmaxxing_windows or 0),
         "avg_total_ms": int(row.avg_total_ms or 0),
@@ -200,10 +202,109 @@ async def platform_costs(
         "to": end.isoformat(),
         "prices": {
             "brave_query_usd": settings.BRAVE_QUERY_COST_USD,
+            "serper_query_usd": settings.SERPER_QUERY_COST_USD,
             "docmaxxing_window_usd": settings.DOCMAXXING_WINDOW_COST_USD,
         },
         "platform": platform,
         "organizations": by_org,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Очередь проверок и воркеры
+# ---------------------------------------------------------------------------
+
+
+@router.get("/queue")
+async def queue_overview(
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(superadmin_only),
+):
+    """Длина очереди, живые воркеры, примерное время ожидания новой проверки."""
+    from app.services.check_queue import (
+        estimate_eta_seconds,
+        list_workers,
+        queue_depths,
+    )
+    from app.services.web_rate_limit import daily_usage
+
+    depths = await asyncio.to_thread(queue_depths)
+    workers = await asyncio.to_thread(list_workers)
+    slots_live = sum(w["concurrency"] for w in workers)
+    slots_configured = max(
+        1, int(settings.WORKER_PROCESSES or 1) * int(settings.CHECK_WORKER_CONCURRENCY or 1)
+    )
+
+    processing_db = (await db.execute(
+        select(func.count()).where(Check.status == "processing")
+    )).scalar() or 0
+    pending_db = (await db.execute(
+        select(func.count()).where(Check.status == "pending")
+    )).scalar() or 0
+    web_deferred_db = (await db.execute(
+        select(func.count()).where(Check.web_search_status == "deferred")
+    )).scalar() or 0
+    web_deferred_proc_db = (await db.execute(
+        select(func.count()).where(Check.web_search_status == "deferred_processing")
+    )).scalar() or 0
+    oldest_q = (await db.execute(
+        select(func.min(Check.created_at)).where(Check.status == "processing")
+    )).scalar()
+    oldest_age = (
+        int((datetime.now(timezone.utc) - oldest_q).total_seconds()) if oldest_q else None
+    )
+
+    # Средняя длительность по последним 50 завершённым проверкам (CheckCost)
+    recent_ms = (await db.execute(
+        select(CheckCost.total_ms).order_by(CheckCost.created_at.desc()).limit(50)
+    )).scalars().all()
+    avg_sec = (sum(recent_ms) / len(recent_ms) / 1000.0) if recent_ms else None
+
+    if depths["checks"] is not None:
+        queued = depths["checks"]
+        running = min(int(processing_db), slots_live or slots_configured)
+    else:
+        running = min(int(processing_db), slots_configured)
+        queued = max(0, int(processing_db) - running)
+    eta = estimate_eta_seconds(
+        queued=queued,
+        processing=running,
+        slots=slots_live or slots_configured,
+        avg_sec=avg_sec if avg_sec else settings.QUEUE_ETA_DEFAULT_SEC,
+    )
+    eta["avg_is_measured"] = bool(recent_ms)
+
+    brave = await asyncio.to_thread(daily_usage)
+    brave.update({
+        "platform_limit": settings.WEB_SEARCH_DAILY_LIMIT_PLATFORM,
+        "org_limit": settings.WEB_SEARCH_DAILY_LIMIT_ORG,
+        "platform_remaining": (
+            max(0, settings.WEB_SEARCH_DAILY_LIMIT_PLATFORM - int(brave.get("platform_used") or 0))
+            if brave.get("platform_used") is not None else None
+        ),
+    })
+
+    return {
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "redis_available": bool(depths["redis"]),
+        "queues": {
+            "checks_in_redis": depths["checks"],
+            "archive_in_redis": depths["archive"],
+            "web_deferred_in_redis": depths["web_deferred"],
+            "checks_processing_db": int(processing_db),
+            "checks_pending_db": int(pending_db),
+            "web_deferred_db": int(web_deferred_db),
+            "web_deferred_processing_db": int(web_deferred_proc_db),
+            "oldest_processing_age_seconds": oldest_age,
+        },
+        "workers": workers,
+        "workers_alive": len(workers),
+        "slots_live": slots_live,
+        "slots_configured": slots_configured,
+        "worker_concurrency_per_process": int(settings.CHECK_WORKER_CONCURRENCY or 1),
+        "workers_rss_mb_total": round(sum(w["rss_mb"] for w in workers), 1),
+        "eta": eta,
+        "brave_today": brave,
     }
 
 
@@ -918,31 +1019,34 @@ async def system_status(
             "detail": str(exc)[:100],
         })
 
-    # 4. Qdrant
+    # 4. Qdrant + покрытие семантического индекса
     t0 = time.monotonic()
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
-            r = await client.get(f"{settings.QDRANT_URL}/collections")
-            q_ms = int((time.monotonic() - t0) * 1000)
-            if r.status_code == 200:
-                colls = r.json().get("result", {}).get("collections", [])
-                services.append({
-                    "name": "Qdrant (эмбеддинги)",
-                    "status": "ok",
-                    "latency": f"{q_ms}мс",
-                    "detail": f"{len(colls)} коллекций",
-                })
-            else:
-                services.append({
-                    "name": "Qdrant (эмбеддинги)",
-                    "status": "warn",
-                    "detail": f"HTTP {r.status_code}",
-                })
-    except Exception:
+        from app.services import semantic_index
+
+        sem = await asyncio.to_thread(semantic_index.compute_stats)
+        q_ms = int((time.monotonic() - t0) * 1000)
+        full = sem["total_docs"] == 0 or (
+            sem["pending"] == 0 and sem["errors"] == 0
+        )
+        services.append({
+            "name": "Qdrant (эмбеддинги)",
+            "status": "ok" if (sem["qdrant_available"] and full) else "warn",
+            "latency": f"{q_ms}мс",
+            "detail": (
+                f"Документов в базе: {sem['total_docs']} · "
+                f"проиндексировано для семантики: {sem['indexed']} "
+                f"({sem['coverage_percent']}%) · "
+                f"с ошибками: {sem['errors']} · "
+                f"ожидают: {sem['pending']} · "
+                f"точек в Qdrant: {sem['qdrant_points']}"
+            ),
+        })
+    except Exception as exc:
         services.append({
             "name": "Qdrant (эмбеддинги)",
             "status": "warn",
-            "detail": "Не настроен · нужен для семантического поиска",
+            "detail": str(exc)[:120],
         })
 
     # 5. Storage
@@ -967,14 +1071,20 @@ async def system_status(
 
     # 6. Worker queue depth
     try:
-        pending_q = await db.execute(select(func.count()).where(Check.status == "pending"))
+        from app.services.check_queue import list_workers, queue_depths
+
+        depths = await asyncio.to_thread(queue_depths)
+        workers = await asyncio.to_thread(list_workers)
         processing_q = await db.execute(select(func.count()).where(Check.status == "processing"))
-        pending = pending_q.scalar() or 0
         processing = processing_q.scalar() or 0
         services.append({
             "name": "Worker (проверки)",
-            "status": "ok",
-            "detail": f"В очереди: {pending} · Обрабатывается: {processing}",
+            "status": "ok" if workers else "warn",
+            "detail": (
+                f"Очередь Redis: {depths['checks']} · Обрабатывается (БД): {processing} · "
+                f"Воркеров: {len(workers)} · Веб на ночь: {depths['web_deferred']} · "
+                "подробно: Очередь и воркеры выше на этой странице"
+            ),
         })
     except Exception:
         services.append({
@@ -1153,6 +1263,43 @@ async def flagged_stats(
         "high_severity_this_month": high_q.scalar() or 0,
         "orgs_with_flagged": orgs_q.scalar() or 0,
     }
+
+
+# ---------------------------------------------------------------------------
+# Семантический индекс (Qdrant): покрытие + переиндексация
+# ---------------------------------------------------------------------------
+
+
+@router.get("/semantic/stats")
+async def semantic_stats(_: User = Depends(superadmin_only)):
+    """Документов в базе / проиндексировано для семантики / с ошибками."""
+    from app.services import semantic_index
+
+    stats = await asyncio.to_thread(semantic_index.compute_stats)
+    job = await asyncio.to_thread(semantic_index.latest_job)
+    return {**stats, "job": job}
+
+
+@router.post("/semantic/reindex")
+async def semantic_reindex(_: User = Depends(superadmin_only)):
+    """Фоновая переиндексация ВСЕХ документов корпуса и архива.
+
+    Возобновляемо: состояние по документам в БД; упавший воркер поднимет
+    задачу при старте (resume_unfinished).
+    """
+    from app.services import semantic_index
+
+    job, via = await asyncio.to_thread(semantic_index.start_or_resume)
+    stats = await asyncio.to_thread(semantic_index.compute_stats)
+    return {"job": job, "via": via, **stats}
+
+
+@router.get("/semantic/job")
+async def semantic_job(_: User = Depends(superadmin_only)):
+    from app.services import semantic_index
+
+    job = await asyncio.to_thread(semantic_index.latest_job)
+    return {"job": job}
 
 
 # ---------------------------------------------------------------------------

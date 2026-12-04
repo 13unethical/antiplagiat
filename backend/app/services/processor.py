@@ -50,11 +50,44 @@ from app.services.plagiarism import detect_plagiarism
 from app.services.repository import index_to_repository
 from app.services.semantic_search import detect_semantic_plagiarism
 from app.services.stylometry import compute_stylometry
-from app.services.web_search import run_web_search
+from app.services.web_search import WEB_DEFERRED_NOTE, run_web_search
 from app.services.webhook import build_check_payload, fire_webhook
 
 
 async def process_check(check_id: uuid.UUID) -> None:
+    """Точка входа воркеров: lock от дублей + пропуск уже готовых проверок."""
+    from app.services.check_queue import release_check_lock, try_acquire_check_lock
+
+    token = await asyncio.to_thread(try_acquire_check_lock, check_id)
+    if token is None:
+        return  # другой воркер уже обрабатывает эту проверку
+
+    async def _refresh_lock() -> None:
+        from app.services.check_queue import refresh_check_lock
+
+        while True:
+            await asyncio.sleep(60)
+            await asyncio.to_thread(refresh_check_lock, check_id, token)
+
+    refresher = asyncio.create_task(_refresh_lock())
+    try:
+        async with AsyncSessionLocal() as db:
+            row = (await db.execute(
+                select(Check.status).where(Check.id == check_id)
+            )).scalar_one_or_none()
+            if row == "done":
+                has_doc = (await db.execute(
+                    select(CheckDocument.id).where(CheckDocument.check_id == check_id)
+                )).scalar_one_or_none()
+                if has_doc:
+                    return  # повторная постановка в очередь уже готовой проверки
+        await _process_check_locked(check_id)
+    finally:
+        refresher.cancel()
+        await asyncio.to_thread(release_check_lock, check_id, token)
+
+
+async def _process_check_locked(check_id: uuid.UUID) -> None:
     after: Check | None = None
     async with AsyncSessionLocal() as db:
         result = await db.execute(select(Check).where(Check.id == check_id))
@@ -164,8 +197,22 @@ async def process_check(check_id: uuid.UUID) -> None:
             if web_result.matches:
                 all_matches = all_matches + web_result.matches
 
-            check.web_search_status = web_result.status
-            check.web_search_note = web_result.note
+            # Дневной лимит Brave исчерпан → не молча без веба: отчёт готов
+            # по базе, веб-часть уходит в ночную очередь и допишется сама.
+            web_deferred = bool(
+                getattr(web_result, "quota_exhausted", False)
+                or web_result.status == "quota"
+            ) and settings.WEB_DEFERRED_ENABLED
+            if web_deferred:
+                check.web_search_status = "deferred"
+                check.web_search_note = WEB_DEFERRED_NOTE
+                check.web_deferred_at = datetime.now(timezone.utc)
+                check.web_completed_at = None
+            else:
+                check.web_search_status = web_result.status
+                check.web_search_note = web_result.note
+                if web_result.status in ("ok", "degraded"):
+                    check.web_completed_at = datetime.now(timezone.utc)
 
             # 8b. Снимок hits для отчёта (воспроизводимость)
             for hit in web_result.hits:
@@ -182,6 +229,7 @@ async def process_check(check_id: uuid.UUID) -> None:
                 )
 
             # 8c. В корпус — отпечаток + excerpt, не полный текст страницы
+            web_corpus_doc_ids: list[str] = []
             if web_result.corpus_pages:
                 import hashlib
                 from app.models.corpus import CorpusDocument
@@ -199,6 +247,7 @@ async def process_check(check_id: uuid.UUID) -> None:
                         continue
                     existing_hashes.add(h)
                     doc_id = uuid.uuid5(uuid.NAMESPACE_URL, page.url)
+                    web_corpus_doc_ids.append(str(doc_id))
                     db.add(
                         CorpusDocument(
                             id=doc_id,
@@ -353,13 +402,18 @@ async def process_check(check_id: uuid.UUID) -> None:
             check.stylometry_score = stylometry_result.score
             check.completed_at = datetime.now(timezone.utc)
 
-            # Учёт стоимости (P1-8)
-            brave_q = int(web_result.queries_count or 0)
+            # Учёт стоимости (P1-8): Serper и Brave раздельно
+            brave_q = int(getattr(web_result, "brave_queries", 0) or 0)
+            serper_q = int(getattr(web_result, "serper_queries", 0) or 0)
+            # Старый код писал всё в queries_count как Brave — совместимость
+            if brave_q == 0 and serper_q == 0 and web_result.queries_count:
+                brave_q = int(web_result.queries_count)
             brave_cache = int(getattr(web_result, "cache_hits", 0) or 0)
             dx_windows = int(getattr(ai_result, "docmaxxing_windows", 0) or 0)
             total_ms = int((time.perf_counter() - t0) * 1000)
             cost_usd = (
                 brave_q * float(settings.BRAVE_QUERY_COST_USD)
+                + serper_q * float(settings.SERPER_QUERY_COST_USD)
                 + dx_windows * float(settings.DOCMAXXING_WINDOW_COST_USD)
             )
             db.add(
@@ -367,6 +421,7 @@ async def process_check(check_id: uuid.UUID) -> None:
                     check_id=check_id,
                     org_id=check.org_id,
                     brave_queries=brave_q,
+                    serper_queries=serper_q,
                     brave_cache_hits=brave_cache,
                     docmaxxing_windows=dx_windows,
                     parse_ms=parse_ms,
@@ -377,6 +432,22 @@ async def process_check(check_id: uuid.UUID) -> None:
                 )
             )
             await db.commit()
+
+            # Новые веб-документы корпуса — сразу в семантику (статус в БД)
+            for _web_doc_id in web_corpus_doc_ids:
+                try:
+                    from app.services import semantic_index
+
+                    await asyncio.to_thread(
+                        semantic_index.index_one_doc, _web_doc_id
+                    )
+                except Exception:  # noqa: BLE001
+                    pass
+
+            if web_deferred:
+                from app.services.check_queue import enqueue_web_deferred
+
+                await asyncio.to_thread(enqueue_web_deferred, check_id)
 
             # Сохранить в репозиторий школы (после коммита, graceful)
             if check.save_to_repository:
@@ -432,7 +503,136 @@ async def process_check(check_id: uuid.UUID) -> None:
             print(f"[after_check] {after.id}: {exc}")
 
 
-async def _after_check(check: Check) -> None:
+async def process_deferred_web_check(check_id: uuid.UUID) -> str:
+    """Ночная доводка: веб-поиск для проверки со статусом deferred.
+
+    Отчёт уже готов (status=done); здесь только добавляем веб-совпадения,
+    пересчитываем % и помечаем web_completed_at. Возвращает:
+    done | quota (снова лимит — остаётся на следующую ночь) |
+    retry (веб недоступен — следующая ночь) | skip.
+    """
+    from datetime import timedelta
+    from types import SimpleNamespace
+
+    async with AsyncSessionLocal() as db:
+        check = (await db.execute(select(Check).where(Check.id == check_id))).scalar_one_or_none()
+        if not check or check.status != "done":
+            return "skip"
+        stale = (
+            check.web_deferred_at is not None
+            and datetime.now(timezone.utc) - check.web_deferred_at > timedelta(minutes=30)
+        )
+        if check.web_search_status == "deferred_processing" and not stale:
+            return "skip"
+        if check.web_search_status not in ("deferred", "deferred_processing"):
+            return "skip"
+        # claim: deferred -> deferred_processing (второй воркер увидит и пропустит)
+        check.web_search_status = "deferred_processing"
+        check.web_deferred_at = datetime.now(timezone.utc)
+        await db.commit()
+
+        doc = (await db.execute(
+            select(CheckDocument).where(CheckDocument.check_id == check_id)
+        )).scalar_one_or_none()
+        if not doc:
+            check.web_search_status = "deferred"
+            await db.commit()
+            return "skip"
+        normalized = doc.normalized_text
+        org = (await db.execute(
+            select(Organization).where(Organization.id == check.org_id)
+        )).scalar_one_or_none()
+        existing = list((await db.execute(
+            select(CheckMatch).where(CheckMatch.check_id == check_id)
+        )).scalars().all())
+        covered = {i for m in existing for i in range(m.start_char, m.end_char)}
+        match_opts = MatchOptions(
+            exclude_quotes=bool(check.exclude_quotes),
+            exclude_bibliography=bool(check.exclude_bibliography),
+            min_match_words=int(check.min_match_words or 8),
+        )
+        web_result = await asyncio.to_thread(
+            run_web_search, normalized, check.language or "other", covered, match_opts,
+            org_id=str(check.org_id),
+            org_web_search_enabled=True if org is None else bool(org.web_search_enabled),
+            student_name=check.student_name,
+        )
+
+        if getattr(web_result, "quota_exhausted", False) or web_result.status == "quota":
+            check.web_search_status = "deferred"
+            check.web_search_note = WEB_DEFERRED_NOTE
+            check.web_deferred_at = datetime.now(timezone.utc)
+            await db.commit()
+            return "quota"
+        if web_result.status == "unavailable":
+            check.web_search_status = "deferred"
+            check.web_search_note = WEB_DEFERRED_NOTE
+            await db.commit()
+            return "retry"
+
+        seen = {(m.start_char, m.end_char, (m.source_url or "")) for m in existing}
+        kept = []
+        for m in web_result.matches:
+            key = (m.start_char, m.end_char, (m.source_url or ""))
+            if key in seen:
+                continue
+            seen.add(key)
+            kept.append(m)
+            db.add(CheckMatch(
+                check_id=check_id, corpus_doc_id=None,
+                start_char=m.start_char, end_char=m.end_char,
+                matched_text=m.matched_text, source_title=m.source_title,
+                source_url=m.source_url, source_lang=m.source_lang,
+                match_kind=m.match_kind, score=m.score,
+            ))
+        for hit in web_result.hits:
+            db.add(WebSearchHit(
+                check_id=check_id, query_text=hit.query_text[:500],
+                url=hit.url[:2000], fetched_at=hit.fetched_at,
+                match_excerpt=(hit.match_excerpt or "")[:500],
+                score=float(hit.score or 0), source_title=(hit.source_title or None),
+            ))
+        db.add(WebSearchLog(
+            check_id=check_id, org_id=check.org_id,
+            queries_count=web_result.queries_count, urls_fetched=web_result.urls_fetched,
+            matches_found=web_result.matches_found, status=web_result.status,
+            note=web_result.note,
+        ))
+        all_spans = [SimpleNamespace(start_char=m.start_char, end_char=m.end_char,
+                                     source_url=m.source_url, source_title=m.source_title,
+                                     match_kind=m.match_kind)
+                     for m in existing] + kept
+        if all_spans:
+            from app.services.report_format import sources_count_for_report
+
+            check.similarity_percent = similarity_percent_by_words(normalized, all_spans)
+            check.similarity_sources_count = sources_count_for_report(normalized, all_spans)
+        check.web_search_status = web_result.status
+        check.web_search_note = web_result.note
+        check.web_completed_at = datetime.now(timezone.utc)
+        # Отчёт дописан ночным веб-поиском -> новая версия + уведомление
+        from app.services.report_updates import (
+            bump_report_version,
+            make_report_updated_notification,
+        )
+
+        bump_report_version(check)
+        db.add(
+            make_report_updated_notification(
+                check, similarity_percent=check.similarity_percent
+            )
+        )
+        await db.commit()
+        after = check
+
+    try:
+        await _after_check(after, event="check.web_updated")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[deferred web] webhook {check_id}: {exc}")
+    return "done"
+
+
+async def _after_check(check: Check, event: str = "check.completed") -> None:
     """Fire LMS webhook and Canvas originality. PDF — только при скачивании."""
     secret: str | None = None
     async with AsyncSessionLocal() as db:
@@ -442,7 +642,7 @@ async def _after_check(check: Check) -> None:
             secret = org.webhook_secret
 
     if check.webhook_url:
-        await fire_webhook(check.webhook_url, build_check_payload(check), secret=secret)
+        await fire_webhook(check.webhook_url, build_check_payload(check), secret=secret, event=event)
 
     try:
         from app.services.canvas_report import push_originality_report

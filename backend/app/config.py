@@ -85,15 +85,16 @@ class Settings(BaseSettings):
     WEB_SEARCH_MAX_RETRIES: int = 3
     # В корпус из веба — только отпечаток + excerpt (символов)
     WEB_SEARCH_CORPUS_EXCERPT_CHARS: int = 2000
-    # Стоимость внешних API (USD). Cache hit Brave = 0.
+    # Стоимость внешних API (USD). Cache hit = 0.
     BRAVE_QUERY_COST_USD: float = 0.005
-    # Web search v2 (за флагом; откат — WEB_SEARCH_V2_ENABLED=false):
+    SERPER_QUERY_COST_USD: float = 0.001  # ~5× дешевле Brave
+    # Web search v2 (откат — WEB_SEARCH_V2_ENABLED=false):
     # запросы «ключевые слова + числа», Serper основной / Brave запасной,
     # PDF-источники, прямая проверка сносок, слой пересказа.
     WEB_SEARCH_V2_ENABLED: bool = False
     SERPER_API_KEY: str = ""
-    # Основной движок v2: "brave" (по итогам сравнения 04.12.2026) или "serper"
-    WEB_SEARCH_V2_ENGINE: str = "brave"
+    # Основной движок v2: "serper" (эталон 04.12.2026: тот же recall, быстрее/дешевле)
+    WEB_SEARCH_V2_ENGINE: str = "serper"
     WEB_SEARCH_V2_MAX_QUERIES: int = 40
     WEB_SEARCH_V2_MAX_URLS: int = 20
     # Порог слоя пересказа (rapidfuzz token_set_ratio 0-100, общие числа/редкие слова)
