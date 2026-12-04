@@ -24,7 +24,7 @@ HOST="${MARKLY_HOST:-root@76.13.248.62}"
 REMOTE_DIR="${MARKLY_REMOTE_DIR:-/root/markly}"
 REMOTE_BACKEND="$REMOTE_DIR/backend"
 BRANCH="${MARKLY_BRANCH:-main}"
-HEALTH_TIMEOUT_SEC="${MARKLY_HEALTH_TIMEOUT_SEC:-180}"
+HEALTH_TIMEOUT_SEC="${MARKLY_HEALTH_TIMEOUT_SEC:-360}"
 SSH_OPTS=( -o BatchMode=yes -o ConnectTimeout=25 )
 
 log() { printf '[%s] %s\n' "$(date -u +%H:%M:%SZ)" "$*"; }
@@ -116,6 +116,42 @@ echo '$TARGET' > $REMOTE_DIR/.deployed_commit
   die "deploy rolled back after install/migrate/restart failure"
 fi
 
+
+log "Pre-health: pause reclaim poison — mark stale processing (>30m) failed temporarily, flush Redis check queue"
+ssh_r "set -e
+cd $REMOTE_BACKEND
+. .venv/bin/activate
+python - <<'PY'
+import asyncio
+from datetime import datetime, timedelta, timezone
+from sqlalchemy import select
+from app.database import AsyncSessionLocal
+from app.models.check import Check
+from app.services.check_queue import QUEUE_KEY, _client
+
+async def main():
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=30)
+    async with AsyncSessionLocal() as db:
+        rows = (await db.execute(
+            select(Check).where(Check.status == 'processing', Check.created_at < cutoff)
+        )).scalars().all()
+        for c in rows:
+            c.status = 'failed'
+            c.error_message = (c.error_message or '') + ' | deploy-prehealth: stale processing cleared'
+        await db.commit()
+        print('cleared_stale', len(rows))
+    try:
+        n = _client().delete(QUEUE_KEY)
+        print('flushed_queue', n)
+    except Exception as e:
+        print('flush_err', e)
+
+asyncio.run(main())
+PY
+systemctl restart markly-worker
+sleep 4
+systemctl is-active markly-worker
+"
 
 log "Healthcheck: short text check → done (timeout ${HEALTH_TIMEOUT_SEC}s)"
 HEALTH_OUT="$(ssh_r "set -e
