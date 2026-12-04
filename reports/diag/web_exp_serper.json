@@ -1,0 +1,574 @@
+{
+ "sentences": [
+  {
+   "i": 0,
+   "query": "01.01 2024 01.01 2025 01.01 2026 информация проблемных кредитах Национального комитета статистике",
+   "n_results": 9,
+   "targets": {
+    "cbu.uz": {
+     "rank": 3,
+     "url": "https://cbu.uz/ru/statistics/bankstats/3326242/"
+    }
+   },
+   "top_urls": [
+    "https://cbr.ru/statistics/bank_sector/sors/credit/",
+    "https://halykfinance.kz/download/files/analytics/Potrebkredity.pdf",
+    "https://cbu.uz/ru/statistics/bankstats/3326242/",
+    "https://nationalbank.kz/file/download/130771",
+    "https://xn----dtbeec7ak4ay9j.xn--p1ai/news/zadolzhennost-po-potrebkreditam-prevysila-13-chto-zhdet-zaemshchikov/"
+   ]
+  },
+  {
+   "i": 1,
+   "query": "17.12 2025  сообщения банка httрs рrеss-сеntеr nеws-еn sqb-is-building-а-digitаl-bаnk-fоr-smаll",
+   "n_results": 10,
+   "targets": {},
+   "top_urls": [
+    "https://www.spglobal.com/ratings/en/regulatory/article/-/view/type/HTML/id/3603263",
+    "https://www.google.com/goto?url=CAES2QEBxCJF16mWxZRnGGb418vfqZyBQ8hbFF-DEdD7_FfqhyDq3UE-isKZN8pNGrZn_N5SqFqng3-vlkYx9nmUReWcwsxIHY5AjUx9lReHkLXMaXCjO83aW4qbIN6iMOYi5E22TJO1UwEPzP7GCGx6gCi2g6coX1pEn9-uyqW4wiCDegZWAqxxDHOnt4hAn9e0Lmf_vuTDHh0zmSK2QwTJk8kLUggyFw0vgJg0TmP6VcKn9Ce167grEECvQ5sEdBmv6P9GcR0a56dLpTMQBlUCzGY4uazJ0HrNXn80&gsessionid=MB72PSD8r1H7FyvuYw6SE3M6XlvHEYEMNGWkLiiVj1fWrVJKxmzcSw",
+    "https://www.google.com/goto?url=CAESoQEBxCJF17Aa8VpVGnWlDwBAeWl31n1Kc4-7B5Su55xPg0qHhimflyWGI0GmsrMwW_C-cGREPEECc8LqfvA79g-17YoMKwjzAvXvtEluk9xEh8hJUt-FofkFanHV994QqNbgMysTskzMDmt4WudQplIUQPuL2NAL4a0t6FJzArdP4AJ4omDC3r3J1xkY-U_1e6Pb9UsMjFXDFcHTovAk_OgjJg&gsessionid=MB72PSD8r1H7FyvuYw6SE3M6XlvHEYEMNGWkLiiVj1fWrVJKxmzcSw",
+    "https://www.google.com/goto?url=CAESqAEBxCJF1zyitPUHxQDLgZKBz4XwySIyqcA271WGxDhr83JX_ytS4ceH6lEIcNWgYMUB-8k8BOy7Gm9keLfbEUuHb7CAG5sFfxqM2eDsigTdE8id-x54KXAuYlyoU6H0I1NQwDXADpN4wiVgJo_UNWbzYeE5wZTo5PBmoq5yXKtiWJgjg5Q1R_6eTLYTAleBQdHcNqFE49CEWxXCiuma3cla1OUWnEw0lMk&gsessionid=MB72PSD8r1H7FyvuYw6SE3M6XlvHEYEMNGWkLiiVj1fWrVJKxmzcSw",
+    "https://www.google.com/goto?url=CAESbAHEIkXX5LGByS52VIpfGthqJO32qELmCmHAt_DGy75x4ulcifEwNWxIDRmcMeaiLg1t5dGL4zTOyRVkUIuHEv2dnuQwsM-XTf9U0rPzawqBun9_3bM4Mm0J_EBVFC3TCGGZLwcz73kwtdOXFg&gsessionid=MB72PSD8r1H7FyvuYw6SE3M6XlvHEYEMNGWkLiiVj1fWrVJKxmzcSw"
+   ]
+  },
+  {
+   "i": 2,
+   "query": "2021 2025  1,8  2025  корпоративного банка годы активы выросли раза рентабельность капитала составила",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.cbr.ru/Collection/Collection/File/60843/fs_review_2025.pdf",
+    "https://www.forbes.ru/investicii/556154-cistaa-pribyl-sberbanka-za-2025-god-prevysila-1-7-trln-rublej",
+    "https://www.gazprombank.ru/press/8059345/",
+    "https://www.sberbank.ru/ru/sberpress/analitika_issledovaniya/article?newsID=40d8090c-db08-44bc-a475-a54e2b416be8&blockID=8395751f-c0a8-4eaf-9b4c-edb74c4ff38d&regionID=77&lang=ru&type=NEWS",
+    "https://www.tbank.ru/invest/social/profile/T-Investments/01a6a63b-013d-429c-a26f-e4aad15552aa/"
+   ]
+  },
+  {
+   "i": 3,
+   "query": "1  2024  11,2 % Центрального банка сентября проблемных кредитов Банке развития бизнеса составляла",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://cbr.ru/collection/collection/file/50763/razv_bs_24_09.pdf",
+    "https://www.uzdaily.uz/ru/dolia-problemnykh-kreditov-v-bankakh-uzbekistana-sostavila-38/",
+    "https://uz24.uz/ru/articles/bank-9-10",
+    "https://www.uzdaily.uz/ru/dolia-problemnykh-kreditov-v-bankakh-uzbekistana-sostavila-37/",
+    "https://thebell.io/khorosho-upravlyaemyy-krizis-kak-rossiyskie-banki-kopyat-problemy"
+   ]
+  },
+  {
+   "i": 4,
+   "query": "2.5 Отраслевая структура портфеля таблица позволяет понять секторах сосредоточен кредитный",
+   "n_results": 9,
+   "targets": {
+    "cbu.uz": {
+     "rank": 9,
+     "url": "https://cbu.uz/upload/medialibrary/ee6/Godovoy-otchet.pdf"
+    }
+   },
+   "top_urls": [
+    "https://cbr.ru/Collection/Collection/File/43512/2q_3q_2022.pdf",
+    "https://www.adb.org/sites/default/files/publication/1184041/economic-transformation-tajikistan-country-diagnostic-study-ru.pdf",
+    "https://www.elibrary.imf.org/display/book/9781589068162/9781589068162.pdf",
+    "https://www.biofin.org/sites/default/files/content/publications/BIOFIN%20Workbook%202018%20%28Full%20Version%20-%20Cover%20%26%20Interior%29%20-%20Web_0.pdf",
+    "https://ieg.worldbankgroup.org/sites/default/files/Data/reports/russia_cae_russian.pdf"
+   ]
+  },
+  {
+   "i": 5,
+   "query": "2025  Источник Рассчитано автором основе данных годового отчёта указанных допущениях",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://fmp.msu.ru/attachments/article/211/PRILOZHENIE%206.pdf",
+    "https://www.polytech21.ru/rekomendatsii-po-oformleniyu",
+    "https://t-j.ru/how-to-make-bibliography/",
+    "https://alley-science.ru/primery-oformleniya-spiska-literatury/",
+    "https://rospravojournal.usla.ru/index.php/rp/about/references"
+   ]
+  },
+  {
+   "i": 6,
+   "query": "17 % Сочетание растущей рентабельности достаточности капитала означает банка имеется капитала",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://1fin.ru/Finansovyy_slovary/Dostatochnosty_kapitala",
+    "https://www.tbank.ru/invest/education/courses/cf893144-4b5f-45e3-a835-7c95b99ba1d0/02347d8f-24ca-4fb1-a720-bf5c7184b455/",
+    "https://baike.baidu.com/ru/item/%D0%9A%D0%BE%D1%8D%D1%84%D1%84%D0%B8%D1%86%D0%B8%D0%B5%D0%BD%D1%82%20%D0%B4%D0%BE%D1%81%D1%82%D0%B0%D1%82%D0%BE%D1%87%D0%BD%D0%BE%D1%81%D1%82%D0%B8%20%D0%BA%D0%B0%D0%BF%D0%B8%D1%82%D0%B0%D0%BB%D0%B0/1078543",
+    "https://ru.wikipedia.org/wiki/%D0%9A%D0%BE%D1%8D%D1%84%D1%84%D0%B8%D1%86%D0%B8%D0%B5%D0%BD%D1%82_%D0%B4%D0%BE%D1%81%D1%82%D0%B0%D1%82%D0%BE%D1%87%D0%BD%D0%BE%D1%81%D1%82%D0%B8_%D0%BA%D0%B0%D0%BF%D0%B8%D1%82%D0%B0%D0%BB%D0%B0",
+    "https://fortraders.org/ru/redaktor-rekomenduet/chto-takoe-dostatochnost-kapitala-banka-i-zachem-nuzhny-normativy.html"
+   ]
+  },
+  {
+   "i": 7,
+   "query": "23 % кредитам национальной валюте системе показывает рыночные кредиты малому бизнесу",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://frankmedia.ru/48687",
+    "https://www.bizdrom.com/wp-content/uploads/2025/03/analiticheskij_obzor_kreditovanie-msp_2024-i-prognoz-2025_.pdf",
+    "https://business-magazine.online/fn_1062466.html",
+    "https://biz.nv.ua/finance/obemy-kreditov-dlya-malogo-i-srednego-biznesa-rezko-vyrosli-za-god-novosti-ukrainy-50491731.html",
+    "https://marketing.rbc.ru/articles/7238/"
+   ]
+  },
+  {
+   "i": 8,
+   "query": "1.2  Предлагаемая модель реализует параграфа крупному следует использовать масштаб данные",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://shkola10surgut-r86.gosweb.gosuslugi.ru/netcat_files/userfiles/Kuracheva_OS/Trebovaniya_k_oformleniyu_proekta_kriterii_otsenivaniya_obraztsy.pdf",
+    "https://itslearningakarmazyan.files.wordpress.com/2015/09/trusov_p_v_vvedenie_v_matematicheskoe_modelirovanie.pdf",
+    "https://kasict.ru/sveden/education/Paops/files/54.02.01/54.02.01%20%D0%9F%D1%80%D0%B8%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5%201%20%D0%9F%D0%9C%20(%D0%B1%D0%B5%D0%B7%20%D0%BD%D0%B0%D1%80%D1%83%D1%88%D0%B5%D0%BD%D0%B8%D0%B9).pdf",
+    "https://odin.mgimo.ru/sveden/files/001955.pdf",
+    "https://www.ipcc.ch/site/assets/uploads/2018/08/TAR_syrfull_ru.pdf"
+   ]
+  },
+  {
+   "i": 9,
+   "query": "0,9 % 13,3 % году сознательно замедлил кредитование портфель сократился росте рынка рыночная",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.interfax.ru/business/1128221",
+    "https://penzasmi.ru/news/127876/v-rossii-zamedlilsya-rost-potrebitelskogo-kreditovaniya",
+    "https://www.kommersant.ru/doc/9148201",
+    "https://www.finam.ru/publications/item/portfel-potrebitelskikh-kreditov-vyros-do-13-trln-rubley-no-tempy-padayut-20261026-1757/",
+    "https://marketpower.pro/publications/sberbank-v-oktiabre-zamedlil-rost-korporativnogo-i-roznichnogo-kreditovaniia"
+   ]
+  },
+  {
+   "i": 10,
+   "query": "2025  банками показало банки сделавшие ставку массовые сегменты быстрее ухудшения",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://bdm.ru/publicacii/rossiiskie-banki-finansovye-itogi-9-mesyatsev-2025-goda-20694",
+    "https://thebell.io/khorosho-upravlyaemyy-krizis-kak-rossiyskie-banki-kopyat-problemy",
+    "https://expert.ru/finance/banki-kopyat-prosrochku",
+    "https://halykfinance.kz/analiticheskiy-tsentr/obzor-razvitiya-bankovskogo-sektora-2018-2025-disbalans-dinamiki-roznichnogo-i-korporativnogo-sektorov.html",
+    "https://www.finversia.ru/publication/ocenka/banki-v-2025-godu-162025"
+   ]
+  },
+  {
+   "i": 11,
+   "query": "2025  93 % 48 % 44 % факторинговых операций года пришлось банки промышленность торговлю услуги",
+   "n_results": 9,
+   "targets": {
+    "cbu.uz": {
+     "rank": 4,
+     "url": "https://cbu.uz/upload/medialibrary/ded/k3lrh194iz4934w1hzgsdw3obmrrdvn0/Godovoy-otchet-2025.pdf"
+    }
+   },
+   "top_urls": [
+    "https://www.uzdaily.uz/ru/obem-faktoringovykh-uslug-v-uzbekistane-dostig-95-trln-sumov/",
+    "https://www.cbr.ru/Collection/Collection/File/59752/ar_2025.pdf",
+    "https://eastrussia.ru/news/faktoring-v-dfo-v-2025-godu-portfel-sokratilsya-na-chetvert/",
+    "https://cbu.uz/upload/medialibrary/ded/k3lrh194iz4934w1hzgsdw3obmrrdvn0/Godovoy-otchet-2025.pdf",
+    "https://www.uzdaily.uz/ru/obem-faktoringovykh-uslug-v-uzbekistane-dostig-4-trln-sumov-v-pervom-polugodii-2025-goda/"
+   ]
+  },
+  {
+   "i": 12,
+   "query": "2025  наградами Еurоmоnеу назвал лучшим Узбекистана издание Digitаl Ваnkеr финансистом",
+   "n_results": 9,
+   "targets": {
+    "sqb.uz": {
+     "rank": 3,
+     "url": "https://sqb.uz/uz/press-center/news-ru/uzpromstroybank-udostoen-trekh-prestizhnykh-nagrad-mezhdunarodnogo-izdaniya-euromoney/?srsltid=AY6E961bA3hsup3mWMtTOc9X8TvWCo0TC20VRt3wzpyJHpTGzXFC3zzT"
+    },
+    "euromoney.com": {
+     "rank": 5,
+     "url": "https://www.euromoney.com/article/2dcq5xfaaaieisfzvmoe9/awards/awards-for-excellence/awards-for-excellence-country-winners-uzbekistan/"
+    }
+   },
+   "top_urls": [
+    "https://www.facebook.com/gazetauz/posts/uzum-bank-%D0%B1%D1%8B%D0%BB-%D0%BF%D1%80%D0%B8%D0%B7%D0%BD%D0%B0%D0%BD-%D0%BB%D1%83%D1%87%D1%88%D0%B8%D0%BC-%D0%B1%D0%B0%D0%BD%D0%BA%D0%BE%D0%BC-%D1%83%D0%B7%D0%B1%D0%B5%D0%BA%D0%B8%D1%81%D1%82%D0%B0%D0%BD%D0%B0-%D0%B2-%D1%80%D0%B0%D0%BC%D0%BA%D0%B0%D1%85-33-%D0%B9-%D0%B5%D0%B6%D0%B5%D0%B3%D0%BE%D0%B4%D0%BD%D0%BE%D0%B9-%D0%BF%D1%80%D0%B5%D0%BC%D0%B8%D0%B8-b/1459918226179256/",
+    "https://www.facebook.com/alliedbankpk/videos/allied-bank-wins-euromoney-awards-for-excellence-2025-pakistans-best-digital-ban/4083454921896786/",
+    "https://sqb.uz/uz/press-center/news-ru/uzpromstroybank-udostoen-trekh-prestizhnykh-nagrad-mezhdunarodnogo-izdaniya-euromoney/?srsltid=AY6E961bA3hsup3mWMtTOc9X8TvWCo0TC20VRt3wzpyJHpTGzXFC3zzT",
+    "https://api.uzcard.uz/news/uzcard_receives_award_from_central_bank/",
+    "https://www.euromoney.com/article/2dcq5xfaaaieisfzvmoe9/awards/awards-for-excellence/awards-for-excellence-country-winners-uzbekistan/"
+   ]
+  },
+  {
+   "i": 13,
+   "query": "36,5 % 13,4 % Агробанк нарастил портфель вышел второе место системе Народный тогда",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.uzdaily.uz/ru/kapitalbank-voshel-v-chetverku-krupneishikh-bankov-uzbekistana/",
+    "https://uz24.uz/ru/articles/agrobank-26-2-4",
+    "https://prg.kz/document/?doc_id=30047063",
+    "https://agrobank.uz/ru/about/press-center/agrobank-atb-boshqaruvining-2021-yil-yakunlari-va-2022-yil-rejalariga-bag-ishlangan-ochiq-hisoboti-o",
+    "https://mail.kz/kz/news/economic/narodnyi-bank-kazahstana-prodolzhaet-demonstrirovat-uverennye-pokazateli-pribylnosti"
+   ]
+  },
+  {
+   "i": 14,
+   "query": "2,5 % 2.3 государственных банков доля ниже любого другого банка таблицы среднего",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://quizlet.com/ru/1132629665/210-%D1%84%D0%BE%D0%BD%D0%B4%D0%BE%D0%B2%D1%8B%D0%B9-%D1%80%D1%8B%D0%BD%D0%BE%D0%BA-%D0%B1%D0%B0%D0%BD%D0%BA%D0%B8-flash-cards/",
+    "https://soc10-vpr.sdamgia.ru/test?id=23155",
+    "https://soc-ege.sdamgia.ru/problem?id=44339",
+    "https://soc-ege.sdamgia.ru/problem?id=10293",
+    "https://studbooks.net/2240467/matematika_himiya_fizika/variant"
+   ]
+  },
+  {
+   "i": 15,
+   "query": "1,16  2,46  активных клиентов банка превысило пользователей мобильного приложения Моbilе",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.sberbank.ru/ru/sberpress/all/article?newsID=ff76f6d5-6c16-4683-9d23-d4896b4d0505&blockID=1303&regionID=77&lang=ru",
+    "https://www.tver.kp.ru/daily/26407.4/3282359/",
+    "https://goahead.ai/goawards/gobanking2023/cases/Go_Banking_2022.pdf",
+    "https://www.content-review.com/articles/31509/",
+    "https://futurebanking.ru/post/2743"
+   ]
+  },
+  {
+   "i": 16,
+   "query": "8 % Сделаны следующие допущения валовой кредитный портфель банка растёт темпов",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://cbr.ru/press/event/?id=23459",
+    "https://alfabank.ru/alfa-investor/t/tsb-rost-korporativnogo-kreditnogo-portfelya-zamedlilsya/",
+    "https://www.e-rej.ru/upload/iblock/457/45768add59ed7c9e013d9eee87f2623d.pdf",
+    "https://www.nbkr.kg/DOC/10082009/000000000001960.pdf",
+    "https://www.cbr.ru/press/event/?id=32862"
+   ]
+  },
+  {
+   "i": 17,
+   "query": "2024 2025  учитывает избранную банком политику умеренного средняя задолженность одного клиента",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.consultant.ru/document/cons_doc_LAW_517367/df08fa7552b11b107e5e8c981a38303da81f229e/",
+    "https://cbr.ru/finstab/instruments/makroprudencialnye-limity/",
+    "https://www.sberbank.ru/ru/sberpress/all/article?newsID=e2ef3490-5cc8-46d3-87b0-c8f9902b97c3&blockID=1303&regionID=17&lang=ru&type=NEWS",
+    "https://www.consultant.ru/document/cons_doc_LAW_461108/",
+    "https://arb.ru/banks/analitycs/-10709722/"
+   ]
+  },
+  {
+   "i": 18,
+   "query": "14,7 % доля кредитном портфеле банка почти полтора результата инерционного сценария",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.cbr.ru/Queries/XsltBlock/File/131643/-1/2628",
+    "https://www.vedomosti.ru/opinion/articles/2011/12/27/rezat_poka_ne_pozdno",
+    "https://14.ru/text/economics/2026/11/18/76772414/",
+    "https://papers.ssrn.com/sol3/Delivery.cfm/SSRN_ID2970919_code2033923.pdf?abstractid=2970919&mirid=1",
+    "https://bcs-express.ru/novosti-i-analitika/rossiyskiy-rynok/tsb-portfel-kreditov-zastroishchikam-za-9-mesiatsev-vyros-na-14"
+   ]
+  },
+  {
+   "i": 19,
+   "query": "3 % портфелю оцениваются почти вдвое среднего портфелю уровня отчислений резервы",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://frankrg.com/news/finansovye-novosti-s-21-po-27-noyabrya-itogi-nedeli",
+    "https://www.tbank.ru/invest/social/profile/T-Investments/otchet-bspb-huzhe-ozhidanij-ponizhaem-celevuyu-cenu/",
+    "http://www.cbr.ru/Collection/Collection/File/62467/razv_bs_26_09.pdf",
+    "https://www.consultant.ru/document/cons_doc_LAW_535025/4e58f22f23f69ae74311e3031a018f3d999e219e/",
+    "https://papers.ssrn.com/sol3/Delivery.cfm/SSRN_ID2608920_code2033923.pdf?abstractid=2608920&mirid=1"
+   ]
+  },
+  {
+   "i": 20,
+   "query": "55 выявлено структурное противоречие кредитной политики сегменте высокая валютных кредитов",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.cbr.ru/Queries/XsltBlock/File/87500/-1/2451",
+    "https://cifra-economics.ru/media/articles/25740.xml",
+    "https://www.nbrb.by/bv/articles/10109.pdf",
+    "https://financetp.fa.ru/jour/article/view/3724",
+    "https://papers.ssrn.com/sol3/Delivery.cfm/SSRN_ID2802446_code2556600.pdf?abstractid=2802446&mirid=1"
+   ]
+  },
+  {
+   "i": 21,
+   "query": "1  2026  позволяющей предпринимателю подавать заявку сразу несколько банков внедрении декабря",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://cbr.ru/press/event/?id=28242",
+    "https://fincult.info/news/chto-izmenitsya-dlya-vashikh-finansov-v-2026-godu/",
+    "https://mfc-19.ru/press/news/text-32156.html",
+    "https://tochka.com/news/",
+    "https://www.banki.ru/news/daytheme/?id=11027858"
+   ]
+  },
+  {
+   "i": 22,
+   "query": "2024  2025 Источник Составлено автором данным Центрального Республики Узбекистан годовые отчёты",
+   "n_results": 9,
+   "targets": {
+    "cbu.uz": {
+     "rank": 1,
+     "url": "https://cbu.uz/upload/medialibrary/ded/k3lrh194iz4934w1hzgsdw3obmrrdvn0/Godovoy-otchet-2025.pdf"
+    }
+   },
+   "top_urls": [
+    "https://cbu.uz/upload/medialibrary/ded/k3lrh194iz4934w1hzgsdw3obmrrdvn0/Godovoy-otchet-2025.pdf",
+    "https://buxdu.uz/ru/novosti/9045/9045/",
+    "https://www.researchgate.net/publication/415117495_SOVREMENNOE_SOSTOANIE_I_STRUKTURA_RYNKA_NEDVIZIMOSTI_V_RESPUBLIKE_UZBEKISTAN",
+    "https://esiconf.org/index.php/MRIATS/article/download/8093/8084/15575",
+    "https://newtashkent.uz/financial-report"
+   ]
+  },
+  {
+   "i": 23,
+   "query": "10,1 % банковские кредиты подавали заявку кредит средние предприятия обладают существенным",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.roseltorg.ru/knowledge_db/services/article/chto-takoe-kredit-na-razvitie-biznesa-i-kak-ego-poluchit-v-roseltorgfinansovyy-servis",
+    "https://www.vtb.ru/malyj-biznes/kredity-i-garantii/",
+    "https://www.sravni.ru/biznes-kredity/",
+    "https://gba.business.ru/blog/vidy-kreditov-dlya-malogo-i-srednego-biznesa/",
+    "https://fincult.info/article/pochemu-banki-otkazyvayut-predprinimatelyam-v-kredite/"
+   ]
+  },
+  {
+   "i": 24,
+   "query": "31 % управленческой сегментации банка приходится около кредитного портфеля однако четверти",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.cbr.ru/Collection/Collection/File/50640/analytical_review_bs-2024-2.pdf",
+    "http://documents1.worldbank.org/curated/en/813871468132578790/txt/518050RUSSIAN0085317B00PUBLIC00SMEF.txt",
+    "https://halykfinance.kz/analiticheskiy-tsentr/obzor-razvitiya-bankovskogo-sektora-2018-2025-disbalans-dinamiki-roznichnogo-i-korporativnogo-sektorov.html",
+    "https://frankmedia.ru/303749",
+    "https://studfile.net/preview/13717893/page:24/"
+   ]
+  },
+  {
+   "i": 25,
+   "query": "2020 2025  Республики Узбекистан годы предусматривавшим сокращение доли государства банковском секторе",
+   "n_results": 9,
+   "targets": {
+    "cbu.uz": {
+     "rank": 4,
+     "url": "https://cbu.uz/upload/iblock/4bf/PF_5992-rus.pdf"
+    }
+   },
+   "top_urls": [
+    "https://lex.uz/docs/4811037?ONDATE=18.03.2022",
+    "https://nrm.uz/contentf?doc=624356_ukaz_prezidenta_respubliki_uzbekistan_ot_12_05_2020_g_n_up-5992_o_strategii_reformirovaniya_bankovskoy_sistemy_respubliki_uzbekistan_na_2020-2025_gody&products=1_vse_zakonodatelstvo_uzbekistana",
+    "https://president.uz/ru/lists/view/3570",
+    "https://cbu.uz/upload/iblock/4bf/PF_5992-rus.pdf",
+    "https://lex.uz/ru/doc-passport/4811037"
+   ]
+  },
+  {
+   "i": 26,
+   "query": "1 2025  облигаций дополнительного капитала первого уровня ноябре агентство Мооdу присвоило",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://cbonds.ru/news/4187783/",
+    "https://raexpert.ru/researches/ua/debt_market_1q2025/",
+    "https://finance.mail.ru/article/ezhenedelnyj-obzor-rynka-akcij-i-obligacij-ot-1-noyabrya-2025-68558261/",
+    "https://www.finam.ru/publications/item/kakie-obligatsii-interesny-dlya-pokupki-v-noyabre-20251101-1627/",
+    "https://www.moex.com/s28"
+   ]
+  },
+  {
+   "i": 27,
+   "query": "7,5 % 2,5 Расхождение между долей кредитов третьей стадии МСФО данным Центрального",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://ifrs-audit.ru/?p=62",
+    "https://fin-accounting.ru/articles/2021/ifrs-9-review-classification-and-measurement-requirements",
+    "https://futurebanking.ru/fpage/reglamentbank/book_59",
+    "https://delprof.ru/press-center/experts-pubs/msfo-ifrs-9-finansovye-instrumenty-osobennosti-razrabotki-fayla-e-tool-dlya-rascheta-rezervov/",
+    "https://fin-accounting.ru/articles/2020/ifrs-reporting-2019-ifrs-9-accounting-policies-financing-activities"
+   ]
+  },
+  {
+   "i": 28,
+   "query": "2025  36,5 % 13,4 % тенденцией Агробанк году нарастил портфель Народный банк этом качество",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://halykfinance.kz/download/files/analytics/banks_072025.pdf",
+    "https://www.instagram.com/reel/DWnWh7yjJ2p/",
+    "https://fbroker.kz/analytics/analytics-article/narodnyi-bank-otcet-za-3-i-kvartal-2026-goda-ru-2",
+    "https://www.fitchratings.com/research/ru/banks/fitch-affirms-jsc-halyk-bank-at-bbb-outlook-stable-22-09-2025",
+    "https://dknews.kz/ru/finansy/387754-aktivy-kazahstanskih-bankov-prevyshayut-70-trillionov"
+   ]
+  },
+  {
+   "i": 29,
+   "query": "5  2019  580  Базовую правовую образуют Закон банках банковской деятельности ноября ЗРУ-",
+   "n_results": 9,
+   "targets": {
+    "cbu.uz": {
+     "rank": 6,
+     "url": "https://cbu.uz/ru/press_center/news/76124/"
+    }
+   },
+   "top_urls": [
+    "https://lex.uz/ru/docs/4581971?ONDATE=29.06.2026%2000",
+    "https://nrm.uz/contentf?doc=604838_&products=1_vse_zakonodatelstvo_uzbekistana",
+    "https://prg.kz/document/?doc_id=39675974",
+    "https://uba.uz/ru/documents/2972/",
+    "https://azizovpartners.uz/ru/memos/bankovskaya-sistema-v-uzbekistane/"
+   ]
+  },
+  {
+   "i": 30,
+   "query": "73  65 % государственных финансовых институтов кредитовании сектора рост доли небанковских кредитных",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.imf.org/ru/blogs/articles/2025/10/14/growth-of-nonbanks-is-revealing-new-financial-stability-risks",
+    "https://www.cbr.ru/Collection/Collection/File/60843/fs_review_2025.pdf",
+    "https://www.consultant.ru/document/cons_doc_LAW_461108/7f099c7a01daa10c8c7c6fa8d3c645a658e3b29d/",
+    "https://papers.ssrn.com/sol3/Delivery.cfm/SSRN_ID3711405_code2033923.pdf?abstractid=3711405&mirid=1",
+    "https://www.interfax.ru/business/1099523"
+   ]
+  },
+  {
+   "i": 31,
+   "query": "2026  67 % данным Центрального банка начало года приходилось кредитов экономике означает",
+   "n_results": 9,
+   "targets": {
+    "cbu.uz": {
+     "rank": 4,
+     "url": "https://cbu.uz/upload/medialibrary/ddf/lvnsmpnn1frdtvkeeqybtuwsoie3cbz7/Osnovnye-napravleniya_DKP.pdf"
+    }
+   },
+   "top_urls": [
+    "https://cbr.ru/content/document/file/180751/on_2026(2027-2028).pdf",
+    "https://www.imf.org/annual-report/2026/pdfs/russian-imf-annual-report-2026.pdf",
+    "https://www.spglobal.com/ratings/en/regulatory/article/-/view/type/HTML/id/3538067",
+    "https://cbu.uz/upload/medialibrary/ddf/lvnsmpnn1frdtvkeeqybtuwsoie3cbz7/Osnovnye-napravleniya_DKP.pdf",
+    "https://storage.consultant.ru/ondb/attachments/202610/29/PolitikaDKP29102026_kck.pdf"
+   ]
+  },
+  {
+   "i": 32,
+   "query": "2024  интегрированные годовые отчёты банка которых раздельно представлены направления микро-",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.agana.ru/upload/iblock/d35/287ycijepng30xu35ru156wbsgryi3a0/%D0%91%D1%83%D1%85%D0%B3%D0%B0%D0%BB%D1%82%D0%B5%D1%80%D1%81%D0%BA%D0%B0%D1%8F%20(%D1%84%D0%B8%D0%BD%D0%B0%D0%BD%D1%81%D0%BE%D0%B2%D0%B0%D1%8F)%20%D0%BE%D1%82%D1%87%D0%B5%D1%82%D0%BD%D0%BE%D1%81%D1%82%D1%8C%20%D0%B7%D0%B0%202024%20%D0%B3%D0%BE%D0%B4.pdf",
+    "https://static.fmgsuite.com/media/documents/f0579b9b-2216-4b1d-bfef-0e819c811e0c.pdf",
+    "https://disk.yandex.ru/d/CgLjHFcaLWrjkQ",
+    "https://cdn.tbank.ru/static/documents/724f5d58-cb93-443b-a7eb-72da6d42fe74.pdf",
+    "https://research.rencap.ru/report/12028"
+   ]
+  },
+  {
+   "i": 33,
+   "query": "2024 2025  МСФО годы интегрированные годовые отчёты банка инвестиционные презентации статистические",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://t-technologies.ru/results/",
+    "https://www.ipotekabank.uz/ru/about/investors/shai_finain/",
+    "https://www.vtb.ru/ir/statements/results/",
+    "https://xn--90ab5f.xn--p1ai/investoram/otchetnost/MCFO/",
+    "https://iib.int/ru/for-investors/disclosure"
+   ]
+  },
+  {
+   "i": 34,
+   "query": "2025  Сопоставление показывает году крупнейшие государственные банки двигались разным траекториям",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.profbanking.com/news/191-2026/5555-top1000-2026",
+    "https://cbr.ru/content/document/file/180751/on_2026(2027-2028).pdf",
+    "https://www.kommersant.ru/doc/8270555",
+    "https://www.banki.ru/news/daytheme/?id=11017862",
+    "https://www.wipo.int/web-publications/global-innovation-index-2026-executive-version/ru/gii-2026-at-a-glance.html"
+   ]
+  },
+  {
+   "i": 35,
+   "query": "2.1  Если параграф ответил вопрос позиции входит сегмент задача настоящего",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://arxiv.org/html/1905.10210v1",
+    "https://www.pefa.org/libraries/epub.js/reader/index.html?bookPath=/sites/default/files/resources/epub/PEFA%20Framework_English_RU_after%20proofing%20w%20t2.7.epub",
+    "https://www.wipo.int/documents/d/standards/docs-ru-03-26-01-ru-v2-0.pdf",
+    "https://library.wmo.int/viewer/42513/download?file=1100_ru.pdf&type=pdf&navigator=1",
+    "https://video.ittensive.com/programmer-basic/ege09.pdf"
+   ]
+  },
+  {
+   "i": 36,
+   "query": "2024  организационным шагом году выделил средний бизнес отдельное направление разработал",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://sberbusiness.live/publications/kak-predprinimatelyu-vistroit-otdel-prodazh-kotorii-upravlyaetsya-na-osnove-dannih",
+    "https://www.hse.ru/edu/vkr/125425613",
+    "https://www.kommersant.ru/doc/3076093",
+    "https://www.kommersant.ru/doc/1284579",
+    "https://www.gd.ru/articles/12847-novyy-vektor-razvitiya-kompanii-kak-vybrat-i-ne-oshibitsya"
+   ]
+  },
+  {
+   "i": 37,
+   "query": "2025  Источник Рассчитано автором данным интегрированного годового отчёта Промстройбанк",
+   "n_results": 9,
+   "targets": {
+    "sqb.uz": {
+     "rank": 8,
+     "url": "https://sqb.uz/for-investors/reports/annual-report-ru/?srsltid=AY6E961NVYWpBMMGnrRBlnRPsmnDmUAyXfHC2oSWOuPjzhgvZXDUB25K"
+    }
+   },
+   "top_urls": [
+    "https://www.cbr.ru/Collection/Collection/File/59752/ar_2025.pdf",
+    "https://www.sibur.ru/ru/press-center/news-and-press/sibur-predstavil-integrirovannyy-godovoy-otchet-30-let-20-regionov-odna-komanda/",
+    "https://www.spglobal.com/ratings/en/regulatory/article/-/view/type/HTML/id/3603717",
+    "https://www.sberbank.ru/ru/sberpress/esg/article?newsID=709de974-a061-471f-86ff-25525f3b9251&blockID=ff036e8f-6beb-4d62-b4e7-4c3e0a22b553&regionID=77&lang=ru&type=NEWS",
+    "https://baike.baidu.com/ru/item/%D0%93%D0%BE%D0%B4%D0%BE%D0%B2%D0%BE%D0%B9%20%D0%BE%D1%82%D1%87%D0%B5%D1%82%20%D0%BE%D0%B1%20%D1%83%D1%81%D1%82%D0%BE%D0%B9%D1%87%D0%B8%D0%B2%D0%BE%D0%BC%20%D1%80%D0%B0%D0%B7%D0%B2%D0%B8%D1%82%D0%B8%D0%B8%20Industrial%20Bank%20%D0%B7%D0%B0%202025%20%D0%B3%D0%BE%D0%B4/3644441"
+   ]
+  },
+  {
+   "i": 38,
+   "query": "2025  14,9 % Однако итогам данным Банка России объём кредитов сократился портфель",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.cbr.ru/press/event?id=33028",
+    "https://ria.ru/20251230/rossija-2065549709.html",
+    "https://fskmb.ru/about/news/item/10585/",
+    "https://expert.ru/ekonomika/predprinimateli-deneg-ne-berut",
+    "https://www.kommersant.ru/doc/8419432"
+   ]
+  },
+  {
+   "i": 39,
+   "query": "2024 использовать фондирования облигации национальной валюте опыт выпуска которых получил",
+   "n_results": 9,
+   "targets": {},
+   "top_urls": [
+    "https://www.spglobal.com/ratings/ru/regulatory/article/-/view/type/HTML/id/3335700",
+    "https://www.ifc.org/ru/pressroom/2024/28033",
+    "https://www.gazeta.uz/ru/2024/04/01/currency-bonds/",
+    "https://www.cbr.ru/Content/Document/File/177192/ofv_20250611.pdf",
+    "https://www.unescap.org/sites/default/d8files/event-documents/Tajikistan%20Concept%20Note%20_Thematic%20Bond%20Issuance%20Training%20%28Russian%29_1.pdf"
+   ]
+  }
+ ],
+ "calls": 40
+}
