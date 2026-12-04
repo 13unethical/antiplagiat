@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 QUEUE_KEY = os.environ.get("MARKLY_CHECK_QUEUE", "markly:checks")
 ARCHIVE_QUEUE_KEY = os.environ.get("MARKLY_ARCHIVE_QUEUE", "markly:archive")
+WEB_QUEUE_KEY = os.environ.get("MARKLY_WEB_QUEUE", "markly:web-deferred")
 
 
 def _redis_url() -> str:
@@ -72,6 +73,19 @@ def enqueue_archive(batch_id: uuid.UUID) -> bool:
 
 
 
+
+
+
+def enqueue_web_deferred(check_id: uuid.UUID) -> bool:
+    """Веб-часть проверки ждёт ночи (дневной лимит Brave исчерпан)."""
+    try:
+        r = _client()
+        r.lrem(WEB_QUEUE_KEY, 0, str(check_id))
+        r.rpush(WEB_QUEUE_KEY, str(check_id))
+        return True
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Redis enqueue web-deferred failed: %s", exc)
+        return False
 
 # ── Lock одной проверки (защита от параллельных дублей) ──────────────────────
 
