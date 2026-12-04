@@ -35,8 +35,8 @@ logger = logging.getLogger(__name__)
 # Шумные агрегаторы/зеркала — не скачиваем из поисковой выдачи (библиографию не режем).
 _NOISE_HOST_SUFFIXES = (
     "urbc.ru", "volpromex.ru", "deloros.ru", "themoscowtimes.com",
-    "example.com", "example.org", "reddit.com", "quora.com",
-    "pinterest.com", "facebook.com", "vk.com", "ok.ru",
+    "ru.themoscowtimes.com", "example.com", "example.org",
+    "reddit.com", "quora.com", "pinterest.com", "facebook.com", "vk.com", "ok.ru",
 )
 
 
@@ -979,8 +979,11 @@ def run_web_search(
                     query = scrub_pii_for_web(query, student_name=name)
                 if len(query) >= 20:
                     queries.append(query)
-        queries = queries[: (settings.WEB_SEARCH_V2_MAX_QUERIES if v2
-                             else settings.WEB_SEARCH_MAX_QUERIES)]
+        max_q = settings.WEB_SEARCH_V2_MAX_QUERIES if v2 else settings.WEB_SEARCH_MAX_QUERIES
+        # Ускорение: если в тексте уже много прямых URL — меньше поисковых запросов
+        if v2 and len(extract_reference_urls(normalized_text, limit=25)) >= 8:
+            max_q = min(max_q, 20)
+        queries = queries[:max_q]
 
         # Фаза A: Brave — кэш последовательно, сеть параллельно (QPS — внутри brave_search)
         from concurrent.futures import ThreadPoolExecutor, as_completed

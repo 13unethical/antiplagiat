@@ -1,0 +1,422 @@
+{
+  "mode": "v2_brave",
+  "n_works": 12,
+  "host_recall": 0.2917,
+  "expected_host_slots": 48,
+  "hit_host_slots": 14,
+  "false_host_total": 17,
+  "avg_false_per_work": 1.417,
+  "time_avg_s": 74.11,
+  "time_max_s": 147.37,
+  "time_p50_s": 65.9,
+  "by_kind": {
+    "exact": {
+      "exp": 21,
+      "hit": 7,
+      "recall": 0.333
+    },
+    "paraphrase": {
+      "exp": 18,
+      "hit": 7,
+      "recall": 0.389
+    },
+    "number_paraphrase": {
+      "exp": 15,
+      "hit": 3,
+      "recall": 0.2
+    }
+  },
+  "by_host": {
+    "anhor.uz": {
+      "exp": 3,
+      "hit": 1,
+      "recall": 0.333
+    },
+    "cbu.uz": {
+      "exp": 5,
+      "hit": 1,
+      "recall": 0.2
+    },
+    "cyberleninka.ru": {
+      "exp": 7,
+      "hit": 5,
+      "recall": 0.714
+    },
+    "daryo.uz": {
+      "exp": 5,
+      "hit": 0,
+      "recall": 0.0
+    },
+    "gazeta.uz": {
+      "exp": 4,
+      "hit": 1,
+      "recall": 0.25
+    },
+    "kun.uz": {
+      "exp": 2,
+      "hit": 1,
+      "recall": 0.5
+    },
+    "lex.uz": {
+      "exp": 3,
+      "hit": 0,
+      "recall": 0.0
+    },
+    "spot.uz": {
+      "exp": 3,
+      "hit": 1,
+      "recall": 0.333
+    },
+    "sqb.uz": {
+      "exp": 3,
+      "hit": 2,
+      "recall": 0.667
+    },
+    "stat.uz": {
+      "exp": 13,
+      "hit": 4,
+      "recall": 0.308
+    },
+    "uza.uz": {
+      "exp": 2,
+      "hit": 0,
+      "recall": 0.0
+    },
+    "ziyonet.uz": {
+      "exp": 4,
+      "hit": 1,
+      "recall": 0.25
+    }
+  },
+  "by_footnotes": {
+    "with_fn": {
+      "recall": 0.524,
+      "avg_s": 85.16,
+      "n": 6
+    },
+    "no_fn": {
+      "recall": 0.111,
+      "avg_s": 63.06,
+      "n": 6
+    }
+  },
+  "works": [
+    {
+      "id": "work_00",
+      "with_footnotes": true,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz"
+      ],
+      "found_hosts": [
+        "cyberleninka.ru"
+      ],
+      "hit_hosts": [
+        "cyberleninka.ru"
+      ],
+      "false_hosts": [],
+      "recall": 0.5,
+      "status": "ok",
+      "queries": 0,
+      "urls_fetched": 29,
+      "matches": 2,
+      "seconds": 80.85
+    },
+    {
+      "id": "work_01",
+      "with_footnotes": false,
+      "expected_hosts": [
+        "anhor.uz",
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "found_hosts": [
+        "buxgalter.uz"
+      ],
+      "hit_hosts": [],
+      "false_hosts": [
+        "buxgalter.uz"
+      ],
+      "recall": 0.0,
+      "status": "ok",
+      "queries": 0,
+      "urls_fetched": 28,
+      "matches": 1,
+      "seconds": 70.46
+    },
+    {
+      "id": "work_02",
+      "with_footnotes": true,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "lex.uz",
+        "stat.uz"
+      ],
+      "found_hosts": [
+        "epidemiology-journal.ru",
+        "stat.uz",
+        "static-0.minzdrav.gov.ru",
+        "tadqiqot.uz",
+        "who.int"
+      ],
+      "hit_hosts": [
+        "stat.uz"
+      ],
+      "false_hosts": [
+        "epidemiology-journal.ru",
+        "static-0.minzdrav.gov.ru",
+        "tadqiqot.uz",
+        "who.int"
+      ],
+      "recall": 0.25,
+      "status": "ok",
+      "queries": 40,
+      "urls_fetched": 29,
+      "matches": 18,
+      "seconds": 147.37
+    },
+    {
+      "id": "work_03",
+      "with_footnotes": false,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "sqb.uz",
+        "stat.uz",
+        "uza.uz"
+      ],
+      "found_hosts": [
+        "dissovet2.urfu.ru"
+      ],
+      "hit_hosts": [],
+      "false_hosts": [
+        "dissovet2.urfu.ru"
+      ],
+      "recall": 0.0,
+      "status": "ok",
+      "queries": 39,
+      "urls_fetched": 18,
+      "matches": 1,
+      "seconds": 85.35
+    },
+    {
+      "id": "work_04",
+      "with_footnotes": true,
+      "expected_hosts": [
+        "cbu.uz",
+        "sqb.uz",
+        "stat.uz"
+      ],
+      "found_hosts": [
+        "cbu.uz",
+        "sqb.uz"
+      ],
+      "hit_hosts": [
+        "cbu.uz",
+        "sqb.uz"
+      ],
+      "false_hosts": [],
+      "recall": 0.667,
+      "status": "ok",
+      "queries": 40,
+      "urls_fetched": 19,
+      "matches": 2,
+      "seconds": 93.39
+    },
+    {
+      "id": "work_05",
+      "with_footnotes": false,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz",
+        "kun.uz"
+      ],
+      "found_hosts": [
+        "rus-a-z-sonnik-melnikov.slovaronline.com"
+      ],
+      "hit_hosts": [],
+      "false_hosts": [
+        "rus-a-z-sonnik-melnikov.slovaronline.com"
+      ],
+      "recall": 0.0,
+      "status": "ok",
+      "queries": 40,
+      "urls_fetched": 20,
+      "matches": 99,
+      "seconds": 62.29
+    },
+    {
+      "id": "work_06",
+      "with_footnotes": true,
+      "expected_hosts": [
+        "anhor.uz",
+        "daryo.uz",
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "found_hosts": [
+        "anhor.uz",
+        "etalonline.by",
+        "katavivan.ru",
+        "legalacts.ru",
+        "mgutu.ru",
+        "pravo.by",
+        "spot.uz",
+        "stat.uz",
+        "trudgrodno.gov.by",
+        "uzdaily.uz",
+        "ziyonet.uz"
+      ],
+      "hit_hosts": [
+        "anhor.uz",
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "false_hosts": [
+        "etalonline.by",
+        "katavivan.ru",
+        "legalacts.ru",
+        "mgutu.ru",
+        "pravo.by",
+        "trudgrodno.gov.by",
+        "uzdaily.uz"
+      ],
+      "recall": 0.8,
+      "status": "ok",
+      "queries": 20,
+      "urls_fetched": 26,
+      "matches": 13,
+      "seconds": 65.9
+    },
+    {
+      "id": "work_07",
+      "with_footnotes": false,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "lex.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "found_hosts": [
+        "gazeta.uz",
+        "staff.tiiame.uz",
+        "zamin.uz"
+      ],
+      "hit_hosts": [
+        "gazeta.uz"
+      ],
+      "false_hosts": [
+        "staff.tiiame.uz",
+        "zamin.uz"
+      ],
+      "recall": 0.2,
+      "status": "ok",
+      "queries": 39,
+      "urls_fetched": 33,
+      "matches": 3,
+      "seconds": 50.58
+    },
+    {
+      "id": "work_08",
+      "with_footnotes": true,
+      "expected_hosts": [
+        "gazeta.uz",
+        "lex.uz",
+        "stat.uz"
+      ],
+      "found_hosts": [
+        "via-in-tempore-journal.ru"
+      ],
+      "hit_hosts": [],
+      "false_hosts": [
+        "via-in-tempore-journal.ru"
+      ],
+      "recall": 0.0,
+      "status": "ok",
+      "queries": 39,
+      "urls_fetched": 27,
+      "matches": 2,
+      "seconds": 64.53
+    },
+    {
+      "id": "work_09",
+      "with_footnotes": false,
+      "expected_hosts": [
+        "cbu.uz",
+        "sqb.uz",
+        "stat.uz",
+        "uza.uz"
+      ],
+      "found_hosts": [
+        "sqb.uz"
+      ],
+      "hit_hosts": [
+        "sqb.uz"
+      ],
+      "false_hosts": [],
+      "recall": 0.25,
+      "status": "ok",
+      "queries": 40,
+      "urls_fetched": 27,
+      "matches": 1,
+      "seconds": 49.93
+    },
+    {
+      "id": "work_10",
+      "with_footnotes": true,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz",
+        "kun.uz",
+        "stat.uz"
+      ],
+      "found_hosts": [
+        "cyberleninka.ru",
+        "kun.uz",
+        "stat.uz"
+      ],
+      "hit_hosts": [
+        "cyberleninka.ru",
+        "kun.uz",
+        "stat.uz"
+      ],
+      "false_hosts": [],
+      "recall": 0.75,
+      "status": "ok",
+      "queries": 39,
+      "urls_fetched": 23,
+      "matches": 4,
+      "seconds": 58.91
+    },
+    {
+      "id": "work_11",
+      "with_footnotes": false,
+      "expected_hosts": [
+        "anhor.uz",
+        "cyberleninka.ru",
+        "daryo.uz",
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "found_hosts": [
+        "cyberleninka.ru"
+      ],
+      "hit_hosts": [
+        "cyberleninka.ru"
+      ],
+      "false_hosts": [],
+      "recall": 0.167,
+      "status": "ok",
+      "queries": 26,
+      "urls_fetched": 28,
+      "matches": 1,
+      "seconds": 59.74
+    }
+  ]
+}

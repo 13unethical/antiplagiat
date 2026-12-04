@@ -1,0 +1,119 @@
+{
+  "mode": "v2_brave",
+  "n_works": 2,
+  "host_recall": 0.1667,
+  "expected_host_slots": 6,
+  "hit_host_slots": 1,
+  "false_host_total": 1,
+  "avg_false_per_work": 0.5,
+  "time_avg_s": 102.33,
+  "time_max_s": 110.58,
+  "time_p50_s": 110.58,
+  "by_kind": {
+    "exact": {
+      "exp": 3,
+      "hit": 1,
+      "recall": 0.333
+    },
+    "paraphrase": {
+      "exp": 2,
+      "hit": 1,
+      "recall": 0.5
+    },
+    "number_paraphrase": {
+      "exp": 2,
+      "hit": 0,
+      "recall": 0.0
+    }
+  },
+  "by_host": {
+    "anhor.uz": {
+      "exp": 1,
+      "hit": 0,
+      "recall": 0.0
+    },
+    "cyberleninka.ru": {
+      "exp": 2,
+      "hit": 2,
+      "recall": 1.0
+    },
+    "daryo.uz": {
+      "exp": 1,
+      "hit": 0,
+      "recall": 0.0
+    },
+    "spot.uz": {
+      "exp": 1,
+      "hit": 0,
+      "recall": 0.0
+    },
+    "stat.uz": {
+      "exp": 1,
+      "hit": 0,
+      "recall": 0.0
+    },
+    "ziyonet.uz": {
+      "exp": 1,
+      "hit": 0,
+      "recall": 0.0
+    }
+  },
+  "by_footnotes": {
+    "with_fn": {
+      "recall": 0.5,
+      "avg_s": 110.58,
+      "n": 1
+    },
+    "no_fn": {
+      "recall": 0.0,
+      "avg_s": 94.08,
+      "n": 1
+    }
+  },
+  "works": [
+    {
+      "id": "work_00",
+      "with_footnotes": true,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz"
+      ],
+      "found_hosts": [
+        "cyberleninka.ru"
+      ],
+      "hit_hosts": [
+        "cyberleninka.ru"
+      ],
+      "false_hosts": [],
+      "recall": 0.5,
+      "status": "ok",
+      "queries": 40,
+      "urls_fetched": 28,
+      "matches": 2,
+      "seconds": 110.58
+    },
+    {
+      "id": "work_01",
+      "with_footnotes": false,
+      "expected_hosts": [
+        "anhor.uz",
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "found_hosts": [
+        "buxgalter.uz"
+      ],
+      "hit_hosts": [],
+      "false_hosts": [
+        "buxgalter.uz"
+      ],
+      "recall": 0.0,
+      "status": "ok",
+      "queries": 39,
+      "urls_fetched": 28,
+      "matches": 1,
+      "seconds": 94.08
+    }
+  ]
+}
