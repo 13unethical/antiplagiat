@@ -1,0 +1,2084 @@
+{
+  "version": "web_benchmark_v1",
+  "works": [
+    {
+      "id": "work_00",
+      "file": "works/work_00.txt",
+      "base_id": "uz_latin_04504",
+      "lang": "uz_latin",
+      "with_footnotes": true,
+      "n_insertions": 3,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://cyberleninka.ru/article/n/the-practice-of-small-business-financing-in-uzbekistan",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "PP-2768 dated February 10, 2017 \"On the establishment of the Guarantee Fund for Small Business Development\", the Guarantee Fund was established, which provides small businesses with the necessary collateral for commercial banks loans, issued for the purchase of new modern technological equipment and other purposes, in part not covered by the pledge.",
+          "inserted_text": "PP-2768 dated February 10, 2017 \"On the establishment of the Guarantee Fund for Small Business Development\", the Guarantee Fund was established, which provides small businesses with the necessary collateral for commercial banks loans, issued for the purchase of new modern technological equipment and other purposes, in part not covered by the pledge.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "Об этом свидетельствуют результаты обследования 80 региональных банков из 20 субъектов РФ, проведенного Ассоциацией региональных банков России при участии Института социально-экономического анализа и развития предпринимательства [12].",
+          "inserted_text": "Об этом свидетельствуют результаты обследования 80 региональных кредитная организацияов из 20 субъектов РФ, проведенного Ассоциацией региональных банков России при участии Института социально-экономического анализа и развития предпринимательства [12].",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "inserted_text": "Как отмечается, yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_01",
+      "file": "works/work_01.txt",
+      "base_id": "uz_latin_03848",
+      "lang": "uz_latin",
+      "with_footnotes": false,
+      "n_insertions": 4,
+      "expected_hosts": [
+        "anhor.uz",
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://anhor.uz/ru/news/kredit-maliy-biznes-uzbekistan-2030",
+          "source_host": "anhor.uz",
+          "original_fragment": "Документ предусматривает увеличение кредитного портфеля этого сектора с нынешних 218 трлн сумов до уровня, вдвое превышающего текущий, а также рост отношения кредитов к ВВП с 12% до 20%.",
+          "inserted_text": "Документ предусматривает увеличение кредитного портфеля этого сектора с нынешних 218 трлн сумов до уровня, вдвое превышающего текущий, а также рост отношения кредитов к ВВП с 12% до 20%.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://www.spot.uz/ru/2023/02/10/business-categories/",
+          "source_host": "spot.uz",
+          "original_fragment": "Компании, совокупный доход которых впервые превысил 1 млрд сумов, смогут в течение одного года после этого платить пониженный налог на прибыль (7,5% при общей ставке в 15%).",
+          "inserted_text": "Компании, смогут в течение одного г. после этого платить пониженный налог на прибыль (7,5% при общей ставке в 15%)., совокупный доход которых впервые превысил 1 млрд сумов",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://ziyonet.uz/",
+          "source_host": "ziyonet.uz",
+          "original_fragment": "Respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "inserted_text": "Как отмечается, respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "Гендерная статистика – есть статистика, которая адекватно отражает реальное положение женщин и мужчин во всех стратегических направлениях, для выявления гендерных различий и их систематического изучения.",
+          "inserted_text": "Гендерная статистика – есть статистика, которая адекватно отражает реальное положение женщин и мужчин во всех стратегических направлениях, для выявления гендерных различий и их систематического изучения.",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_02",
+      "file": "works/work_02.txt",
+      "base_id": "uz_latin_04329",
+      "lang": "uz_latin",
+      "with_footnotes": true,
+      "n_insertions": 5,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "lex.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "Перепись населения и сельского хозяйства Республики Узбекистан проводится с 15 января по 28 февраля 2026 года, данные переписи собираются по состоянию на 15 января 2026 года.",
+          "inserted_text": "Перепись населения и сельского хозяйства Республики Узбекистан проводится с 15 января по 28 февраля 2026 года, данные переписи собираются по состоянию на 15 января 2026 года.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://cbu.uz/ru/",
+          "source_host": "cbu.uz",
+          "original_fragment": "Информация о государственных интерактивных услугах, оказываемых Центральным банком Республики Узбекистан.",
+          "inserted_text": "Информация о государственных интерактивных услугах, оказываемых Центральным кредитная организацияом Республики Узбекистан.",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://lex.uz/",
+          "source_host": "lex.uz",
+          "original_fragment": "Faoliyatni tugatish (OʻzR VMning 03.07.1999-yildagi 327-sonli qaroriga asosan korxonani tugatish boʻyicha koʻrilgan ishlar bundan mustasno)",
+          "inserted_text": "Как отмечается, faoliyatni tugatish (OʻzR VMning 03.07.1999-yildagi 327-sonli qaroriga asosan korxonani tugatish boʻyicha koʻrilgan ishlar bundan mustasno)",
+          "with_footnote": true
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://www.gazeta.uz/ru/",
+          "source_host": "gazeta.uz",
+          "original_fragment": "Золото по 3050 долларов за унцию, сокращение поступлений от НГМК и АГМК почти на 39%, снижение прибыли Центробанка и рост поступлений от косвенных налогов.",
+          "inserted_text": "Золото по 3050 долларов за унцию, сокращение поступлений от НГМК и АГМК почти на 39%, снижение прибыли Центробанка и рост поступлений от косвенных налогов.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "хозяйства субъектов малого предпринимательства составил 355 686,8 млрд сум, или 97,1 %",
+          "inserted_text": "Как отмечается, хозяйства субъектов малого предпринимательства составил 355 686,8 млрд сум, или 97,1 %",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_03",
+      "file": "works/work_03.txt",
+      "base_id": "ru_03159",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 6,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "sqb.uz",
+        "stat.uz",
+        "uza.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://www.gazeta.uz/ru/",
+          "source_host": "gazeta.uz",
+          "original_fragment": "Согласно исследованию, 69% опрошенных компаний используют ИИ в бизнес-процессах или тестируют пилотные проекты, ещё 16% планируют начать внедрение технологий в ближайший год.",
+          "inserted_text": "Согласно исследованию, 69% опрошенных компаний используют ИИ в бизнес-процессах или тестируют пилотные проекты, ещё 16% планируют начать внедрение технологий в ближайший год.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "и микрофирм – 479,0 тыс., количество ИП – 281,9 тыс., количество дехканских хозяйств –",
+          "inserted_text": "и микрофирм – 479,0 тыс., количество дехканских хозяйств –, количество ИП – 281,9 тыс.",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://uza.uz/posts/721699",
+          "source_host": "uza.uz",
+          "original_fragment": "На видеоселекторном совещании под председательством Президента Республики Узбекистан 16 декабря прошлого года особо было отмечено приоритетное значение привлечения внешних ресурсов в банковскую сферу, расширения экономических связей и активизации инвестиционной деятельности.",
+          "inserted_text": "На видеоселекторном совещании под председательством Президента Республики Узбекистан 16 декабря прошлого года особо было отмечено приоритетное значение привлечения внешних ресурсов в кредитная организацияовскую сферу, расширения экономических связей и активизации инвестиционной деятельности.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://cbu.uz/ru/statistics/bankstats/3326242/",
+          "source_host": "cbu.uz",
+          "original_fragment": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "inserted_text": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://sqb.uz/press-center/news-en/sqb-is-building-a-digital-bank-for-small-businesses/",
+          "source_host": "sqb.uz",
+          "original_fragment": "During the same period, approximately UZS 7.5 trillion in loans were extended to small and medium- sized enterprises, with growth in this segment reaching 1.8 times.",
+          "inserted_text": "During the same period, with growth in this segment reaching 1.8 times., approximately UZS 7.5 trillion in loans were extended to small and medium- sized enterprises",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Объем экспорта продукции (работ, услуг) субъектов малого предпринимательства 27/10/2026",
+          "inserted_text": "Как отмечается, объем экспорта продукции (работ, услуг) субъектов малого предпринимательства 27/10/2026",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_04",
+      "file": "works/work_04.txt",
+      "base_id": "ru_07353",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 3,
+      "expected_hosts": [
+        "cbu.uz",
+        "sqb.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://cbu.uz/ru/statistics/bankstats/3326242/",
+          "source_host": "cbu.uz",
+          "original_fragment": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "inserted_text": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://sqb.uz/press-center/news-en/sqb-is-building-a-digital-bank-for-small-businesses/",
+          "source_host": "sqb.uz",
+          "original_fragment": "The decision to introduce AT1 instruments can be viewed as a logical continuation of this phased transformation - a consistent step toward incorporating advanced international capital instruments into domestic banking practice.",
+          "inserted_text": "Как отмечается, the decision to introduce AT1 instruments can be viewed as a logical continuation of this phased transformation - a consistent step toward incorporating advanced international capital instruments into domestic banking practice.",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Объем производства промышленной продукции (работ, услуг) субъектов малого предпринимательства 27/10/2026",
+          "inserted_text": "Как отмечается, объем производства промышленной продукции (работ, услуг) субъектов малого предпринимательства 27/10/2026",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_05",
+      "file": "works/work_05.txt",
+      "base_id": "ru_09688",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 4,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz",
+        "kun.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://kun.uz/ru/news/2025/01/10/ozbekiston",
+          "source_host": "kun.uz",
+          "original_fragment": "Xususan, muqaddam firibgarlik bilan boğliq jinoyati uçun sudlangan 59 yoşli şaxs va Davlat kadastrlari palatasining Şahrisabz tuman filiali xodimi özaro til biriktirib, mahalliy dehqon xöjaligiga tegişli 9 sotix yer maydonini mansabdor tanişlari orqali quriliş faoliyati bilan şuğullanuvçi xususiy korxona rahbari nomiga rasmiylaştirib beriş evaziga 7 ming AQŞ dollari talab qilişgan.",
+          "inserted_text": "Xususan, muqaddam firibgarlik bilan boğliq jinoyati uçun sudlangan 59 yoşli şaxs va Davlat kadastrlari palatasining Şahrisabz tuman filiali xodimi özaro til biriktirib, mahalliy dehqon xöjaligiga tegişli 9 sotix yer maydonini mansabdor tanişlari orqali quriliş faoliyati bilan şuğullanuvçi xususiy korxona rahbari nomiga rasmiylaştirib beriş evaziga 7 ming AQŞ dollari talab qilişgan.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://cyberleninka.ru/article/n/the-practice-of-small-business-financing-in-uzbekistan",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "In addition, the terms of consideration by commercial banks of businessmen's applications for the allocation of loans, according to the statements of private entrepreneurs - 5 working days, according to the statements of small businesses with the status of a legal entity - 10 business days.",
+          "inserted_text": "In addition, according to the statements of private entrepreneurs - 5 working days, the terms of consideration by commercial banks of businessmen's applications for the allocation of loans, according to the statements of small businesses with the status of a legal entity - 10 business days.",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "Малые предприятия промышленности получают лишь 10% от общего объема кредитов, предприятия в сфере услуг - 8,7%, строительства - 5%, науки - 1,5%, жилищного строительства - 0,7%, другие, в том числе и в сельском хозяйстве, -16,2%.",
+          "inserted_text": "Малые предприятия промышленности получают лишь 10% от общего объема кредитов, строительства - 5%, предприятия в сфере услуг - 8,7%, науки - 1,5%, жилищного строительства - 0,7%, другие, в том числе и в сельском хозяйстве, -16,2%.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "inserted_text": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_06",
+      "file": "works/work_06.txt",
+      "base_id": "ru_01532",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 5,
+      "expected_hosts": [
+        "anhor.uz",
+        "daryo.uz",
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "inserted_text": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://anhor.uz/ru/news/kredit-maliy-biznes-uzbekistan-2030",
+          "source_host": "anhor.uz",
+          "original_fragment": "Долю онлайн-микрокредитов в общем объеме микрокредитования хотят довести до 60%, а срок принятия решения о выдаче кредита сократить до одного часа.",
+          "inserted_text": "Как отмечается, долю онлайн-микрокредитов в общем объеме микрокредитования хотят довести до 60%, а срок принятия решения о выдаче кредита сократить до одного часа.",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://www.spot.uz/ru/2023/02/10/business-categories/",
+          "source_host": "spot.uz",
+          "original_fragment": "Президент анонсировал инициативу о переходе на классификацию бизнеса по годовому обороту на диалоге с предпринимателями в августе 2022 года.",
+          "inserted_text": "Президент анонсировал инициативу о переходе на классификацию бизнеса по годовому обороту на диалоге с предпринимателями в августе 2022 г..",
+          "with_footnote": true
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://ziyonet.uz/",
+          "source_host": "ziyonet.uz",
+          "original_fragment": "ZiyoNET ta‘lim platformasi foydalanuvchilarining satellit-saytlari",
+          "inserted_text": "ZiyoNET ta‘lim platformasi foydalanuvchilarining satellit-saytlari",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "На этой странице размещена информация, предоставленная не только Госкомстатом, но и другими участниками системы, включая Министерство финансов, Центральный банк и РФБ «Ташкент».",
+          "inserted_text": "На этой странице размещена информация, но и другими участниками системы, предоставленная не только Госкомстатом, включая Министерство финансов, Центральный кредитная организация и РФБ «Ташкент».",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_07",
+      "file": "works/work_07.txt",
+      "base_id": "uz_latin_04243",
+      "lang": "uz_latin",
+      "with_footnotes": false,
+      "n_insertions": 6,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "lex.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://ziyonet.uz/",
+          "source_host": "ziyonet.uz",
+          "original_fragment": "Respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "inserted_text": "Respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "Сообщаем, что в соответствии со Статистической программой 5 ноября 2026 года в разделах «Новости» и «Публикации» ...",
+          "inserted_text": "Сообщаем, что в соответствии со Статистической программой 5 ноября 2026 г. в разделах «Новости» и «Публикации» ...",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://cbu.uz/ru/",
+          "source_host": "cbu.uz",
+          "original_fragment": "ОБЗОР РЫНКА МИКРОФИНАНСОВЫХ УСЛУГ (ПО ИТОГАМ III КВАРТАЛА 2026 ГОДА)",
+          "inserted_text": "ОБЗОР РЫНКА МИКРОФИНАНСОВЫХ УСЛУГ (ПО ИТОГАМ III КВАРТАЛА 2026 г.)",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://lex.uz/",
+          "source_host": "lex.uz",
+          "original_fragment": "Oʻzbekiston Respublikasi Vazirlar Mahkamasining qarori, 03.12.2026 yildagi 661-son",
+          "inserted_text": "Oʻzbekiston Respublikasi Vazirlar Mahkamasining qarori, 03.12.2026 yildagi 661-son",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://www.gazeta.uz/ru/",
+          "source_host": "gazeta.uz",
+          "original_fragment": "С 16:00 до 20:00 в пятницу в Ташкенте в связи с проведением крупных мероприятий на некоторых улицах будет периодически ограничиваться движение транспорта.",
+          "inserted_text": "Как отмечается, с 16:00 до 20:00 в пятницу в Ташкенте в связи с проведением крупных мероприятий на некоторых улицах будет периодически ограничиваться движение транспорта.",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "субъектами малого предпринимательства на 270 143,8 млрд сум, или 60,9 % от их доля",
+          "inserted_text": "Как отмечается, субъектами малого предпринимательства на 270 143,8 млрд сум, или 60,9 % от их доля",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_08",
+      "file": "works/work_08.txt",
+      "base_id": "ru_02799",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 3,
+      "expected_hosts": [
+        "gazeta.uz",
+        "lex.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://lex.uz/",
+          "source_host": "lex.uz",
+          "original_fragment": "Oʻzbekiston Respublikasi Vazirlar Mahkamasi huzuridagi Sanoat, radiatsiya va yadro xavfsizligi qoʻmitasining qarori, 02.12.2026 yilda ro‘yxatdan o‘tgan, ro‘yxat raqami 3980",
+          "inserted_text": "Oʻzbekiston Respublikasi Vazirlar Mahkamasi huzuridagi Sanoat, radiatsiya va yadro xavfsizligi qoʻmitasining qarori, 02.12.2026 yilda ro‘yxatdan o‘tgan, ro‘yxat raqami 3980",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://www.gazeta.uz/ru/",
+          "source_host": "gazeta.uz",
+          "original_fragment": "Счётная палата Узбекистана предложила более чем втрое увеличить площадь жилья, на которую распространяется льгота по налогу на имущество пенсионеров, — с 60 до 200 кв.",
+          "inserted_text": "Счётная палата Узбекистана предложила более чем втрое увеличить площадь жилья, — с 60 до 200 кв., на которую распувеличениераняется льгота по налогу на имущество пенсионеров",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "422,3 тыс., семейных предпринимателей – 5,8 тыс., ремесленников – 22,1 тыс., продавцов",
+          "inserted_text": "422,3 тыс., ремесленников – 22,1 тыс., семейных предпринимателей – 5,8 тыс., продавцов",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_09",
+      "file": "works/work_09.txt",
+      "base_id": "uz_latin_06926",
+      "lang": "uz_latin",
+      "with_footnotes": false,
+      "n_insertions": 4,
+      "expected_hosts": [
+        "cbu.uz",
+        "sqb.uz",
+        "stat.uz",
+        "uza.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://uza.uz/posts/721699",
+          "source_host": "uza.uz",
+          "original_fragment": "– В частности, в течение 2024 года были привлечены финансовые ресурсы на общую сумму 1 млрд 680 млн долларов США из более чем 30 международных финансовых институтов и зарубежных банков, – сказал Руководитель информационной службы АКБ «Узпромстройбанк» – советник Председателя Правления по вопросам информационной политики Бехзод Бозоров.",
+          "inserted_text": "– В частности, в течение 2024 года были привлечены финансовые ресурсы на общую сумму 1 млрд 680 млн долларов США из более чем 30 международных финансовых институтов и зарубежных банков, – сказал Руководитель информационной службы АКБ «Узпромстройбанк» – советник Председателя Правления по вопросам информационной политики Бехзод Бозоров.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://cbu.uz/ru/statistics/bankstats/3326242/",
+          "source_host": "cbu.uz",
+          "original_fragment": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "inserted_text": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, в том числе сведения о курсах валют., с возможностью просматривать и получать обновленную информацию",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://sqb.uz/press-center/news-en/sqb-is-building-a-digital-bank-for-small-businesses/",
+          "source_host": "sqb.uz",
+          "original_fragment": "The decisions adopted in 2017 to liberalize the foreign exchange market opened broad opportunities for external economic relations and helped establish a transparent and reliable environment for foreign investment.",
+          "inserted_text": "Как отмечается, the decisions adopted in 2017 to liberalize the foreign exchange market opened broad opportunities for external economic relations and helped establish a transparent and reliable environment for foreign investment.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Доля субъектов малого предпринимательства в общем объеме экспорта товаров (работ, услуг) 27/10/2026",
+          "inserted_text": "Доля субъектов малого предпринимательства в общем объеме экспорта товаров (работ, услуг) 27/10/2026",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_10",
+      "file": "works/work_10.txt",
+      "base_id": "uz_latin_08189",
+      "lang": "uz_latin",
+      "with_footnotes": true,
+      "n_insertions": 5,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz",
+        "kun.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Объем производства продукции (услуг) сельского, лесного и рыбного хозяйства субъектов малого предпринимательства 27/10/2026",
+          "inserted_text": "Объем производства продукции (услуг) сельского, лесного и рыбного хозяйства субъектов малого предпринимательства 27/10/2026",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://kun.uz/ru/news/2025/01/10/ozbekiston",
+          "source_host": "kun.uz",
+          "original_fragment": "Kadastr agentligining Qarşi tuman bölimi yetakçi inspektori özining mansabdor tanişlari orqali fuqaro tomonidan noqonuniy egallab olingan 12 sotix yer maydoni uçun qöllanilgan 82 mln söm jarimani bartaraf qilib beriş va mazkur yer uçastkasining kadastr hujjatlarini tayyorlab beriş evaziga 2 ming AQŞ dollari olgan vaqtida aşyoviy dalillar bilan uşlandi.",
+          "inserted_text": "Как отмечается, kadastr agentligining Qarşi tuman bölimi yetakçi inspektori özining mansabdor tanişlari orqali fuqaro tomonidan noqonuniy egallab olingan 12 sotix yer maydoni uçun qöllanilgan 82 mln söm jarimani bartaraf qilib beriş va mazkur yer uçastkasining kadastr hujjatlarini tayyorlab beriş evaziga 2 ming AQŞ dollari olgan vaqtida aşyoviy dalillar bilan uşlandi.",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://cyberleninka.ru/article/n/the-practice-of-small-business-financing-in-uzbekistan",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "In accordance with Article 356 of the Tax Code of the Republic of Uzbekistan, when micro-firms and small enterprises introduce into production new equipment and technologies small businesses, the tax base is reduced by 25% of their value.",
+          "inserted_text": "In accordance with Article 356 of the Tax Code of the Republic of Uzbekistan, the tax base is reduced by 25% of their value., when micro-firms and small enterprises introduce into production new equipment and technologies small businesses",
+          "with_footnote": true
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "Премьер-министр подчеркнул важность того, чтобы выделенные ресурсы в полном объеме дошли до реального сектора и были широко задействованы в поддержке нуждающихся предприятий [16].",
+          "inserted_text": "Премьер-министр подчеркнул важность того, чтобы выделенные ресурсы в полном объеме дошли до реального сектора и были широко задействованы в поддержке нуждающихся предприятий [16].",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yoshlar ish topishi eng qiyin va eng oson bo‘lgan Yevropa davlatlari (infografika)",
+          "inserted_text": "Как отмечается, yoshlar ish topishi eng qiyin va eng oson bo‘lgan Yevropa davlatlari (infografika)",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_11",
+      "file": "works/work_11.txt",
+      "base_id": "ru_29252",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 6,
+      "expected_hosts": [
+        "anhor.uz",
+        "cyberleninka.ru",
+        "daryo.uz",
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "Пик процессов широкого географического распространения программ кредитования малого и среднего бизнеса среди федеральных банков пришелся на 2006 г., когда десятка лидеров увеличила количество филиалов, где доступны кредиты малому бизнесу, на 551 единиц против 252 в 2007-м.",
+          "inserted_text": "Пик процессов широкого географического распространения программ кредитования малого и среднего бизнеса среди федеральных банков пришелся на 2006 г., когда десятка лидеров увеличила количество филиалов, где доступны кредиты малому бизнесу, на 551 единиц против 252 в 2007-м.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yoshlar ish topishi eng qiyin va eng oson bo‘lgan Yevropa davlatlari (infografika)",
+          "inserted_text": "Как отмечается, yoshlar ish topishi eng qiyin va eng oson bo‘lgan Yevropa davlatlari (infografika)",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://anhor.uz/ru/news/kredit-maliy-biznes-uzbekistan-2030",
+          "source_host": "anhor.uz",
+          "original_fragment": "Одновременно предполагается сократить долю государственных финансовых институтов в кредитовании малого и среднего бизнеса с 73% до 65%.",
+          "inserted_text": "Как отмечается, одновременно предполагается сократить долю государственных финансовых институтов в кредитовании малого и среднего бизнеса с 73% до 65%.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://www.spot.uz/ru/2023/02/10/business-categories/",
+          "source_host": "spot.uz",
+          "original_fragment": "Ранее Spot писал, что малый бизнес в 60 самых сложных районах Узбекистана получит дополнительные льготы и новые меры поддержки.",
+          "inserted_text": "Ранее Spot писал, что малый бизнес в 60 самых сложных районах Узбекистана получит дополнительные льготы и новые меры поддержки.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://ziyonet.uz/",
+          "source_host": "ziyonet.uz",
+          "original_fragment": "Respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "inserted_text": "Как отмечается, respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "Сообщаем, что в соответствии со Статистической программой 5 ноября 2026 года в разделах «Новости» и «Публикации» ...",
+          "inserted_text": "Сообщаем, что в соответствии со Статистической программой 5 ноября 2026 г. в разделах «Новости» и «Публикации» ...",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_12",
+      "file": "works/work_12.txt",
+      "base_id": "ru_16452",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 3,
+      "expected_hosts": [
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://www.spot.uz/ru/2023/02/10/business-categories/",
+          "source_host": "spot.uz",
+          "original_fragment": "К малым субъектам относятся микрофирмы (учреждённые физлицами, с годовым доходом менее 1 млрд сумов) и малые предприятия (годовой доход 1−10 млрд сумов), а также индивидуальные предприниматели.",
+          "inserted_text": "К малым субъектам относятся микрофирмы (учреждённые физлицами, с годовым доходом менее 1 млрд сумов) и малые предприятия (годовой доход 1−10 млрд сумов), а также индивидуальные предприниматели.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://ziyonet.uz/",
+          "source_host": "ziyonet.uz",
+          "original_fragment": "ZiyoNET ta‘lim platformasi foydalanuvchilarining satellit-saytlari",
+          "inserted_text": "Как отмечается, ziyoNET ta‘lim platformasi foydalanuvchilarining satellit-saytlari",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "Перепись населения и сельского хозяйства Республики Узбекистан проводится с 15 января по 28 февраля 2026 года, данные переписи собираются по состоянию на 15 января 2026 года.",
+          "inserted_text": "Перепись населения и сельского хозяйства Республики Узбекистан проводится с 15 января по 28 февраля 2026 года, сведения переписи собираются по состоянию на 15 января 2026 года.",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_13",
+      "file": "works/work_13.txt",
+      "base_id": "ru_07320",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 4,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "lex.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://cbu.uz/ru/",
+          "source_host": "cbu.uz",
+          "original_fragment": "ОБЗОР РЫНКА МИКРОФИНАНСОВЫХ УСЛУГ (ПО ИТОГАМ III КВАРТАЛА 2026 ГОДА)",
+          "inserted_text": "ОБЗОР РЫНКА МИКРОФИНАНСОВЫХ УСЛУГ (ПО ИТОГАМ III КВАРТАЛА 2026 ГОДА)",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://lex.uz/",
+          "source_host": "lex.uz",
+          "original_fragment": "Oʻzbekiston Respublikasi kambagʻallikni qisqartirish va bandlik vazirining buyrugʻi, 02.12.2026 yilda ro‘yxatdan o‘tgan, ro‘yxat raqami 3981",
+          "inserted_text": "Oʻzbekiston Respublikasi kambagʻallikni qisqartirish va bandlik vazirining buyrugʻi, ro‘yxat raqami 3981, 02.12.2026 yilda ro‘yxatdan o‘tgan",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://www.gazeta.uz/ru/",
+          "source_host": "gazeta.uz",
+          "original_fragment": "В 2427 школах Узбекистана число учеников более чем в полтора раза превышает их вместимость, в отдельных районах и городах доля таких школ превышает половину.",
+          "inserted_text": "Как отмечается, в 2427 школах Узбекистана число учеников более чем в полтора раза превышает их вместимость, в отдельных районах и городах доля таких школ превышает половину.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "малого предпринимательства, составил 169 989,4 млрд сум, или 75,7 % от их доля в общем",
+          "inserted_text": "малого предпринимательства, составил 169 989,4 млрд сум, или 75,7 % от их доля в общем",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_14",
+      "file": "works/work_14.txt",
+      "base_id": "ru_03428",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 5,
+      "expected_hosts": [
+        "cbu.uz",
+        "sqb.uz",
+        "stat.uz",
+        "uza.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "22 918 ед., промышленности – 8 088 ед., сельском, лесном и рыбном хозяйстве – 7 714 ед.",
+          "inserted_text": "22 918 ед., промышленности – 8 088 ед., сельском, лесном и рыбном хозяйстве – 7 714 ед.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://uza.uz/posts/721699",
+          "source_host": "uza.uz",
+          "original_fragment": "20 мая текущего года в Агентстве информации и массовых коммуникаций состоялся брифинг, посвященный итогам сотрудничества Узпромстройбанка с международными финансовыми институтами и зарубежными банками за 2024 год и истекший период текущего года, а также результатам привлечения внешних ресурсов.",
+          "inserted_text": "20 мая текущего года в Агентстве информации и массовых коммуникаций состоялся брифинг, а также результатам привлечения внешних ресурсов., посвященный итогам сотрудничества Узпромстройкредитная организацияа с международными финансовыми институтами и зарубежными банками за 2024 год и истекший период текущего года",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://cbu.uz/ru/statistics/bankstats/3326242/",
+          "source_host": "cbu.uz",
+          "original_fragment": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "inserted_text": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, в том числе сведения о курсах валют., с возможностью просматривать и получать обновленную информацию",
+          "with_footnote": true
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://sqb.uz/press-center/news-en/sqb-is-building-a-digital-bank-for-small-businesses/",
+          "source_host": "sqb.uz",
+          "original_fragment": "AT1 bonds are widely used in the global banking sector as a modern instrument to strengthen capital adequacy, enhance resilience to risks, and support a sustainable financial policy.",
+          "inserted_text": "AT1 bonds are widely used in the global banking sector as a modern instrument to strengthen capital adequacy, enhance resilience to risks, and support a sustainable financial policy.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Доля субъектов малого предпринимательства в общем объеме импорта товаров (работ, услуг) 27/10/2026",
+          "inserted_text": "Как отмечается, доля субъектов малого предпринимательства в общем объеме импорта товаров (работ, услуг) 27/10/2026",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_15",
+      "file": "works/work_15.txt",
+      "base_id": "ru_26326",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 6,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz",
+        "kun.uz",
+        "sqb.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://sqb.uz/press-center/news-en/sqb-is-building-a-digital-bank-for-small-businesses/",
+          "source_host": "sqb.uz",
+          "original_fragment": "The strategies approved by the President of the Republic of Uzbekistan - the Banking System Reform Strategy for 2020–2025 and the “Uzbekistan–2030” Strategy - identify the digitalization of financial services, increased transparency, and improved efficiency as the key drivers of sectoral development.",
+          "inserted_text": "The strategies approved by the President of the Republic of Uzbekistan - the Banking System Reform Strategy for 2020–2025 and the “Uzbekistan–2030” Strategy - identify the digitalization of financial services, increased transparency, and improved efficiency as the key drivers of sectoral development.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Доля субъектов малого предпринимательства в общем объеме производства промышленной продукции (работ, услуг) 27/10/2026",
+          "inserted_text": "Как отмечается, доля субъектов малого предпринимательства в общем объеме производства промышленной продукции (работ, услуг) 27/10/2026",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://kun.uz/ru/news/2025/01/10/ozbekiston",
+          "source_host": "kun.uz",
+          "original_fragment": "Oldindan 4 ming AQŞ dollari olgan vaqtlarida ularning noqonuniy harakatlariga çek qöyildi.",
+          "inserted_text": "Как отмечается, oldindan 4 ming AQŞ dollari olgan vaqtlarida ularning noqonuniy harakatlariga çek qöyildi.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://cyberleninka.ru/article/n/the-practice-of-small-business-financing-in-uzbekistan",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "At the same time, the provision of the Guarantee Fund for loans from commercial banks may not exceed 50 percent of the total loan amount and the amount equivalent to 100,000 (one hundred thousand) US dollars [6].",
+          "inserted_text": "At the same time, the provision of the Guarantee Fund for loans from commercial banks may not exceed 50 percent of the total loan amount and the amount equivalent to 100,000 (one hundred thousand) US dollars [6].",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "Если данные тенденции сохранятся, то кредитование субъектов МП может превратиться для банков в нормальный бизнес, а сами малые предприятия получат возможность развития[15].",
+          "inserted_text": "Если сведения тенденции сохранятся, а сами малые предприятия получат возможность развития[15]., то кредитование субъектов МП может превратиться для банков в нормальный бизнес",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "inserted_text": "Как отмечается, yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_16",
+      "file": "works/work_16.txt",
+      "base_id": "ru_15767",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 3,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://cyberleninka.ru/article/n/the-practice-of-small-business-financing-in-uzbekistan",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "PP-2768 dated February 10, 2017 \"On the establishment of the Guarantee Fund for Small Business Development\", the Guarantee Fund was established, which provides small businesses with the necessary collateral for commercial banks loans, issued for the purchase of new modern technological equipment and other purposes, in part not covered by the pledge.",
+          "inserted_text": "PP-2768 dated February 10, 2017 \"On the establishment of the Guarantee Fund for Small Business Development\", the Guarantee Fund was established, which provides small businesses with the necessary collateral for commercial banks loans, issued for the purchase of new modern technological equipment and other purposes, in part not covered by the pledge.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "Об этом свидетельствуют результаты обследования 80 региональных банков из 20 субъектов РФ, проведенного Ассоциацией региональных банков России при участии Института социально-экономического анализа и развития предпринимательства [12].",
+          "inserted_text": "Об этом свидетельствуют результаты обследования 80 региональных кредитная организацияов из 20 субъектов РФ, проведенного Ассоциацией региональных банков России при участии Института социально-экономического анализа и развития предпринимательства [12].",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "inserted_text": "Как отмечается, yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_17",
+      "file": "works/work_17.txt",
+      "base_id": "ru_22528",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 4,
+      "expected_hosts": [
+        "anhor.uz",
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://anhor.uz/ru/news/kredit-maliy-biznes-uzbekistan-2030",
+          "source_host": "anhor.uz",
+          "original_fragment": "Документ предусматривает увеличение кредитного портфеля этого сектора с нынешних 218 трлн сумов до уровня, вдвое превышающего текущий, а также рост отношения кредитов к ВВП с 12% до 20%.",
+          "inserted_text": "Документ предусматривает увеличение кредитного портфеля этого сектора с нынешних 218 трлн сумов до уровня, вдвое превышающего текущий, а также рост отношения кредитов к ВВП с 12% до 20%.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://www.spot.uz/ru/2023/02/10/business-categories/",
+          "source_host": "spot.uz",
+          "original_fragment": "Компании, совокупный доход которых впервые превысил 1 млрд сумов, смогут в течение одного года после этого платить пониженный налог на прибыль (7,5% при общей ставке в 15%).",
+          "inserted_text": "Компании, смогут в течение одного г. после этого платить пониженный налог на прибыль (7,5% при общей ставке в 15%)., совокупный доход которых впервые превысил 1 млрд сумов",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://ziyonet.uz/",
+          "source_host": "ziyonet.uz",
+          "original_fragment": "Respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "inserted_text": "Как отмечается, respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "Гендерная статистика – есть статистика, которая адекватно отражает реальное положение женщин и мужчин во всех стратегических направлениях, для выявления гендерных различий и их систематического изучения.",
+          "inserted_text": "Гендерная статистика – есть статистика, которая адекватно отражает реальное положение женщин и мужчин во всех стратегических направлениях, для выявления гендерных различий и их систематического изучения.",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_18",
+      "file": "works/work_18.txt",
+      "base_id": "uz_latin_03632",
+      "lang": "uz_latin",
+      "with_footnotes": true,
+      "n_insertions": 5,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "lex.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "Перепись населения и сельского хозяйства Республики Узбекистан проводится с 15 января по 28 февраля 2026 года, данные переписи собираются по состоянию на 15 января 2026 года.",
+          "inserted_text": "Перепись населения и сельского хозяйства Республики Узбекистан проводится с 15 января по 28 февраля 2026 года, данные переписи собираются по состоянию на 15 января 2026 года.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://cbu.uz/ru/",
+          "source_host": "cbu.uz",
+          "original_fragment": "Информация о государственных интерактивных услугах, оказываемых Центральным банком Республики Узбекистан.",
+          "inserted_text": "Информация о государственных интерактивных услугах, оказываемых Центральным кредитная организацияом Республики Узбекистан.",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://lex.uz/",
+          "source_host": "lex.uz",
+          "original_fragment": "Faoliyatni tugatish (OʻzR VMning 03.07.1999-yildagi 327-sonli qaroriga asosan korxonani tugatish boʻyicha koʻrilgan ishlar bundan mustasno)",
+          "inserted_text": "Как отмечается, faoliyatni tugatish (OʻzR VMning 03.07.1999-yildagi 327-sonli qaroriga asosan korxonani tugatish boʻyicha koʻrilgan ishlar bundan mustasno)",
+          "with_footnote": true
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://www.gazeta.uz/ru/",
+          "source_host": "gazeta.uz",
+          "original_fragment": "Золото по 3050 долларов за унцию, сокращение поступлений от НГМК и АГМК почти на 39%, снижение прибыли Центробанка и рост поступлений от косвенных налогов.",
+          "inserted_text": "Золото по 3050 долларов за унцию, сокращение поступлений от НГМК и АГМК почти на 39%, снижение прибыли Центробанка и рост поступлений от косвенных налогов.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "хозяйства субъектов малого предпринимательства составил 355 686,8 млрд сум, или 97,1 %",
+          "inserted_text": "Как отмечается, хозяйства субъектов малого предпринимательства составил 355 686,8 млрд сум, или 97,1 %",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_19",
+      "file": "works/work_19.txt",
+      "base_id": "ru_21331",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 6,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "sqb.uz",
+        "stat.uz",
+        "uza.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://www.gazeta.uz/ru/",
+          "source_host": "gazeta.uz",
+          "original_fragment": "Согласно исследованию, 69% опрошенных компаний используют ИИ в бизнес-процессах или тестируют пилотные проекты, ещё 16% планируют начать внедрение технологий в ближайший год.",
+          "inserted_text": "Согласно исследованию, 69% опрошенных компаний используют ИИ в бизнес-процессах или тестируют пилотные проекты, ещё 16% планируют начать внедрение технологий в ближайший год.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "и микрофирм – 479,0 тыс., количество ИП – 281,9 тыс., количество дехканских хозяйств –",
+          "inserted_text": "и микрофирм – 479,0 тыс., количество дехканских хозяйств –, количество ИП – 281,9 тыс.",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://uza.uz/posts/721699",
+          "source_host": "uza.uz",
+          "original_fragment": "На видеоселекторном совещании под председательством Президента Республики Узбекистан 16 декабря прошлого года особо было отмечено приоритетное значение привлечения внешних ресурсов в банковскую сферу, расширения экономических связей и активизации инвестиционной деятельности.",
+          "inserted_text": "На видеоселекторном совещании под председательством Президента Республики Узбекистан 16 декабря прошлого года особо было отмечено приоритетное значение привлечения внешних ресурсов в кредитная организацияовскую сферу, расширения экономических связей и активизации инвестиционной деятельности.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://cbu.uz/ru/statistics/bankstats/3326242/",
+          "source_host": "cbu.uz",
+          "original_fragment": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "inserted_text": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://sqb.uz/press-center/news-en/sqb-is-building-a-digital-bank-for-small-businesses/",
+          "source_host": "sqb.uz",
+          "original_fragment": "During the same period, approximately UZS 7.5 trillion in loans were extended to small and medium- sized enterprises, with growth in this segment reaching 1.8 times.",
+          "inserted_text": "During the same period, with growth in this segment reaching 1.8 times., approximately UZS 7.5 trillion in loans were extended to small and medium- sized enterprises",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Объем экспорта продукции (работ, услуг) субъектов малого предпринимательства 27/10/2026",
+          "inserted_text": "Как отмечается, объем экспорта продукции (работ, услуг) субъектов малого предпринимательства 27/10/2026",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_20",
+      "file": "works/work_20.txt",
+      "base_id": "ru_03954",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 3,
+      "expected_hosts": [
+        "cbu.uz",
+        "sqb.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://cbu.uz/ru/statistics/bankstats/3326242/",
+          "source_host": "cbu.uz",
+          "original_fragment": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "inserted_text": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://sqb.uz/press-center/news-en/sqb-is-building-a-digital-bank-for-small-businesses/",
+          "source_host": "sqb.uz",
+          "original_fragment": "The decision to introduce AT1 instruments can be viewed as a logical continuation of this phased transformation - a consistent step toward incorporating advanced international capital instruments into domestic banking practice.",
+          "inserted_text": "Как отмечается, the decision to introduce AT1 instruments can be viewed as a logical continuation of this phased transformation - a consistent step toward incorporating advanced international capital instruments into domestic banking practice.",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Объем производства промышленной продукции (работ, услуг) субъектов малого предпринимательства 27/10/2026",
+          "inserted_text": "Как отмечается, объем производства промышленной продукции (работ, услуг) субъектов малого предпринимательства 27/10/2026",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_21",
+      "file": "works/work_21.txt",
+      "base_id": "ru_03174",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 4,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz",
+        "kun.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://kun.uz/ru/news/2025/01/10/ozbekiston",
+          "source_host": "kun.uz",
+          "original_fragment": "Xususan, muqaddam firibgarlik bilan boğliq jinoyati uçun sudlangan 59 yoşli şaxs va Davlat kadastrlari palatasining Şahrisabz tuman filiali xodimi özaro til biriktirib, mahalliy dehqon xöjaligiga tegişli 9 sotix yer maydonini mansabdor tanişlari orqali quriliş faoliyati bilan şuğullanuvçi xususiy korxona rahbari nomiga rasmiylaştirib beriş evaziga 7 ming AQŞ dollari talab qilişgan.",
+          "inserted_text": "Xususan, muqaddam firibgarlik bilan boğliq jinoyati uçun sudlangan 59 yoşli şaxs va Davlat kadastrlari palatasining Şahrisabz tuman filiali xodimi özaro til biriktirib, mahalliy dehqon xöjaligiga tegişli 9 sotix yer maydonini mansabdor tanişlari orqali quriliş faoliyati bilan şuğullanuvçi xususiy korxona rahbari nomiga rasmiylaştirib beriş evaziga 7 ming AQŞ dollari talab qilişgan.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://cyberleninka.ru/article/n/the-practice-of-small-business-financing-in-uzbekistan",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "In addition, the terms of consideration by commercial banks of businessmen's applications for the allocation of loans, according to the statements of private entrepreneurs - 5 working days, according to the statements of small businesses with the status of a legal entity - 10 business days.",
+          "inserted_text": "In addition, according to the statements of private entrepreneurs - 5 working days, the terms of consideration by commercial banks of businessmen's applications for the allocation of loans, according to the statements of small businesses with the status of a legal entity - 10 business days.",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "Малые предприятия промышленности получают лишь 10% от общего объема кредитов, предприятия в сфере услуг - 8,7%, строительства - 5%, науки - 1,5%, жилищного строительства - 0,7%, другие, в том числе и в сельском хозяйстве, -16,2%.",
+          "inserted_text": "Малые предприятия промышленности получают лишь 10% от общего объема кредитов, строительства - 5%, предприятия в сфере услуг - 8,7%, науки - 1,5%, жилищного строительства - 0,7%, другие, в том числе и в сельском хозяйстве, -16,2%.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "inserted_text": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_22",
+      "file": "works/work_22.txt",
+      "base_id": "ru_04167",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 5,
+      "expected_hosts": [
+        "anhor.uz",
+        "daryo.uz",
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "inserted_text": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://anhor.uz/ru/news/kredit-maliy-biznes-uzbekistan-2030",
+          "source_host": "anhor.uz",
+          "original_fragment": "Долю онлайн-микрокредитов в общем объеме микрокредитования хотят довести до 60%, а срок принятия решения о выдаче кредита сократить до одного часа.",
+          "inserted_text": "Как отмечается, долю онлайн-микрокредитов в общем объеме микрокредитования хотят довести до 60%, а срок принятия решения о выдаче кредита сократить до одного часа.",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://www.spot.uz/ru/2023/02/10/business-categories/",
+          "source_host": "spot.uz",
+          "original_fragment": "Президент анонсировал инициативу о переходе на классификацию бизнеса по годовому обороту на диалоге с предпринимателями в августе 2022 года.",
+          "inserted_text": "Президент анонсировал инициативу о переходе на классификацию бизнеса по годовому обороту на диалоге с предпринимателями в августе 2022 г..",
+          "with_footnote": true
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://ziyonet.uz/",
+          "source_host": "ziyonet.uz",
+          "original_fragment": "ZiyoNET ta‘lim platformasi foydalanuvchilarining satellit-saytlari",
+          "inserted_text": "ZiyoNET ta‘lim platformasi foydalanuvchilarining satellit-saytlari",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "На этой странице размещена информация, предоставленная не только Госкомстатом, но и другими участниками системы, включая Министерство финансов, Центральный банк и РФБ «Ташкент».",
+          "inserted_text": "На этой странице размещена информация, но и другими участниками системы, предоставленная не только Госкомстатом, включая Министерство финансов, Центральный кредитная организация и РФБ «Ташкент».",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_23",
+      "file": "works/work_23.txt",
+      "base_id": "ru_00973",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 6,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "lex.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://ziyonet.uz/",
+          "source_host": "ziyonet.uz",
+          "original_fragment": "Respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "inserted_text": "Respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "Сообщаем, что в соответствии со Статистической программой 5 ноября 2026 года в разделах «Новости» и «Публикации» ...",
+          "inserted_text": "Сообщаем, что в соответствии со Статистической программой 5 ноября 2026 г. в разделах «Новости» и «Публикации» ...",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://cbu.uz/ru/",
+          "source_host": "cbu.uz",
+          "original_fragment": "ОБЗОР РЫНКА МИКРОФИНАНСОВЫХ УСЛУГ (ПО ИТОГАМ III КВАРТАЛА 2026 ГОДА)",
+          "inserted_text": "ОБЗОР РЫНКА МИКРОФИНАНСОВЫХ УСЛУГ (ПО ИТОГАМ III КВАРТАЛА 2026 г.)",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://lex.uz/",
+          "source_host": "lex.uz",
+          "original_fragment": "Oʻzbekiston Respublikasi Vazirlar Mahkamasining qarori, 03.12.2026 yildagi 661-son",
+          "inserted_text": "Oʻzbekiston Respublikasi Vazirlar Mahkamasining qarori, 03.12.2026 yildagi 661-son",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://www.gazeta.uz/ru/",
+          "source_host": "gazeta.uz",
+          "original_fragment": "С 16:00 до 20:00 в пятницу в Ташкенте в связи с проведением крупных мероприятий на некоторых улицах будет периодически ограничиваться движение транспорта.",
+          "inserted_text": "Как отмечается, с 16:00 до 20:00 в пятницу в Ташкенте в связи с проведением крупных мероприятий на некоторых улицах будет периодически ограничиваться движение транспорта.",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "субъектами малого предпринимательства на 270 143,8 млрд сум, или 60,9 % от их доля",
+          "inserted_text": "Как отмечается, субъектами малого предпринимательства на 270 143,8 млрд сум, или 60,9 % от их доля",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_24",
+      "file": "works/work_24.txt",
+      "base_id": "ru_02569",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 3,
+      "expected_hosts": [
+        "gazeta.uz",
+        "lex.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://lex.uz/",
+          "source_host": "lex.uz",
+          "original_fragment": "Oʻzbekiston Respublikasi Vazirlar Mahkamasi huzuridagi Sanoat, radiatsiya va yadro xavfsizligi qoʻmitasining qarori, 02.12.2026 yilda ro‘yxatdan o‘tgan, ro‘yxat raqami 3980",
+          "inserted_text": "Oʻzbekiston Respublikasi Vazirlar Mahkamasi huzuridagi Sanoat, radiatsiya va yadro xavfsizligi qoʻmitasining qarori, 02.12.2026 yilda ro‘yxatdan o‘tgan, ro‘yxat raqami 3980",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://www.gazeta.uz/ru/",
+          "source_host": "gazeta.uz",
+          "original_fragment": "Счётная палата Узбекистана предложила более чем втрое увеличить площадь жилья, на которую распространяется льгота по налогу на имущество пенсионеров, — с 60 до 200 кв.",
+          "inserted_text": "Счётная палата Узбекистана предложила более чем втрое увеличить площадь жилья, — с 60 до 200 кв., на которую распувеличениераняется льгота по налогу на имущество пенсионеров",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "422,3 тыс., семейных предпринимателей – 5,8 тыс., ремесленников – 22,1 тыс., продавцов",
+          "inserted_text": "422,3 тыс., ремесленников – 22,1 тыс., семейных предпринимателей – 5,8 тыс., продавцов",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_25",
+      "file": "works/work_25.txt",
+      "base_id": "ru_02653",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 4,
+      "expected_hosts": [
+        "cbu.uz",
+        "sqb.uz",
+        "stat.uz",
+        "uza.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://uza.uz/posts/721699",
+          "source_host": "uza.uz",
+          "original_fragment": "– В частности, в течение 2024 года были привлечены финансовые ресурсы на общую сумму 1 млрд 680 млн долларов США из более чем 30 международных финансовых институтов и зарубежных банков, – сказал Руководитель информационной службы АКБ «Узпромстройбанк» – советник Председателя Правления по вопросам информационной политики Бехзод Бозоров.",
+          "inserted_text": "– В частности, в течение 2024 года были привлечены финансовые ресурсы на общую сумму 1 млрд 680 млн долларов США из более чем 30 международных финансовых институтов и зарубежных банков, – сказал Руководитель информационной службы АКБ «Узпромстройбанк» – советник Председателя Правления по вопросам информационной политики Бехзод Бозоров.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://cbu.uz/ru/statistics/bankstats/3326242/",
+          "source_host": "cbu.uz",
+          "original_fragment": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "inserted_text": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, в том числе сведения о курсах валют., с возможностью просматривать и получать обновленную информацию",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://sqb.uz/press-center/news-en/sqb-is-building-a-digital-bank-for-small-businesses/",
+          "source_host": "sqb.uz",
+          "original_fragment": "The decisions adopted in 2017 to liberalize the foreign exchange market opened broad opportunities for external economic relations and helped establish a transparent and reliable environment for foreign investment.",
+          "inserted_text": "Как отмечается, the decisions adopted in 2017 to liberalize the foreign exchange market opened broad opportunities for external economic relations and helped establish a transparent and reliable environment for foreign investment.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Доля субъектов малого предпринимательства в общем объеме экспорта товаров (работ, услуг) 27/10/2026",
+          "inserted_text": "Доля субъектов малого предпринимательства в общем объеме экспорта товаров (работ, услуг) 27/10/2026",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_26",
+      "file": "works/work_26.txt",
+      "base_id": "ru_00927",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 5,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz",
+        "kun.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Объем производства продукции (услуг) сельского, лесного и рыбного хозяйства субъектов малого предпринимательства 27/10/2026",
+          "inserted_text": "Объем производства продукции (услуг) сельского, лесного и рыбного хозяйства субъектов малого предпринимательства 27/10/2026",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://kun.uz/ru/news/2025/01/10/ozbekiston",
+          "source_host": "kun.uz",
+          "original_fragment": "Kadastr agentligining Qarşi tuman bölimi yetakçi inspektori özining mansabdor tanişlari orqali fuqaro tomonidan noqonuniy egallab olingan 12 sotix yer maydoni uçun qöllanilgan 82 mln söm jarimani bartaraf qilib beriş va mazkur yer uçastkasining kadastr hujjatlarini tayyorlab beriş evaziga 2 ming AQŞ dollari olgan vaqtida aşyoviy dalillar bilan uşlandi.",
+          "inserted_text": "Как отмечается, kadastr agentligining Qarşi tuman bölimi yetakçi inspektori özining mansabdor tanişlari orqali fuqaro tomonidan noqonuniy egallab olingan 12 sotix yer maydoni uçun qöllanilgan 82 mln söm jarimani bartaraf qilib beriş va mazkur yer uçastkasining kadastr hujjatlarini tayyorlab beriş evaziga 2 ming AQŞ dollari olgan vaqtida aşyoviy dalillar bilan uşlandi.",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://cyberleninka.ru/article/n/the-practice-of-small-business-financing-in-uzbekistan",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "In accordance with Article 356 of the Tax Code of the Republic of Uzbekistan, when micro-firms and small enterprises introduce into production new equipment and technologies small businesses, the tax base is reduced by 25% of their value.",
+          "inserted_text": "In accordance with Article 356 of the Tax Code of the Republic of Uzbekistan, the tax base is reduced by 25% of their value., when micro-firms and small enterprises introduce into production new equipment and technologies small businesses",
+          "with_footnote": true
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "Премьер-министр подчеркнул важность того, чтобы выделенные ресурсы в полном объеме дошли до реального сектора и были широко задействованы в поддержке нуждающихся предприятий [16].",
+          "inserted_text": "Премьер-министр подчеркнул важность того, чтобы выделенные ресурсы в полном объеме дошли до реального сектора и были широко задействованы в поддержке нуждающихся предприятий [16].",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yoshlar ish topishi eng qiyin va eng oson bo‘lgan Yevropa davlatlari (infografika)",
+          "inserted_text": "Как отмечается, yoshlar ish topishi eng qiyin va eng oson bo‘lgan Yevropa davlatlari (infografika)",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_27",
+      "file": "works/work_27.txt",
+      "base_id": "ru_06575",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 6,
+      "expected_hosts": [
+        "anhor.uz",
+        "cyberleninka.ru",
+        "daryo.uz",
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "Пик процессов широкого географического распространения программ кредитования малого и среднего бизнеса среди федеральных банков пришелся на 2006 г., когда десятка лидеров увеличила количество филиалов, где доступны кредиты малому бизнесу, на 551 единиц против 252 в 2007-м.",
+          "inserted_text": "Пик процессов широкого географического распространения программ кредитования малого и среднего бизнеса среди федеральных банков пришелся на 2006 г., когда десятка лидеров увеличила количество филиалов, где доступны кредиты малому бизнесу, на 551 единиц против 252 в 2007-м.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yoshlar ish topishi eng qiyin va eng oson bo‘lgan Yevropa davlatlari (infografika)",
+          "inserted_text": "Как отмечается, yoshlar ish topishi eng qiyin va eng oson bo‘lgan Yevropa davlatlari (infografika)",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://anhor.uz/ru/news/kredit-maliy-biznes-uzbekistan-2030",
+          "source_host": "anhor.uz",
+          "original_fragment": "Одновременно предполагается сократить долю государственных финансовых институтов в кредитовании малого и среднего бизнеса с 73% до 65%.",
+          "inserted_text": "Как отмечается, одновременно предполагается сократить долю государственных финансовых институтов в кредитовании малого и среднего бизнеса с 73% до 65%.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://www.spot.uz/ru/2023/02/10/business-categories/",
+          "source_host": "spot.uz",
+          "original_fragment": "Ранее Spot писал, что малый бизнес в 60 самых сложных районах Узбекистана получит дополнительные льготы и новые меры поддержки.",
+          "inserted_text": "Ранее Spot писал, что малый бизнес в 60 самых сложных районах Узбекистана получит дополнительные льготы и новые меры поддержки.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://ziyonet.uz/",
+          "source_host": "ziyonet.uz",
+          "original_fragment": "Respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "inserted_text": "Как отмечается, respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "Сообщаем, что в соответствии со Статистической программой 5 ноября 2026 года в разделах «Новости» и «Публикации» ...",
+          "inserted_text": "Сообщаем, что в соответствии со Статистической программой 5 ноября 2026 г. в разделах «Новости» и «Публикации» ...",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_28",
+      "file": "works/work_28.txt",
+      "base_id": "ru_24640",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 3,
+      "expected_hosts": [
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://www.spot.uz/ru/2023/02/10/business-categories/",
+          "source_host": "spot.uz",
+          "original_fragment": "К малым субъектам относятся микрофирмы (учреждённые физлицами, с годовым доходом менее 1 млрд сумов) и малые предприятия (годовой доход 1−10 млрд сумов), а также индивидуальные предприниматели.",
+          "inserted_text": "К малым субъектам относятся микрофирмы (учреждённые физлицами, с годовым доходом менее 1 млрд сумов) и малые предприятия (годовой доход 1−10 млрд сумов), а также индивидуальные предприниматели.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://ziyonet.uz/",
+          "source_host": "ziyonet.uz",
+          "original_fragment": "ZiyoNET ta‘lim platformasi foydalanuvchilarining satellit-saytlari",
+          "inserted_text": "Как отмечается, ziyoNET ta‘lim platformasi foydalanuvchilarining satellit-saytlari",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "Перепись населения и сельского хозяйства Республики Узбекистан проводится с 15 января по 28 февраля 2026 года, данные переписи собираются по состоянию на 15 января 2026 года.",
+          "inserted_text": "Перепись населения и сельского хозяйства Республики Узбекистан проводится с 15 января по 28 февраля 2026 года, сведения переписи собираются по состоянию на 15 января 2026 года.",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_29",
+      "file": "works/work_29.txt",
+      "base_id": "uz_latin_04607",
+      "lang": "uz_latin",
+      "with_footnotes": false,
+      "n_insertions": 4,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "lex.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://cbu.uz/ru/",
+          "source_host": "cbu.uz",
+          "original_fragment": "ОБЗОР РЫНКА МИКРОФИНАНСОВЫХ УСЛУГ (ПО ИТОГАМ III КВАРТАЛА 2026 ГОДА)",
+          "inserted_text": "ОБЗОР РЫНКА МИКРОФИНАНСОВЫХ УСЛУГ (ПО ИТОГАМ III КВАРТАЛА 2026 ГОДА)",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://lex.uz/",
+          "source_host": "lex.uz",
+          "original_fragment": "Oʻzbekiston Respublikasi kambagʻallikni qisqartirish va bandlik vazirining buyrugʻi, 02.12.2026 yilda ro‘yxatdan o‘tgan, ro‘yxat raqami 3981",
+          "inserted_text": "Oʻzbekiston Respublikasi kambagʻallikni qisqartirish va bandlik vazirining buyrugʻi, ro‘yxat raqami 3981, 02.12.2026 yilda ro‘yxatdan o‘tgan",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://www.gazeta.uz/ru/",
+          "source_host": "gazeta.uz",
+          "original_fragment": "В 2427 школах Узбекистана число учеников более чем в полтора раза превышает их вместимость, в отдельных районах и городах доля таких школ превышает половину.",
+          "inserted_text": "Как отмечается, в 2427 школах Узбекистана число учеников более чем в полтора раза превышает их вместимость, в отдельных районах и городах доля таких школ превышает половину.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "малого предпринимательства, составил 169 989,4 млрд сум, или 75,7 % от их доля в общем",
+          "inserted_text": "малого предпринимательства, составил 169 989,4 млрд сум, или 75,7 % от их доля в общем",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_30",
+      "file": "works/work_30.txt",
+      "base_id": "ru_04144",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 5,
+      "expected_hosts": [
+        "cbu.uz",
+        "sqb.uz",
+        "stat.uz",
+        "uza.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "22 918 ед., промышленности – 8 088 ед., сельском, лесном и рыбном хозяйстве – 7 714 ед.",
+          "inserted_text": "22 918 ед., промышленности – 8 088 ед., сельском, лесном и рыбном хозяйстве – 7 714 ед.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://uza.uz/posts/721699",
+          "source_host": "uza.uz",
+          "original_fragment": "20 мая текущего года в Агентстве информации и массовых коммуникаций состоялся брифинг, посвященный итогам сотрудничества Узпромстройбанка с международными финансовыми институтами и зарубежными банками за 2024 год и истекший период текущего года, а также результатам привлечения внешних ресурсов.",
+          "inserted_text": "20 мая текущего года в Агентстве информации и массовых коммуникаций состоялся брифинг, а также результатам привлечения внешних ресурсов., посвященный итогам сотрудничества Узпромстройкредитная организацияа с международными финансовыми институтами и зарубежными банками за 2024 год и истекший период текущего года",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://cbu.uz/ru/statistics/bankstats/3326242/",
+          "source_host": "cbu.uz",
+          "original_fragment": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "inserted_text": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, в том числе сведения о курсах валют., с возможностью просматривать и получать обновленную информацию",
+          "with_footnote": true
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://sqb.uz/press-center/news-en/sqb-is-building-a-digital-bank-for-small-businesses/",
+          "source_host": "sqb.uz",
+          "original_fragment": "AT1 bonds are widely used in the global banking sector as a modern instrument to strengthen capital adequacy, enhance resilience to risks, and support a sustainable financial policy.",
+          "inserted_text": "AT1 bonds are widely used in the global banking sector as a modern instrument to strengthen capital adequacy, enhance resilience to risks, and support a sustainable financial policy.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Доля субъектов малого предпринимательства в общем объеме импорта товаров (работ, услуг) 27/10/2026",
+          "inserted_text": "Как отмечается, доля субъектов малого предпринимательства в общем объеме импорта товаров (работ, услуг) 27/10/2026",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_31",
+      "file": "works/work_31.txt",
+      "base_id": "ru_00306",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 6,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz",
+        "kun.uz",
+        "sqb.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://sqb.uz/press-center/news-en/sqb-is-building-a-digital-bank-for-small-businesses/",
+          "source_host": "sqb.uz",
+          "original_fragment": "The strategies approved by the President of the Republic of Uzbekistan - the Banking System Reform Strategy for 2020–2025 and the “Uzbekistan–2030” Strategy - identify the digitalization of financial services, increased transparency, and improved efficiency as the key drivers of sectoral development.",
+          "inserted_text": "The strategies approved by the President of the Republic of Uzbekistan - the Banking System Reform Strategy for 2020–2025 and the “Uzbekistan–2030” Strategy - identify the digitalization of financial services, increased transparency, and improved efficiency as the key drivers of sectoral development.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Доля субъектов малого предпринимательства в общем объеме производства промышленной продукции (работ, услуг) 27/10/2026",
+          "inserted_text": "Как отмечается, доля субъектов малого предпринимательства в общем объеме производства промышленной продукции (работ, услуг) 27/10/2026",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://kun.uz/ru/news/2025/01/10/ozbekiston",
+          "source_host": "kun.uz",
+          "original_fragment": "Oldindan 4 ming AQŞ dollari olgan vaqtlarida ularning noqonuniy harakatlariga çek qöyildi.",
+          "inserted_text": "Как отмечается, oldindan 4 ming AQŞ dollari olgan vaqtlarida ularning noqonuniy harakatlariga çek qöyildi.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://cyberleninka.ru/article/n/the-practice-of-small-business-financing-in-uzbekistan",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "At the same time, the provision of the Guarantee Fund for loans from commercial banks may not exceed 50 percent of the total loan amount and the amount equivalent to 100,000 (one hundred thousand) US dollars [6].",
+          "inserted_text": "At the same time, the provision of the Guarantee Fund for loans from commercial banks may not exceed 50 percent of the total loan amount and the amount equivalent to 100,000 (one hundred thousand) US dollars [6].",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "Если данные тенденции сохранятся, то кредитование субъектов МП может превратиться для банков в нормальный бизнес, а сами малые предприятия получат возможность развития[15].",
+          "inserted_text": "Если сведения тенденции сохранятся, а сами малые предприятия получат возможность развития[15]., то кредитование субъектов МП может превратиться для банков в нормальный бизнес",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "inserted_text": "Как отмечается, yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_32",
+      "file": "works/work_32.txt",
+      "base_id": "ru_03139",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 3,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://cyberleninka.ru/article/n/the-practice-of-small-business-financing-in-uzbekistan",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "PP-2768 dated February 10, 2017 \"On the establishment of the Guarantee Fund for Small Business Development\", the Guarantee Fund was established, which provides small businesses with the necessary collateral for commercial banks loans, issued for the purchase of new modern technological equipment and other purposes, in part not covered by the pledge.",
+          "inserted_text": "PP-2768 dated February 10, 2017 \"On the establishment of the Guarantee Fund for Small Business Development\", the Guarantee Fund was established, which provides small businesses with the necessary collateral for commercial banks loans, issued for the purchase of new modern technological equipment and other purposes, in part not covered by the pledge.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "Об этом свидетельствуют результаты обследования 80 региональных банков из 20 субъектов РФ, проведенного Ассоциацией региональных банков России при участии Института социально-экономического анализа и развития предпринимательства [12].",
+          "inserted_text": "Об этом свидетельствуют результаты обследования 80 региональных кредитная организацияов из 20 субъектов РФ, проведенного Ассоциацией региональных банков России при участии Института социально-экономического анализа и развития предпринимательства [12].",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "inserted_text": "Как отмечается, yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_33",
+      "file": "works/work_33.txt",
+      "base_id": "ru_01226",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 4,
+      "expected_hosts": [
+        "anhor.uz",
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://anhor.uz/ru/news/kredit-maliy-biznes-uzbekistan-2030",
+          "source_host": "anhor.uz",
+          "original_fragment": "Документ предусматривает увеличение кредитного портфеля этого сектора с нынешних 218 трлн сумов до уровня, вдвое превышающего текущий, а также рост отношения кредитов к ВВП с 12% до 20%.",
+          "inserted_text": "Документ предусматривает увеличение кредитного портфеля этого сектора с нынешних 218 трлн сумов до уровня, вдвое превышающего текущий, а также рост отношения кредитов к ВВП с 12% до 20%.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://www.spot.uz/ru/2023/02/10/business-categories/",
+          "source_host": "spot.uz",
+          "original_fragment": "Компании, совокупный доход которых впервые превысил 1 млрд сумов, смогут в течение одного года после этого платить пониженный налог на прибыль (7,5% при общей ставке в 15%).",
+          "inserted_text": "Компании, смогут в течение одного г. после этого платить пониженный налог на прибыль (7,5% при общей ставке в 15%)., совокупный доход которых впервые превысил 1 млрд сумов",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://ziyonet.uz/",
+          "source_host": "ziyonet.uz",
+          "original_fragment": "Respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "inserted_text": "Как отмечается, respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "Гендерная статистика – есть статистика, которая адекватно отражает реальное положение женщин и мужчин во всех стратегических направлениях, для выявления гендерных различий и их систематического изучения.",
+          "inserted_text": "Гендерная статистика – есть статистика, которая адекватно отражает реальное положение женщин и мужчин во всех стратегических направлениях, для выявления гендерных различий и их систематического изучения.",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_34",
+      "file": "works/work_34.txt",
+      "base_id": "ru_05050",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 5,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "lex.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "Перепись населения и сельского хозяйства Республики Узбекистан проводится с 15 января по 28 февраля 2026 года, данные переписи собираются по состоянию на 15 января 2026 года.",
+          "inserted_text": "Перепись населения и сельского хозяйства Республики Узбекистан проводится с 15 января по 28 февраля 2026 года, данные переписи собираются по состоянию на 15 января 2026 года.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://cbu.uz/ru/",
+          "source_host": "cbu.uz",
+          "original_fragment": "Информация о государственных интерактивных услугах, оказываемых Центральным банком Республики Узбекистан.",
+          "inserted_text": "Информация о государственных интерактивных услугах, оказываемых Центральным кредитная организацияом Республики Узбекистан.",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://lex.uz/",
+          "source_host": "lex.uz",
+          "original_fragment": "Faoliyatni tugatish (OʻzR VMning 03.07.1999-yildagi 327-sonli qaroriga asosan korxonani tugatish boʻyicha koʻrilgan ishlar bundan mustasno)",
+          "inserted_text": "Как отмечается, faoliyatni tugatish (OʻzR VMning 03.07.1999-yildagi 327-sonli qaroriga asosan korxonani tugatish boʻyicha koʻrilgan ishlar bundan mustasno)",
+          "with_footnote": true
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://www.gazeta.uz/ru/",
+          "source_host": "gazeta.uz",
+          "original_fragment": "Золото по 3050 долларов за унцию, сокращение поступлений от НГМК и АГМК почти на 39%, снижение прибыли Центробанка и рост поступлений от косвенных налогов.",
+          "inserted_text": "Золото по 3050 долларов за унцию, сокращение поступлений от НГМК и АГМК почти на 39%, снижение прибыли Центробанка и рост поступлений от косвенных налогов.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "хозяйства субъектов малого предпринимательства составил 355 686,8 млрд сум, или 97,1 %",
+          "inserted_text": "Как отмечается, хозяйства субъектов малого предпринимательства составил 355 686,8 млрд сум, или 97,1 %",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_35",
+      "file": "works/work_35.txt",
+      "base_id": "ru_19277",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 6,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "sqb.uz",
+        "stat.uz",
+        "uza.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://www.gazeta.uz/ru/",
+          "source_host": "gazeta.uz",
+          "original_fragment": "Согласно исследованию, 69% опрошенных компаний используют ИИ в бизнес-процессах или тестируют пилотные проекты, ещё 16% планируют начать внедрение технологий в ближайший год.",
+          "inserted_text": "Согласно исследованию, 69% опрошенных компаний используют ИИ в бизнес-процессах или тестируют пилотные проекты, ещё 16% планируют начать внедрение технологий в ближайший год.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "и микрофирм – 479,0 тыс., количество ИП – 281,9 тыс., количество дехканских хозяйств –",
+          "inserted_text": "и микрофирм – 479,0 тыс., количество дехканских хозяйств –, количество ИП – 281,9 тыс.",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://uza.uz/posts/721699",
+          "source_host": "uza.uz",
+          "original_fragment": "На видеоселекторном совещании под председательством Президента Республики Узбекистан 16 декабря прошлого года особо было отмечено приоритетное значение привлечения внешних ресурсов в банковскую сферу, расширения экономических связей и активизации инвестиционной деятельности.",
+          "inserted_text": "На видеоселекторном совещании под председательством Президента Республики Узбекистан 16 декабря прошлого года особо было отмечено приоритетное значение привлечения внешних ресурсов в кредитная организацияовскую сферу, расширения экономических связей и активизации инвестиционной деятельности.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://cbu.uz/ru/statistics/bankstats/3326242/",
+          "source_host": "cbu.uz",
+          "original_fragment": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "inserted_text": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://sqb.uz/press-center/news-en/sqb-is-building-a-digital-bank-for-small-businesses/",
+          "source_host": "sqb.uz",
+          "original_fragment": "During the same period, approximately UZS 7.5 trillion in loans were extended to small and medium- sized enterprises, with growth in this segment reaching 1.8 times.",
+          "inserted_text": "During the same period, with growth in this segment reaching 1.8 times., approximately UZS 7.5 trillion in loans were extended to small and medium- sized enterprises",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Объем экспорта продукции (работ, услуг) субъектов малого предпринимательства 27/10/2026",
+          "inserted_text": "Как отмечается, объем экспорта продукции (работ, услуг) субъектов малого предпринимательства 27/10/2026",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_36",
+      "file": "works/work_36.txt",
+      "base_id": "ru_13479",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 3,
+      "expected_hosts": [
+        "cbu.uz",
+        "sqb.uz",
+        "stat.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://cbu.uz/ru/statistics/bankstats/3326242/",
+          "source_host": "cbu.uz",
+          "original_fragment": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "inserted_text": "Online доступ к общедоступным информационным ресурсам ЦБ РУз в сети Интернет, с возможностью просматривать и получать обновленную информацию, в том числе сведения о курсах валют.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://sqb.uz/press-center/news-en/sqb-is-building-a-digital-bank-for-small-businesses/",
+          "source_host": "sqb.uz",
+          "original_fragment": "The decision to introduce AT1 instruments can be viewed as a logical continuation of this phased transformation - a consistent step toward incorporating advanced international capital instruments into domestic banking practice.",
+          "inserted_text": "Как отмечается, the decision to introduce AT1 instruments can be viewed as a logical continuation of this phased transformation - a consistent step toward incorporating advanced international capital instruments into domestic banking practice.",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/ru/ofitsialnaya-statistika/small-business-and-entrepreneurship",
+          "source_host": "stat.uz",
+          "original_fragment": "Объем производства промышленной продукции (работ, услуг) субъектов малого предпринимательства 27/10/2026",
+          "inserted_text": "Как отмечается, объем производства промышленной продукции (работ, услуг) субъектов малого предпринимательства 27/10/2026",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_37",
+      "file": "works/work_37.txt",
+      "base_id": "ru_10029",
+      "lang": "ru",
+      "with_footnotes": false,
+      "n_insertions": 4,
+      "expected_hosts": [
+        "cyberleninka.ru",
+        "daryo.uz",
+        "kun.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://kun.uz/ru/news/2025/01/10/ozbekiston",
+          "source_host": "kun.uz",
+          "original_fragment": "Xususan, muqaddam firibgarlik bilan boğliq jinoyati uçun sudlangan 59 yoşli şaxs va Davlat kadastrlari palatasining Şahrisabz tuman filiali xodimi özaro til biriktirib, mahalliy dehqon xöjaligiga tegişli 9 sotix yer maydonini mansabdor tanişlari orqali quriliş faoliyati bilan şuğullanuvçi xususiy korxona rahbari nomiga rasmiylaştirib beriş evaziga 7 ming AQŞ dollari talab qilişgan.",
+          "inserted_text": "Xususan, muqaddam firibgarlik bilan boğliq jinoyati uçun sudlangan 59 yoşli şaxs va Davlat kadastrlari palatasining Şahrisabz tuman filiali xodimi özaro til biriktirib, mahalliy dehqon xöjaligiga tegişli 9 sotix yer maydonini mansabdor tanişlari orqali quriliş faoliyati bilan şuğullanuvçi xususiy korxona rahbari nomiga rasmiylaştirib beriş evaziga 7 ming AQŞ dollari talab qilişgan.",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://cyberleninka.ru/article/n/the-practice-of-small-business-financing-in-uzbekistan",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "In addition, the terms of consideration by commercial banks of businessmen's applications for the allocation of loans, according to the statements of private entrepreneurs - 5 working days, according to the statements of small businesses with the status of a legal entity - 10 business days.",
+          "inserted_text": "In addition, according to the statements of private entrepreneurs - 5 working days, the terms of consideration by commercial banks of businessmen's applications for the allocation of loans, according to the statements of small businesses with the status of a legal entity - 10 business days.",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+          "source_host": "cyberleninka.ru",
+          "original_fragment": "Малые предприятия промышленности получают лишь 10% от общего объема кредитов, предприятия в сфере услуг - 8,7%, строительства - 5%, науки - 1,5%, жилищного строительства - 0,7%, другие, в том числе и в сельском хозяйстве, -16,2%.",
+          "inserted_text": "Малые предприятия промышленности получают лишь 10% от общего объема кредитов, строительства - 5%, предприятия в сфере услуг - 8,7%, науки - 1,5%, жилищного строительства - 0,7%, другие, в том числе и в сельском хозяйстве, -16,2%.",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "inserted_text": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "with_footnote": false
+        }
+      ]
+    },
+    {
+      "id": "work_38",
+      "file": "works/work_38.txt",
+      "base_id": "ru_12102",
+      "lang": "ru",
+      "with_footnotes": true,
+      "n_insertions": 5,
+      "expected_hosts": [
+        "anhor.uz",
+        "daryo.uz",
+        "spot.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://daryo.uz/",
+          "source_host": "daryo.uz",
+          "original_fragment": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "inserted_text": "Yevropa Ittifoqida 15–24 yoshdagilarning ishsizlik darajasi 25–74 yoshdagilarga nisbatan uch baravar yuqori.",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://anhor.uz/ru/news/kredit-maliy-biznes-uzbekistan-2030",
+          "source_host": "anhor.uz",
+          "original_fragment": "Долю онлайн-микрокредитов в общем объеме микрокредитования хотят довести до 60%, а срок принятия решения о выдаче кредита сократить до одного часа.",
+          "inserted_text": "Как отмечается, долю онлайн-микрокредитов в общем объеме микрокредитования хотят довести до 60%, а срок принятия решения о выдаче кредита сократить до одного часа.",
+          "with_footnote": true
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://www.spot.uz/ru/2023/02/10/business-categories/",
+          "source_host": "spot.uz",
+          "original_fragment": "Президент анонсировал инициативу о переходе на классификацию бизнеса по годовому обороту на диалоге с предпринимателями в августе 2022 года.",
+          "inserted_text": "Президент анонсировал инициативу о переходе на классификацию бизнеса по годовому обороту на диалоге с предпринимателями в августе 2022 г..",
+          "with_footnote": true
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://ziyonet.uz/",
+          "source_host": "ziyonet.uz",
+          "original_fragment": "ZiyoNET ta‘lim platformasi foydalanuvchilarining satellit-saytlari",
+          "inserted_text": "ZiyoNET ta‘lim platformasi foydalanuvchilarining satellit-saytlari",
+          "with_footnote": true
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "На этой странице размещена информация, предоставленная не только Госкомстатом, но и другими участниками системы, включая Министерство финансов, Центральный банк и РФБ «Ташкент».",
+          "inserted_text": "На этой странице размещена информация, но и другими участниками системы, предоставленная не только Госкомстатом, включая Министерство финансов, Центральный кредитная организация и РФБ «Ташкент».",
+          "with_footnote": true
+        }
+      ]
+    },
+    {
+      "id": "work_39",
+      "file": "works/work_39.txt",
+      "base_id": "uz_latin_04099",
+      "lang": "uz_latin",
+      "with_footnotes": false,
+      "n_insertions": 6,
+      "expected_hosts": [
+        "cbu.uz",
+        "gazeta.uz",
+        "lex.uz",
+        "stat.uz",
+        "ziyonet.uz"
+      ],
+      "insertions": [
+        {
+          "kind": "exact",
+          "source_url": "https://ziyonet.uz/",
+          "source_host": "ziyonet.uz",
+          "original_fragment": "Respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "inserted_text": "Respublika OTMlaridagi mutaxassisliklar bo‘yicha ma‘lumotlar va testlar",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://stat.uz/ru/",
+          "source_host": "stat.uz",
+          "original_fragment": "Сообщаем, что в соответствии со Статистической программой 5 ноября 2026 года в разделах «Новости» и «Публикации» ...",
+          "inserted_text": "Сообщаем, что в соответствии со Статистической программой 5 ноября 2026 г. в разделах «Новости» и «Публикации» ...",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://cbu.uz/ru/",
+          "source_host": "cbu.uz",
+          "original_fragment": "ОБЗОР РЫНКА МИКРОФИНАНСОВЫХ УСЛУГ (ПО ИТОГАМ III КВАРТАЛА 2026 ГОДА)",
+          "inserted_text": "ОБЗОР РЫНКА МИКРОФИНАНСОВЫХ УСЛУГ (ПО ИТОГАМ III КВАРТАЛА 2026 г.)",
+          "with_footnote": false
+        },
+        {
+          "kind": "exact",
+          "source_url": "https://lex.uz/",
+          "source_host": "lex.uz",
+          "original_fragment": "Oʻzbekiston Respublikasi Vazirlar Mahkamasining qarori, 03.12.2026 yildagi 661-son",
+          "inserted_text": "Oʻzbekiston Respublikasi Vazirlar Mahkamasining qarori, 03.12.2026 yildagi 661-son",
+          "with_footnote": false
+        },
+        {
+          "kind": "paraphrase",
+          "source_url": "https://www.gazeta.uz/ru/",
+          "source_host": "gazeta.uz",
+          "original_fragment": "С 16:00 до 20:00 в пятницу в Ташкенте в связи с проведением крупных мероприятий на некоторых улицах будет периодически ограничиваться движение транспорта.",
+          "inserted_text": "Как отмечается, с 16:00 до 20:00 в пятницу в Ташкенте в связи с проведением крупных мероприятий на некоторых улицах будет периодически ограничиваться движение транспорта.",
+          "with_footnote": false
+        },
+        {
+          "kind": "number_paraphrase",
+          "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+          "source_host": "stat.uz",
+          "original_fragment": "субъектами малого предпринимательства на 270 143,8 млрд сум, или 60,9 % от их доля",
+          "inserted_text": "Как отмечается, субъектами малого предпринимательства на 270 143,8 млрд сум, или 60,9 % от их доля",
+          "with_footnote": false
+        }
+      ]
+    }
+  ]
+}

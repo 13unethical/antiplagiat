@@ -32,6 +32,21 @@ from app.services import web_rate_limit
 
 logger = logging.getLogger(__name__)
 
+# Шумные агрегаторы/зеркала — не скачиваем из поисковой выдачи (библиографию не режем).
+_NOISE_HOST_SUFFIXES = (
+    "urbc.ru", "volpromex.ru", "deloros.ru", "themoscowtimes.com",
+    "example.com", "example.org", "reddit.com", "quora.com",
+    "pinterest.com", "facebook.com", "vk.com", "ok.ru",
+)
+
+
+def _is_noise_host(url: str) -> bool:
+    h = (urlparse(url).hostname or "").lower()
+    if h.startswith("www."):
+        h = h[4:]
+    return any(h == s or h.endswith("." + s) for s in _NOISE_HOST_SUFFIXES)
+
+
 try:
     import httpx as _httpx_mod  # noqa: F401
     _HTTPX_OK = True
@@ -480,28 +495,45 @@ def _find_paraphrase_matches(
         if len(ps) < 50:
             continue
         pw = _norm_words(ps)
+        nums = _numbers_of(ps)
+        # ускорение: на стороне страницы держим только предложения с цифрами
+        # или достаточно длинные (кандидаты на пересказ фактов)
+        if not nums and len(ps) < 120:
+            continue
         page_info.append({
-            "sent": ps, "nums": _numbers_of(ps),
+            "sent": ps, "nums": nums,
             "rare": {w for w in pw if len(w) >= 6},
         })
+    if not page_info:
+        return []
     matches: list[MatchResult] = []
+    # ускорение: из документа — только предложения с цифрами или «редкими» маркерами
     for sent in doc_raw:
         s = sent.strip()
         if len(s) < 50 or should_exclude_sentence(s, opts):
             continue
-        sw = _norm_words(s)
         s_nums = _numbers_of(s)
+        if not s_nums and len(s) < 140:
+            continue
+        sw = _norm_words(s)
         s_rare = {w for w in sw if len(w) >= 6}
+        if len(s_rare) < 3 and not s_nums:
+            continue
         s_shingles = {tuple(sw[i:i + 8]) for i in range(len(sw) - 7)}
         if s_shingles & page_shingles:
             continue  # точное совпадение — не пересказ
-        best, _best_ps = 0.0, ""
+        best = 0.0
         for pi in page_info:
-            if not (s_nums & pi["nums"]) and len(s_rare & pi["rare"]) < 3:
+            if s_nums:
+                if not (s_nums & pi["nums"]):
+                    continue
+            elif len(s_rare & pi["rare"]) < 3:
                 continue
             r = _fuzz.token_set_ratio(s, pi["sent"])
             if r > best:
-                best, _best_ps = r, pi["sent"]
+                best = r
+                if best >= 94:
+                    break
         if best < threshold or best >= 95:
             continue
         start = document_text.find(s)
@@ -929,6 +961,8 @@ def run_web_search(
         hard_fail = False
         quota_fail = False
         parallel = max(1, min(8, int(getattr(settings, "WEB_SEARCH_PARALLEL", 4) or 4)))
+        if v2:
+            parallel = max(parallel, 6)
 
         queries: list[str] = []
         for fragment in fragments:
@@ -1048,7 +1082,7 @@ def run_web_search(
         for i in range(len(queries)):
             for hit in search_by_idx.get(i) or []:
                 url = hit["url"]
-                if url in seen_urls:
+                if url in seen_urls or _is_noise_host(url):
                     continue
                 try:
                     parsed = urlparse(url)
