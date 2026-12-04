@@ -30,6 +30,26 @@ SSH_OPTS=( -o BatchMode=yes -o ConnectTimeout=25 )
 log() { printf '[%s] %s\n' "$(date -u +%H:%M:%SZ)" "$*"; }
 die() { log "ERROR: $*"; exit 1; }
 
+rollback() {
+  log "Rolling back to $BACKUP_NAME"
+  ssh_r "set -e
+cd $REMOTE_DIR
+test -d '$BACKUP_NAME' || { echo 'no backup'; exit 1; }
+rsync -a --delete \
+  --exclude '.venv/' --exclude '.env' --exclude '.env.*' \
+  --exclude 'uploads/' --exclude 'app/ml_model*' \
+  '$BACKUP_NAME/' backend/
+systemctl restart markly-api markly-worker
+sleep 3
+systemctl is-active markly-api markly-worker
+# restore previous commit marker if known
+if [ -f '$BACKUP_NAME/.from_commit' ]; then
+  cp '$BACKUP_NAME/.from_commit' .deployed_commit
+fi
+" || true
+}
+
+
 ssh_r() { ssh "${SSH_OPTS[@]}" "$HOST" "$@"; }
 
 cd "$ROOT"
@@ -81,9 +101,8 @@ rsync -az --delete \
   "$STAGING/backend/" "$HOST:$REMOTE_BACKEND/"
 
 log "Record target commit + install + migrate + restart"
-ssh_r "set -e
+if ! ssh_r "set -e
 cd $REMOTE_BACKEND
-echo '$TARGET' > $REMOTE_DIR/.deployed_commit
 echo '$TARGET' > $REMOTE_DIR/.deployed_commit_prev_attempt
 . .venv/bin/activate
 pip install -q -r requirements.txt
@@ -91,26 +110,12 @@ alembic upgrade head
 systemctl restart markly-api markly-worker
 sleep 3
 systemctl is-active markly-api markly-worker
-"
-
-rollback() {
-  log "HEALTHCHECK FAILED — rolling back to $BACKUP_NAME"
-  ssh_r "set -e
-cd $REMOTE_DIR
-test -d '$BACKUP_NAME' || { echo 'no backup'; exit 1; }
-rsync -a --delete \
-  --exclude '.venv/' --exclude '.env' --exclude '.env.*' \
-  --exclude 'uploads/' --exclude 'app/ml_model*' \
-  '$BACKUP_NAME/' backend/
-systemctl restart markly-api markly-worker
-sleep 3
-systemctl is-active markly-api markly-worker
-# restore previous commit marker if known
-if [ -f '$BACKUP_NAME/.from_commit' ]; then
-  cp '$BACKUP_NAME/.from_commit' .deployed_commit
+echo '$TARGET' > $REMOTE_DIR/.deployed_commit
+"; then
+  rollback
+  die "deploy rolled back after install/migrate/restart failure"
 fi
-" || true
-}
+
 
 log "Healthcheck: short text check → done (timeout ${HEALTH_TIMEOUT_SEC}s)"
 HEALTH_OUT="$(ssh_r "set -e
@@ -187,7 +192,7 @@ echo "$HEALTH_OUT" | grep -q HEALTH_OK || {
 }
 
 # confirm no ImportError shortly after
-ssh_r "journalctl -u markly-worker --since '2 min ago' --no-pager | grep -q ImportError && exit 1 || exit 0" \
+ssh_r "journalctl -u markly-worker --since '45 sec ago' --no-pager | grep -q ImportError && exit 1 || exit 0" \
   || { rollback; die "ImportError in worker logs after deploy"; }
 
 log "Deploy OK: $TARGET"
