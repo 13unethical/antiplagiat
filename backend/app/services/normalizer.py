@@ -70,6 +70,7 @@ def fix_homoglyphs(text: str, script: str) -> str:
     Если документ кириллический — латинские a/e/o/p/c/x/y внутри слов заменяются на кириллические.
     Если латинский — наоборот.
     Работает посимвольно внутри слов.
+    URL не трогаем: иначе https://anhor.uz превращается в кириллическую кашу.
     """
     if script == "mixed" or script == "other":
         return text
@@ -78,12 +79,24 @@ def fix_homoglyphs(text: str, script: str) -> str:
 
     # Заменяем только внутри «слов» (последовательностей букв)
     word_re = re.compile(r"[a-zA-Z\u00C0-\u024F\u0400-\u04FF\u02BB\u02BC]+")
+    # http(s) и www. — целиком пропускаем (в т.ч. путь/query)
+    url_re = re.compile(r"https?://[^\s<>\"']+|www\.[^\s<>\"']+", re.IGNORECASE)
 
     def replace_word(m: re.Match) -> str:
         word = m.group()
         return "".join(table.get(c, c) for c in word)
 
-    return word_re.sub(replace_word, text)
+    def fix_chunk(chunk: str) -> str:
+        return word_re.sub(replace_word, chunk)
+
+    parts: list[str] = []
+    last = 0
+    for m in url_re.finditer(text):
+        parts.append(fix_chunk(text[last:m.start()]))
+        parts.append(m.group())  # URL as-is
+        last = m.end()
+    parts.append(fix_chunk(text[last:]))
+    return "".join(parts)
 
 
 def normalize_text(raw_text: str) -> str:

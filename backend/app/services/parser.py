@@ -5,13 +5,18 @@
 - raw_text: исходный текст (до нормализации)
 - position_map: карта позиций параграфов/страниц для подсветки
 - hidden_paragraphs: скрытый текст в DOCX (w:vanish, белый цвет, размер ≤ 2pt)
+- footnotes_text: текст сносок/концевых сносок (python-docx их не отдаёт — читаем XML)
 - page_count: число страниц (PDF)
 - ocr_used: был ли задействован OCR (Tesseract, опционально)
 """
 from __future__ import annotations
 
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
+from xml.etree import ElementTree as ET
+
+_W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
 
 @dataclass
@@ -21,7 +26,39 @@ class ParseResult:
     file_type: str
     page_count: int | None = None
     hidden_paragraphs: list[str] = field(default_factory=list)
+    footnotes_text: str = ""
     ocr_used: bool = False
+
+
+def _docx_notes_text(path: str) -> str:
+    """Читает word/footnotes.xml и word/endnotes.xml — python-docx их пропускает."""
+    parts: list[str] = []
+    try:
+        with zipfile.ZipFile(path) as zf:
+            for name in ("word/footnotes.xml", "word/endnotes.xml"):
+                try:
+                    root = ET.fromstring(zf.read(name))
+                except KeyError:
+                    continue
+                for note in root:
+                    tag = note.tag.rsplit("}", 1)[-1]
+                    if tag not in ("footnote", "endnote"):
+                        continue
+                    ntype = note.attrib.get(f"{{{_W_NS}}}type", "")
+                    if ntype in ("separator", "continuationSeparator", "continuationNotice"):
+                        continue
+                    # Между runs часто нет пробела → «2030По»; вставляем пробел между w:t
+                    chunks: list[str] = []
+                    for t_el in note.iter(f"{{{_W_NS}}}t"):
+                        if t_el.text:
+                            chunks.append(t_el.text)
+                    text = " ".join(chunks).strip()
+                    text = " ".join(text.split())
+                    if text:
+                        parts.append(text)
+    except (OSError, zipfile.BadZipFile, ET.ParseError):
+        return ""
+    return "\n".join(parts)
 
 
 def _parse_docx(path: str) -> ParseResult:
@@ -84,11 +121,16 @@ def _parse_docx(path: str) -> ParseResult:
             char_offset = end + 1
 
     raw_text = "\n".join(paragraphs)
+    footnotes_text = _docx_notes_text(path)
+    # Сноски нужны веб-поиску (прямые URL) и попадают в normalized_text через raw_text.
+    if footnotes_text:
+        raw_text = f"{raw_text}\n\n{footnotes_text}"
     return ParseResult(
         raw_text=raw_text,
         position_map=position_map,
         file_type="docx",
         hidden_paragraphs=hidden_paras,
+        footnotes_text=footnotes_text,
     )
 
 

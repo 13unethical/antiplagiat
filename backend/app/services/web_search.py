@@ -336,19 +336,104 @@ def serper_search(query: str, api_key: str, count: int = 10) -> list[dict]:
             for r in organic if r.get("link")]
 
 
-def extract_reference_urls(text: str, limit: int = 30) -> list[str]:
-    """URL из сносок и списка литературы (чистка букв-двойников на всякий случай)."""
-    raw = re.findall(r"[^\s)\"'»]*://[^\s)\"'»]+|www\.[^\s)\"'»]+", text or "")
+def _sanitize_extracted_url(raw: str) -> str:
+    """Чистит URL: омоглифы, обрезка приклеенного текста (…2030По, …555Uzbek).
+
+    Кириллицу внутри пути не режем, если дальше ещё URL-хвост (.pdf, %20) —
+    иначе ломаются имена вроде …presentation%20УE24%20IFRS.pdf.
+    """
+    u = (raw or "").translate(_HOMO).strip()
+    if "://" not in u and u.startswith("www."):
+        u = "https://" + u
+    # Приклеенный русский текст после URL (в сносках часто нет пробела)
+    m = re.search(r"[А-Яа-яЁёЎўҚқҒғҲҳ]{2,}", u)
+    if m:
+        rest = u[m.end():]
+        if not re.search(r"\.(pdf|html?|docx?|xlsx?)([?#].*)?$|%[0-9A-Fa-f]{2}", rest, re.I):
+            u = u[:m.start()]
+    u = u.rstrip(".,;:)'\"»]}>\\")
+    # …118555Uzbek / …pdfUzbekistan — латинское слово, приклеенное к цифрам
+    u = re.sub(r"(\d)([A-Z][A-Za-z]{2,})$", r"\1", u)
+    # …/3326242/Stiglitz — фамилия после финального сегмента пути
+    u = re.sub(r"/[A-Z][a-z]{3,}$", "/", u)
+    # Обрезанные скобки в пути (rus_(SQB_ar2024)
+    if u.count("(") != u.count(")"):
+        u = u.split("(")[0].rstrip("/_")
+    if len(u) < 12 or "://" not in u:
+        return ""
+    try:
+        p = urlparse(u)
+        if not p.scheme or not p.netloc or "." not in p.netloc:
+            return ""
+    except Exception:
+        return ""
+    return u
+
+
+def _url_priority(url: str) -> tuple[int, int]:
+    """Ниже = раньше: глубокие страницы и PDF важнее «голых» доменов/листингов."""
+    try:
+        p = urlparse(url)
+        host = (p.hostname or "").lower()
+        path = p.path or "/"
+    except Exception:
+        return (9, 0)
+    depth = len([x for x in path.split("/") if x])
+    is_pdf = path.lower().endswith(".pdf")
+    score = 0
+    if depth <= 1 and not p.query:
+        score += 5  # lex.uz, kfw.de
+    if depth <= 2 and path.rstrip("/").endswith(("bankstats", "statistics")):
+        score += 2  # листинг без конкретной таблицы
+    if is_pdf or depth >= 3 or p.query:
+        score -= 3
+    # целевые домены Узбекистана — чуть выше
+    if any(host == d or host.endswith("." + d) for d in (
+        "anhor.uz", "cbu.uz", "stat.uz", "sqb.uz", "ziyonet.uz", "lex.uz",
+        "gov.uz", "uza.uz", "kun.uz", "gazeta.uz", "daryo.uz", "euromoney.com",
+    )):
+        score -= 2
+    return (score, -depth)
+
+
+def extract_reference_urls(text: str, limit: int = 40, per_host: int = 3) -> list[str]:
+    """URL из сносок и списка литературы (чистка букв-двойников и склейки со следующим словом).
+
+    Сортировка по приоритету + лимит на хост (иначе sqb.uz забивает все слоты и anhor/cbu отваливаются).
+    """
+    raw = re.findall(r"(?:https?://|www\.)[^\s)\"'»<>]+", text or "")
     out: list[str] = []
+    seen: set[str] = set()
     for m in raw:
-        u = m.rstrip(".,;:").translate(_HOMO)
-        if "://" not in u:
-            u = "https://" + u
-        if u.startswith("http") and u not in out:
-            out.append(u)
-        if len(out) >= limit:
+        u = _sanitize_extracted_url(m)
+        if not u or u in seen:
+            continue
+        seen.add(u)
+        out.append(u)
+    out.sort(key=_url_priority)
+    if per_host <= 0:
+        return out[:limit]
+    host_n: dict[str, int] = {}
+    diversified: list[str] = []
+    deferred: list[str] = []
+    for u in out:
+        host = (urlparse(u).hostname or "").lower()
+        if host.startswith("www."):
+            host = host[4:]
+        n = host_n.get(host, 0)
+        if n < per_host:
+            diversified.append(u)
+            host_n[host] = n + 1
+        else:
+            deferred.append(u)
+        if len(diversified) >= limit:
+            return diversified[:limit]
+    # если лимит не набран — добираем «лишние» с тех же хостов
+    for u in deferred:
+        if len(diversified) >= limit:
             break
-    return out
+        diversified.append(u)
+    return diversified[:limit]
 
 
 def _norm_words(s: str) -> list[str]:
@@ -936,10 +1021,30 @@ def run_web_search(
                             hard_fail = True
                             logger.warning("brave_search failed for check fragment: %s", exc)
 
-        # Фаза B: кандидаты-URL в исходном порядке запросов (дедуп, кап)
+        # Фаза B: кандидаты-URL (дедуп, кап).
+        # v2: сначала сноски/библиография (иначе поиск заполняет слоты и anhor/cbu отваливаются),
+        # затем выдача поисковика.
         max_urls = settings.WEB_SEARCH_V2_MAX_URLS if v2 else settings.WEB_SEARCH_MAX_URLS
+        bib_cap = 20 if v2 else 0
+        total_cap = max_urls + bib_cap if v2 else max_urls
         candidates: list[tuple[str, dict, str]] = []
         seen_urls: set[str] = set()
+
+        if v2:
+            for u in extract_reference_urls(normalized_text, limit=bib_cap):
+                if u in seen_urls:
+                    continue
+                try:
+                    parsed = urlparse(u)
+                    if not parsed.scheme or not parsed.netloc:
+                        continue
+                except Exception:
+                    continue
+                seen_urls.add(u)
+                candidates.append(("[bibliography]", {"url": u, "title": u}, u))
+                if len(candidates) >= bib_cap:
+                    break
+
         for i in range(len(queries)):
             for hit in search_by_idx.get(i) or []:
                 url = hit["url"]
@@ -953,20 +1058,10 @@ def run_web_search(
                     continue
                 seen_urls.add(url)
                 candidates.append((queries[i], hit, url))
-                if len(candidates) >= max_urls:
+                if len(candidates) >= total_cap:
                     break
-            if len(candidates) >= max_urls:
+            if len(candidates) >= total_cap:
                 break
-
-        # v2: прямая проверка URL из сносок и списка литературы (без поисковика)
-        if v2:
-            for u in extract_reference_urls(normalized_text):
-                if u in seen_urls:
-                    continue
-                seen_urls.add(u)
-                candidates.append(("[bibliography]", {"url": u, "title": u}, u))
-                if len(candidates) >= max_urls + 15:
-                    break
 
         # Фаза C: скачивание страниц параллельно (файловый кэш — внутри _fetch_text)
         page_by_idx: dict[int, str] = {}
