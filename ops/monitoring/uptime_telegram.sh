@@ -43,7 +43,7 @@ tg() {
 check_one() {
   local url="$1"
   local key
-  key="$(echo "$url" | sed 's/[^a-zA-Z0-9]//_/g')"
+  key="$(echo "$url" | sed 's/[^a-zA-Z0-9]/_/g')"
   local state_file="$STATE_DIR/$key"
   local prev="unknown"
   [[ -f "$state_file" ]] && prev="$(cat "$state_file")"
