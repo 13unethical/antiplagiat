@@ -92,6 +92,8 @@ class Settings(BaseSettings):
     # PDF-источники, прямая проверка сносок, слой пересказа.
     WEB_SEARCH_V2_ENABLED: bool = False
     SERPER_API_KEY: str = ""
+    # Основной движок v2: "brave" (по итогам сравнения 04.12.2026) или "serper"
+    WEB_SEARCH_V2_ENGINE: str = "brave"
     WEB_SEARCH_V2_MAX_QUERIES: int = 40
     WEB_SEARCH_V2_MAX_URLS: int = 20
     # Порог слоя пересказа (rapidfuzz token_set_ratio 0-100, общие числа/редкие слова)

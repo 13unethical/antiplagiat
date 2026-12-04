@@ -866,7 +866,10 @@ def run_web_search(
         # Фаза A: Brave — кэш последовательно, сеть параллельно (QPS — внутри brave_search)
         from concurrent.futures import ThreadPoolExecutor, as_completed
 
-        engine = "serper" if (v2 and settings.SERPER_API_KEY) else "brave"
+        # Шаг 1 (04.12.2026): на 40 запросах Brave нашёл 4/6 доменов Turnitin,
+        # Serper — 3/6 → Brave основной, Serper запасной при ошибке.
+        engine = "serper" if (v2 and settings.WEB_SEARCH_V2_ENGINE == "serper"
+                              and settings.SERPER_API_KEY) else "brave"
 
         def _cache_key(q: str) -> str:
             return f"{engine}::{q}" if v2 else q
@@ -899,9 +902,21 @@ def run_web_search(
                     hits = brave_search(q, settings.BRAVE_API_KEY, count=10,
                                         org_id=org_id, phrase=False)
             else:
-                hits = brave_search(q, settings.BRAVE_API_KEY,
-                                    count=10 if v2 else 5, org_id=org_id,
-                                    phrase=not v2)
+                try:
+                    hits = brave_search(q, settings.BRAVE_API_KEY,
+                                        count=10 if v2 else 5, org_id=org_id,
+                                        phrase=not v2)
+                except BraveSearchError:
+                    if not (v2 and settings.SERPER_API_KEY):
+                        raise
+                    blocked = web_rate_limit.check_and_incr_daily(
+                        org_id,
+                        settings.WEB_SEARCH_DAILY_LIMIT_ORG,
+                        settings.WEB_SEARCH_DAILY_LIMIT_PLATFORM,
+                    )
+                    if blocked:
+                        raise
+                    hits = serper_search(q, settings.SERPER_API_KEY, count=10)
             _brave_query_cache_set(_cache_key(q), hits)
             return hits
 
