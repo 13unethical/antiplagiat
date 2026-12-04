@@ -1,0 +1,713 @@
+{
+  "id": "ea9af0bc-5832-4d2a-a0d5-294b9e3b69f1",
+  "filename": "Атаниязова Шийрин.docx",
+  "file_size": 1257396,
+  "status": "done",
+  "work_title": null,
+  "student_name": null,
+  "student_id": null,
+  "group_name": null,
+  "word_count": 19170,
+  "language": "ru",
+  "similarity_percent": 1.37,
+  "similarity_sources_count": 6,
+  "ai_percent": 80.38,
+  "ai_model_version": "xlmr-onnx-v6-int8",
+  "ai_experimental": false,
+  "flagged_percent": 0.0,
+  "mt_flag": false,
+  "mt_percent": 4.2,
+  "stylometry_score": 0.768,
+  "save_to_repository": false,
+  "excluded_sources": [],
+  "exclude_quotes": false,
+  "exclude_bibliography": true,
+  "min_match_words": 8,
+  "flag_count": 0,
+  "web_search_status": "ok",
+  "web_search_note": null,
+  "created_at": "2026-12-04T06:04:07.475378Z",
+  "completed_at": "2026-12-04T06:15:36.880076Z",
+  "flags": [],
+  "matches": [
+    {
+      "id": "d0ba429f-d1d9-4baa-8113-f572f6fd1f0c",
+      "start_char": 140791,
+      "end_char": 140873,
+      "matched_text": "Социально-экономическое положение Республики Узбекистан за январь-декабрь2025года.",
+      "source_title": "https://stat.uz/img/news/talil-2025-jil-yanvar-dekabr-ruscha-_p80763.pdf",
+      "source_url": "https://stat.uz/img/news/talil-2025-jil-yanvar-dekabr-ruscha-_p80763.pdf",
+      "source_lang": "ru",
+      "match_kind": "web",
+      "score": 0.8286,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "9859ad8c-af37-4558-9466-ac29f0dad252",
+      "start_char": 37917,
+      "end_char": 37988,
+      "matched_text": "Доля малого предпринимательства в ВВП Республики Узбекистан, % (2025 г.",
+      "source_title": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+      "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+      "source_lang": "ru",
+      "match_kind": "web",
+      "score": 0.7966,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "2bf19355-c67e-41c9-abf0-842ed94e813c",
+      "start_char": 36535,
+      "end_char": 36655,
+      "matched_text": "Институциональные условия и государственное регулирование кредитования малого и среднего бизнеса в Республике Узбекистан",
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики",
+      "source_url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "source_lang": "ru",
+      "match_kind": "web_paraphrase",
+      "score": 0.7835,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "4377c771-8a66-4599-a1f2-c5b513724160",
+      "start_char": 1601,
+      "end_char": 1819,
+      "matched_text": "Около трёх четвертей кредитования малого и среднего бизнеса по-прежнему приходится на банки с государственным участием, а значительная часть выдач осуществляется в рамках целевых программ поддержки пр…",
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики",
+      "source_url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "source_lang": "ru",
+      "match_kind": "web_paraphrase",
+      "score": 0.7835,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "9e3a6f48-e517-41e9-a895-48069a105d6b",
+      "start_char": 3615,
+      "end_char": 3800,
+      "matched_text": "Теоретическую базу исследования кредитования малого и среднего бизнеса заложили работы, объясняющие ограниченность доступа небольших фирм к заёмным средствам информационной асимметрией.",
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики",
+      "source_url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "source_lang": "ru",
+      "match_kind": "web_paraphrase",
+      "score": 0.7835,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "76bb0116-8674-4199-9be4-8f750ed68681",
+      "start_char": 7024,
+      "end_char": 7137,
+      "matched_text": "Объектом исследования является система кредитования субъектов малого и среднего бизнеса в АКБ «Уз Промстройбанк».",
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики",
+      "source_url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "source_lang": "ru",
+      "match_kind": "web_paraphrase",
+      "score": 0.7835,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "382dab54-a853-4cfc-aa84-cb387419037f",
+      "start_char": 12456,
+      "end_char": 12541,
+      "matched_text": "Экономическая сущность и особенности кредитования субъектов малого и среднего бизнеса",
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики",
+      "source_url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "source_lang": "ru",
+      "match_kind": "web_paraphrase",
+      "score": 0.7835,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "70de43e9-98f0-46b9-8af1-6786dbd2b4da",
+      "start_char": 25284,
+      "end_char": 25385,
+      "matched_text": "Кредитные технологии и модели организации кредитования малого и среднего бизнеса в коммерческом банке",
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики",
+      "source_url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "source_lang": "ru",
+      "match_kind": "web_paraphrase",
+      "score": 0.7835,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "188a9bbd-aefd-425e-8c37-90afafb054e3",
+      "start_char": 92043,
+      "end_char": 92137,
+      "matched_text": "Зарубежный опыт организации кредитования малого и среднего бизнеса и возможности его адаптации",
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики",
+      "source_url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "source_lang": "ru",
+      "match_kind": "web_paraphrase",
+      "score": 0.7835,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "cba321fa-528c-4944-bf56-b4847a7b054e",
+      "start_char": 123616,
+      "end_char": 123817,
+      "matched_text": "Проведённое исследование позволило обосновать направления совершенствования системы кредитования субъектов малого и среднего бизнеса в АКБ «Уз Промстройбанк» и сформулировать следующие основные выводы…",
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики",
+      "source_url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "source_lang": "ru",
+      "match_kind": "web_paraphrase",
+      "score": 0.7835,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "461d945d-4961-444f-983e-3821ede0d080",
+      "start_char": 38992,
+      "end_char": 39106,
+      "matched_text": "Доля малого предпринимательства в основных показателях экономики Республики Узбекистан, январь-сентябрь 2025 г., %",
+      "source_title": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+      "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+      "source_lang": "ru",
+      "match_kind": "web_paraphrase",
+      "score": 0.7664,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "10d7b599-8f55-41b1-a6a9-50f05bf98993",
+      "start_char": 132444,
+      "end_char": 132583,
+      "matched_text": "Закон Республики Узбекистан «О Центральном банке Республики Узбекистан» от 11.11.2019 № ЗРУ-582, Национальная база данных законодательства.",
+      "source_title": "00279",
+      "source_url": "https://cyberleninka.ru/article/n/kripto-aktivy-kak-obekt-grazhdanskih-prav-i-ih-oborotosposobnost",
+      "source_lang": "ru",
+      "match_kind": "paraphrase",
+      "score": 0.7615062761506276,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "publication"
+    },
+    {
+      "id": "d9f7d43a-e7ab-456d-8222-4f61c7578813",
+      "start_char": 14427,
+      "end_char": 14469,
+      "matched_text": "сум., малые предприятия - от 1 до 10 млрд.",
+      "source_title": "Кредитование малого бизнеса – тема научной статьи по экономике и бизнесу читайте бесплатно текст научно-исследовательской работы в электронной библиотеке КиберЛенинка",
+      "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+      "source_lang": "ru",
+      "match_kind": "web",
+      "score": 0.7463,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "a4799ac2-d92a-4fc5-85b1-b7bece6fe711",
+      "start_char": 47265,
+      "end_char": 47356,
+      "matched_text": "В 2025 году субъектам микро-, малого и среднего бизнеса было выдано кредитов на 131,2 трлн.",
+      "source_title": "ДР: Малый бизнес неохотно берет кредиты",
+      "source_url": "https://deloros.ru/press-centr/publikacii/malyy-biznes-neokhotno-beret-kredity/",
+      "source_lang": "ru",
+      "match_kind": "web",
+      "score": 0.7448,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "76068118-cb57-492c-8cda-ea31df684434",
+      "start_char": 1954,
+      "end_char": 2267,
+      "matched_text": "Такая конфигурация рынка порождает вопрос, который и составляет научную проблему настоящей работы: способны ли крупные государственные банки, исторически ориентированные на финансирование стратегическ…",
+      "source_title": "Кредитование малого бизнеса – тема научной статьи по экономике и бизнесу читайте бесплатно текст научно-исследовательской работы в электронной библиотеке КиберЛенинка",
+      "source_url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+      "source_lang": "ru",
+      "match_kind": "web_paraphrase",
+      "score": 0.7207,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "6c19f57a-a44c-4e66-8fee-dc92b8fba69c",
+      "start_char": 38347,
+      "end_char": 38461,
+      "matched_text": "За тот же период объём промышленного производства субъектов малого предпринимательства вырос с 81,5 до 212,7 трлн.",
+      "source_title": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+      "source_url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+      "source_lang": "ru",
+      "match_kind": "web",
+      "score": 0.7119,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "45f07e18-c851-43ed-8b6b-b04207c46bb8",
+      "start_char": 69503,
+      "end_char": 69575,
+      "matched_text": "На конец 2025 года портфель микро- и малого бизнеса составил 5 984 млрд.",
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики",
+      "source_url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "source_lang": "ru",
+      "match_kind": "web",
+      "score": 0.7027,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    },
+    {
+      "id": "d7d17419-9670-4c27-91f7-f87b54f4965a",
+      "start_char": 69503,
+      "end_char": 69575,
+      "matched_text": "На конец 2025 года портфель микро- и малого бизнеса составил 5 984 млрд.",
+      "source_title": "Избыточные требования банков сдерживают кредитование малого и среднего бизнеса - ВолгаПромЭксперт - Новости промышленности, экономики, бизнеса В среднем по рынку кредиты получают только 23% платежеспособных компаний обратившихся в банки с заявками на финансирование",
+      "source_url": "https://volpromex.ru/biznes/izbytochnye-trebovaniya-bankov-sderzhivajut-kreditovanie-malogo-i-srednego-biznesa.html",
+      "source_lang": "ru",
+      "match_kind": "web",
+      "score": 0.7027,
+      "created_at": "2026-12-04T06:04:07.521797Z",
+      "source_type": "web"
+    }
+  ],
+  "mt_segments": [
+    {
+      "id": "64a3fbd6-9e57-4823-9f50-9c56920bb206",
+      "start_char": 253,
+      "end_char": 468,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "b399cf35-ba26-4465-a01d-e80c90cd44c1",
+      "start_char": 1473,
+      "end_char": 1600,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "ee9b925c-3cc3-4da0-882c-74e2d51b4885",
+      "start_char": 5069,
+      "end_char": 5202,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "20c7d9c6-3924-42a8-8158-fb3cb009d25c",
+      "start_char": 5422,
+      "end_char": 5577,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "49fefd4c-e243-4175-9239-33181c8cf369",
+      "start_char": 7138,
+      "end_char": 7351,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "c47f0dc5-1569-49b1-a5dc-94f08620063f",
+      "start_char": 7856,
+      "end_char": 8015,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "528763e3-db49-458f-91eb-1ed800495666",
+      "start_char": 11632,
+      "end_char": 11779,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "3237447d-c5a1-4627-a5d9-711e490c19b9",
+      "start_char": 11866,
+      "end_char": 12027,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "6ccd1989-70e0-49e3-b3f9-133e6c7ba8b7",
+      "start_char": 14310,
+      "end_char": 14426,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "14808d52-fbe1-4133-8867-e48612b703a1",
+      "start_char": 15163,
+      "end_char": 15364,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "f1e6ae28-d9eb-4fd1-bebb-cdac5e3b4dea",
+      "start_char": 17806,
+      "end_char": 17934,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "efc6e663-f5c1-4271-b534-475a0c7ae36f",
+      "start_char": 19448,
+      "end_char": 19557,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "9b5fe751-96e7-4674-b348-e3c2969b3667",
+      "start_char": 22606,
+      "end_char": 22718,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "afe76b0e-4fe8-422a-9790-5e504ab236fa",
+      "start_char": 46148,
+      "end_char": 46302,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "129ecc0c-b331-4552-800a-a5bbc8d816d0",
+      "start_char": 61098,
+      "end_char": 61198,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "e31acebb-60e3-44b9-bd8c-a859e3818d3f",
+      "start_char": 62933,
+      "end_char": 63044,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "a51db79c-5d4c-45f7-bd5a-f98f52e2e30d",
+      "start_char": 63123,
+      "end_char": 63228,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "0a529f5a-cd25-4000-9b8b-58503eef8356",
+      "start_char": 63544,
+      "end_char": 63726,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "4d951c8e-a6c9-4a1e-999d-84d5e01b1793",
+      "start_char": 67418,
+      "end_char": 67635,
+      "probability": 0.37,
+      "mt_kind": "generic"
+    },
+    {
+      "id": "5ebf7115-bb03-400a-959d-19598937040c",
+      "start_char": 68997,
+      "end_char": 69122,
+      "probability": 0.47,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "55606e3c-5cc2-438a-be71-9400dbcd9f5f",
+      "start_char": 69256,
+      "end_char": 69361,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "882271cf-b60c-4539-b009-a47096423747",
+      "start_char": 72872,
+      "end_char": 73018,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "0900013e-4555-45c5-8a70-1f3715c0dd2f",
+      "start_char": 79686,
+      "end_char": 79851,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "e1882e8f-ef0a-4850-9ade-6cb126b21915",
+      "start_char": 84172,
+      "end_char": 84292,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "38ca500c-d5f1-4b77-861d-d91fc4b8588b",
+      "start_char": 88789,
+      "end_char": 88959,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "0239dd24-4138-46a2-8cda-9fad53affb4f",
+      "start_char": 90679,
+      "end_char": 90773,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "7dd82cc5-2a6d-4403-96dc-776ac5b21f20",
+      "start_char": 95640,
+      "end_char": 95801,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "741c81f9-f924-455f-a3e0-f43726bf79dd",
+      "start_char": 99812,
+      "end_char": 99945,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "62e63aae-dcdb-4e95-af6e-ceeef94b6806",
+      "start_char": 105032,
+      "end_char": 105185,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "b25b93c0-5960-48c7-964d-e887fc309a01",
+      "start_char": 106951,
+      "end_char": 107121,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "3e22654e-bcfb-4933-ac4c-ea9d82425fa1",
+      "start_char": 107315,
+      "end_char": 107434,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "3dc944be-dfcd-48b2-812e-d445a10537c8",
+      "start_char": 110029,
+      "end_char": 110178,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "b7789a86-9978-4c83-abbb-53437bafbd58",
+      "start_char": 111306,
+      "end_char": 111484,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "509f1ce8-20fa-4766-b4aa-e899165f25e6",
+      "start_char": 115887,
+      "end_char": 116020,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "0abe5d17-cf5a-42c6-8da8-b0a95cdb52b1",
+      "start_char": 118404,
+      "end_char": 118567,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "d1d40838-4c2c-4331-917d-1766a1f90dd1",
+      "start_char": 123605,
+      "end_char": 123817,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "24dad477-6016-4c2c-b28a-8cf7ce2d6e18",
+      "start_char": 126876,
+      "end_char": 126982,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "e3a36223-7ce7-4ee9-945f-28c3a2ad0b7d",
+      "start_char": 131970,
+      "end_char": 132219,
+      "probability": 0.39,
+      "mt_kind": "generic"
+    },
+    {
+      "id": "8dba08f1-87aa-4514-9cc8-8db8d6c87696",
+      "start_char": 133793,
+      "end_char": 133919,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "d36bf2a4-a505-4bfd-bd7c-feef70166299",
+      "start_char": 144457,
+      "end_char": 144618,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    },
+    {
+      "id": "f141bd4e-97e9-43ba-adcc-496769528c42",
+      "start_char": 144777,
+      "end_char": 144917,
+      "probability": 0.37,
+      "mt_kind": "wash"
+    }
+  ],
+  "web_hits": [
+    {
+      "id": "a5abef28-4cc1-405a-ace9-2a767a88a118",
+      "query_text": "[bibliography]",
+      "url": "https://stat.uz/img/news/talil-2025-jil-yanvar-dekabr-ruscha-_p80763.pdf",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "Социально-экономическое положение Республики Узбекистан за январь-декабрь2025года.",
+      "score": 0.8286,
+      "source_title": "https://stat.uz/img/news/talil-2025-jil-yanvar-dekabr-ruscha-_p80763.pdf"
+    },
+    {
+      "id": "e2ad2061-2bca-4dc8-835d-a1fbb8777fe9",
+      "query_text": "[bibliography]",
+      "url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "Доля малого предпринимательства в ВВП Республики Узбекистан, % (2025 г.",
+      "score": 0.7966,
+      "source_title": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf"
+    },
+    {
+      "id": "1010b1b6-2d37-4e87-9372-ded39b632a3e",
+      "query_text": "12 % 10 % 16 % около констатирует кредитами пользуются лишь около малых средних предприятий",
+      "url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "Теоретическую базу исследования кредитования малого и среднего бизнеса заложили работы, объясняющие ограниченность доступа небольших фирм к заёмным средствам информационной асимметрией.",
+      "score": 0.7835,
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики"
+    },
+    {
+      "id": "ff3fae3f-a568-427d-840e-c8122aaf3d9f",
+      "query_text": "12 % 10 % 16 % около констатирует кредитами пользуются лишь около малых средних предприятий",
+      "url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "Объектом исследования является система кредитования субъектов малого и среднего бизнеса в АКБ «Уз Промстройбанк».",
+      "score": 0.7835,
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики"
+    },
+    {
+      "id": "9ebf24e8-579b-4345-be9a-93146e953a73",
+      "query_text": "12 % 10 % 16 % около констатирует кредитами пользуются лишь около малых средних предприятий",
+      "url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "Экономическая сущность и особенности кредитования субъектов малого и среднего бизнеса",
+      "score": 0.7835,
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики"
+    },
+    {
+      "id": "e149fb0c-a18b-427a-8ea8-0e7136f07f66",
+      "query_text": "12 % 10 % 16 % около констатирует кредитами пользуются лишь около малых средних предприятий",
+      "url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "Кредитные технологии и модели организации кредитования малого и среднего бизнеса в коммерческом банке",
+      "score": 0.7835,
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики"
+    },
+    {
+      "id": "81b7d259-c8ce-4f0b-a724-00bbbce9ccd1",
+      "query_text": "12 % 10 % 16 % около констатирует кредитами пользуются лишь около малых средних предприятий",
+      "url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "Институциональные условия и государственное регулирование кредитования малого и среднего бизнеса в Республике Узбекистан",
+      "score": 0.7835,
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики"
+    },
+    {
+      "id": "36969579-acad-4a8a-b007-6de23a77b2bd",
+      "query_text": "12 % 10 % 16 % около констатирует кредитами пользуются лишь около малых средних предприятий",
+      "url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "Зарубежный опыт организации кредитования малого и среднего бизнеса и возможности его адаптации",
+      "score": 0.7835,
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики"
+    },
+    {
+      "id": "6e21f032-f999-4d59-bdea-cddc713e8339",
+      "query_text": "12 % 10 % 16 % около констатирует кредитами пользуются лишь около малых средних предприятий",
+      "url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "Проведённое исследование позволило обосновать направления совершенствования системы кредитования субъектов малого и среднего бизнеса в АКБ «Уз Промстройбанк» и сформулировать следующие основные выводы.",
+      "score": 0.7835,
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики"
+    },
+    {
+      "id": "c5023f52-cf42-4adb-b343-325d0798ff86",
+      "query_text": "12 % 10 % 16 % около констатирует кредитами пользуются лишь около малых средних предприятий",
+      "url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "Около трёх четвертей кредитования малого и среднего бизнеса по-прежнему приходится на банки с государственным участием, а значительная часть выдач осуществляется в рамках целевых программ поддержки предпринимательства.",
+      "score": 0.7835,
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики"
+    },
+    {
+      "id": "40bae635-bb45-456b-882f-559d4b33c9a4",
+      "query_text": "[bibliography]",
+      "url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "Доля малого предпринимательства в основных показателях экономики Республики Узбекистан, январь-сентябрь 2025 г., %",
+      "score": 0.7664,
+      "source_title": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf"
+    },
+    {
+      "id": "d41a7eb0-78cb-451a-b473-44a9be59ea21",
+      "query_text": "12 % 10 % 16 % около констатирует кредитами пользуются лишь около малых средних предприятий",
+      "url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "сум., малые предприятия - от 1 до 10 млрд.",
+      "score": 0.7463,
+      "source_title": "Кредитование малого бизнеса – тема научной статьи по экономике и бизнесу читайте бесплатно текст научно-исследовательской работы в электронной библиотеке КиберЛенинка"
+    },
+    {
+      "id": "c6a5795d-1f61-4056-b72c-fcf84c17d70f",
+      "query_text": "12 % 10 % 16 % около констатирует кредитами пользуются лишь около малых средних предприятий",
+      "url": "https://deloros.ru/press-centr/publikacii/malyy-biznes-neokhotno-beret-kredity/",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "В 2025 году субъектам микро-, малого и среднего бизнеса было выдано кредитов на 131,2 трлн.",
+      "score": 0.7448,
+      "source_title": "ДР: Малый бизнес неохотно берет кредиты"
+    },
+    {
+      "id": "b55fa58a-6962-4479-9a72-80e052d78ec6",
+      "query_text": "12 % 10 % 16 % около констатирует кредитами пользуются лишь около малых средних предприятий",
+      "url": "https://cyberleninka.ru/article/n/kreditovanie-malogo-biznesa",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "Такая конфигурация рынка порождает вопрос, который и составляет научную проблему настоящей работы: способны ли крупные государственные банки, исторически ориентированные на финансирование стратегических отраслей и крупных проектов, выстроить рыночную, а не административно поддерживаемую систему кредитования МСБ?",
+      "score": 0.7207,
+      "source_title": "Кредитование малого бизнеса – тема научной статьи по экономике и бизнесу читайте бесплатно текст научно-исследовательской работы в электронной библиотеке КиберЛенинка"
+    },
+    {
+      "id": "2979fd13-a291-459e-ba7d-801fa43a4d6b",
+      "query_text": "[bibliography]",
+      "url": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "За тот же период объём промышленного производства субъектов малого предпринимательства вырос с 81,5 до 212,7 трлн.",
+      "score": 0.7119,
+      "source_title": "https://stat.uz/img/press-relizlar/kb_ru_p93241.pdf"
+    },
+    {
+      "id": "9ba10ccf-bf68-4572-a71e-dfee95271402",
+      "query_text": "12 % 10 % 16 % около констатирует кредитами пользуются лишь около малых средних предприятий",
+      "url": "https://urbc.ru/1068148871-v-rossii-zamedlilos-kreditovanija-malogo-i-srednego-biznesa.html",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "На конец 2025 года портфель микро- и малого бизнеса составил 5 984 млрд.",
+      "score": 0.7027,
+      "source_title": "В России замедлилось кредитования малого и среднего бизнеса » URBC.RU — новости экономики"
+    },
+    {
+      "id": "3633bba8-b11d-406a-ad7b-812bf8c86fd2",
+      "query_text": "12 % 10 % 16 % около констатирует кредитами пользуются лишь около малых средних предприятий",
+      "url": "https://volpromex.ru/biznes/izbytochnye-trebovaniya-bankov-sderzhivajut-kreditovanie-malogo-i-srednego-biznesa.html",
+      "fetched_at": "2026-12-04T06:15:35.648767Z",
+      "match_excerpt": "На конец 2025 года портфель микро- и малого бизнеса составил 5 984 млрд.",
+      "score": 0.7027,
+      "source_title": "Избыточные требования банков сдерживают кредитование малого и среднего бизнеса - ВолгаПромЭксперт - Новости промышленности, экономики, бизнеса В среднем по рынку кредиты получают только 23% платежеспособных компаний обратившихся в банки с заявками на финансирование"
+    }
+  ],
+  "ocr_used": false
+}
