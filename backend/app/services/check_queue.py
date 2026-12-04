@@ -71,5 +71,53 @@ def enqueue_archive(batch_id: uuid.UUID) -> bool:
         return False
 
 
+
+
+# ── Lock одной проверки (защита от параллельных дублей) ──────────────────────
+
+CHECK_LOCK_PREFIX = "markly:check-lock:"
+
+
+def try_acquire_check_lock(check_id: uuid.UUID, ttl_sec: int = 300) -> str | None:
+    """SET NX lock на время обработки. None — уже обрабатывается другим
+    воркером; "" — Redis недоступен (dev, работаем без lock)."""
+    token = uuid.uuid4().hex
+    try:
+        ok = _client().set(CHECK_LOCK_PREFIX + str(check_id), token, nx=True, ex=ttl_sec)
+        return token if ok else None
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("check lock failed: %s", exc)
+        return ""
+
+
+def refresh_check_lock(check_id: uuid.UUID, token: str, ttl_sec: int = 300) -> None:
+    if not token:
+        return
+    try:
+        r = _client()
+        if r.get(CHECK_LOCK_PREFIX + str(check_id)) == token:
+            r.expire(CHECK_LOCK_PREFIX + str(check_id), ttl_sec)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def release_check_lock(check_id: uuid.UUID, token: str) -> None:
+    if not token:
+        return
+    try:
+        r = _client()
+        if r.get(CHECK_LOCK_PREFIX + str(check_id)) == token:
+            r.delete(CHECK_LOCK_PREFIX + str(check_id))
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def check_lock_exists(check_id: uuid.UUID) -> bool:
+    try:
+        return bool(_client().exists(CHECK_LOCK_PREFIX + str(check_id)))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def reclaim_stuck_processing(older_than_sec: int = 120) -> int:
     return 0
