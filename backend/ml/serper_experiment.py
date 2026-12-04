@@ -58,7 +58,7 @@ def main() -> int:
         resp = httpx.post(
             "https://google.serper.dev/search",
             headers={"X-API-KEY": key, "Content-Type": "application/json"},
-            json={"q": q, "num": 10},
+            json={"q": q, "num": 10, "gl": "uz", "hl": "ru"},
             timeout=30,
         )
         calls += 1

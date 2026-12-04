@@ -315,7 +315,7 @@ def serper_search(query: str, api_key: str, count: int = 10) -> list[dict]:
         resp = httpx.post(
             "https://google.serper.dev/search",
             headers={"X-API-KEY": api_key, "Content-Type": "application/json"},
-            json={"q": query, "num": count},
+            json={"q": query, "num": count, "gl": "uz", "hl": "ru"},
             timeout=20,
         )
     except httpx.TimeoutException as exc:
