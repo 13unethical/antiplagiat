@@ -1,0 +1,15 @@
+[Unit]
+Description=Markly backup: PostgreSQL -> restic (Backblaze B2, encrypted)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/sbin/markly-backup-postgres.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h
+
+[Install]
+WantedBy=multi-user.target

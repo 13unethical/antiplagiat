@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily 03:00 Asia/Tashkent: Markly PostgreSQL backup
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Tashkent
+RandomizedDelaySec=120
+Persistent=true
+Unit=markly-backup-postgres.service
+
+[Install]
+WantedBy=timers.target

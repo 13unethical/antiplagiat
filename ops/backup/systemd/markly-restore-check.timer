@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly Mon 04:30 Asia/Tashkent: Markly restore check
+
+[Timer]
+OnCalendar=Mon *-*-* 04:30:00 Asia/Tashkent
+RandomizedDelaySec=300
+Persistent=true
+Unit=markly-restore-check.service
+
+[Install]
+WantedBy=timers.target

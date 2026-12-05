@@ -1,0 +1,15 @@
+[Unit]
+Description=Markly: weekly restore check (latest Postgres backup -> test DB)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/sbin/markly-restore-check.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3h
+
+[Install]
+WantedBy=multi-user.target

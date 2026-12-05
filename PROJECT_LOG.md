@@ -1,132 +1,127 @@
 # Markly — журнал проекта
 
-**Обязательно:** любой новый чат сначала читает этот файл целиком; в конце задачи дописывает секцию в «Записи чатов» (что сделано / решения / не доделано / что трогал). Правило Cursor: `.cursor/rules/project-log.mdc`.
+**Обязательно:** любой новый чат сначала читает этот файл целиком; в конце задачи дописывает секцию в «Записи чатов». Правило: `.cursor/rules/project-log.mdc`.
 
-Подробное ТЗ: `SPEC.md`. Статус разработки по этапам: `PROJECT_STATUS.md`. Деплой прода: только `ops/deploy.sh` с `main` после явного OK.
+ТЗ: `SPEC.md` · статус этапов: `PROJECT_STATUS.md` · деплой прода: `ops/deploy.sh` с `main` после OK.
 
 ---
 
-## 1. Текущее состояние (на 2026-12-05)
+## 1. Текущее состояние (2026-12-05 вечер)
 
 | Что | Статус |
 |---|---|
-| Продукт | B2B SaaS антиплагиат + ИИ-детектор (uz/ru), веб-кабинет + API |
-| Прод | Живой на Hostinger; коммит **`0c96345`** (= `origin/main`) |
-| Локальный `main` | Ahead of origin на 2 коммита (`PROJECT_LOG` + rule) — **не запушен** |
-| Веб-поиск | Serper primary + fallback Brave; режим `both` в коде |
-| ИИ-детектор | v6 XLM-R int8 на проде; AI∥search, body-only — задеплоены |
-| Own-index | Краул/FW/wiki на GCP VM; прод шлёт URL на `/discover` |
-| Админка индекса | Код готов в ветках, **на прод/VM не выкатан** |
+| Прод | **`7a28d1a`** (= origin/main): backend `ops/deploy.sh` + frontend build; `/super/index` + прокси stats |
+| Index VM | `GET /stats` выкатан; `markly-embed` **active**, `Restart=always` + email watchdog |
+| Веб-поиск | Serper primary + Brave fallback |
+| ИИ | v6 int8 на проде; ускорение ONNX в ветке `feature/ai-onnx-batch` (**не деплоить** без OK) |
+| Бэкап обучения | Скрипты в `ops/backup/`; Mac → B2 ещё не гоняли |
 
-**Снимок данных (read-only):**
-
-| Среда | Ключевые цифры |
-|---|---|
-| Прод | 5 users · 2 orgs · 94 checks · corpus 13 192 · БД 1110 MB · диск 39/96G |
-| Index VM | ~278k страниц (FW~112k · crawl~89k · wiki~72k · CC~6k) · Qdrant ~645k · очередь crawl ~1.83M · диск 26/232G · **embed inactive**, backlog ~88k |
-| Mac | Обучение ~22G (`ml` 19G + модели 3.2G); второй полной копии нет |
+**Цифры index (после деплоя stats):** ~318k страниц · Qdrant ~694k · embed active · FW/wiki ещё крутятся.
 
 ---
 
 ## 2. Архитектура
 
 ```
-Учитель / API
-    │
-    ▼
-Markly prod (FastAPI + worker + Next.js + Postgres + Redis + Qdrant)
-    │  проверка: parse → flagged → normalize → plagiarism (шинглы/семантика)
-    │            → web (Serper/Brave) ∥ AI ONNX → отчёт
-    │
-    ├── OWN_INDEX_URL → Index VM :8443  POST /discover  (только URL)
-    │                              POST /match     (hashes + embeddings)
-    │                              GET  /stats     (код есть, на VM ещё нет)
-    │
-    └── Brave / Serper (живой веб)
+Учитель / API → Markly prod (FastAPI :8001 + worker + Next :3000 + Postgres + Redis + Qdrant)
+                    │
+                    ├── OWN_INDEX_* → Index VM :8443  /discover · /match · /stats
+                    └── Serper / Brave
 ```
 
-| Слой | Стек |
-|---|---|
-| Backend | FastAPI, SQLAlchemy async, Alembic, JWT |
-| Frontend | Next.js 14 App Router, TypeScript, Tailwind |
-| Поиск точный | Postgres shingles (и own-index shingles) |
-| Поиск семантический | Qdrant + embeddings (прод + index VM) |
-| Веб | Serper / Brave + trafilatura |
-| ИИ | ONNX XLM-R int8 (`AI_MODEL_DIR`) |
-| Own-index | отдельный сервис: crawl, FineWeb, wiki, CC, MiniLM→Qdrant |
-
-**Роли:** `superadmin` → `/api/v1/admin/*` · `school_admin` → `/api/v1/org/*` · `teacher` → checks.
-
-**Жёсткие правила**
-- SSH на прод ≤ 1/мин; Serper-ключи в чат не писать.
-- Локальный пустой `index_service/` на `main` не править как дерево кода — код индекса в worktree `feature/own-index` и на VM.
-- Прод и index VM не менять без OK пользователя.
+Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `page_chunks`.
 
 ---
 
 ## 3. Серверы и git
 
-| Среда | Доступ | Путь / сервисы |
+| Среда | Доступ |
+|---|---|
+| Прод | `root@76.13.248.62` `/root/markly` · api:8001 · web:3000 |
+| Index | `markly@34.187.8.253` (`~/.ssh/markly_gcp`) |
+| Mac | `~/Desktop/antiplagiat` · worktree `antiplagiat-own-index` |
+
+| Ветка | SHA | Заметка |
 |---|---|---|
-| **Прод** | `root@76.13.248.62` | `/root/markly` · systemd: `markly-api`, `markly-worker`, `markly-web`, `markly-qdrant` |
-| **Index VM** | `markly@34.187.8.253` (`~/.ssh/markly_gcp`) | `/home/markly/index_service` · API `:8443` · Postgres + Qdrant · systemd crawl/fw/wiki/cc/embed |
-| **Mac** | локально | `/Users/nazirov/Desktop/antiplagiat` · worktree: `.../antiplagiat-own-index` |
-
-| Ветка | SHA (локально) | Назначение |
-|---|---|---|
-| `origin/main` / **прод** | `0c96345` | Боевой код |
-| `main` (local) | `b3edf1d`+ | Журнал; ahead of origin |
-| `fix/web-search-v2` | `eefe18d` | Влита в main |
-| `feature/own-index` | `36fa181` | Весь index_service + `GET /stats` |
-| `feature/super-index-stats` | `23b0b21` | `/super/index` + прокси stats |
-
-**Вне main (локальный WIP):** uncommitted `backend/app/services/ai_model.py` (ONNX batch/threads) и прочий dirty working tree — не считать задеплоенным.
+| `main` / прод | `7a28d1a` | журнал + `/super/index` |
+| `feature/own-index` | `57f3472` | index_service + `/stats` + embed watchdog |
+| `feature/ai-onnx-batch` | `9876667` | ONNX threads + batch API; дефолт `AI_BATCH_SIZE=1` |
+| `feature/super-index-stats` | merged | влита в main |
 
 ---
 
-## 4. Открытые задачи (по приоритету)
+## 4. Открытые задачи
 
-### P0 — блокеры / прод-операции
-1. **Деплой админки индекса** (после OK): index VM ← `GET /stats`; затем merge/deploy Markly `feature/super-index-stats`.
-2. **Embed на index VM**: `markly-embed` inactive, backlog ~88k — решить, включать ли.
-3. **Алерты кредитов**: задать `TELEGRAM_*` или `ALERT_EMAIL` (сейчас только лог).
+### P0
+1. ~~Деплой `/stats` + `/super/index`~~ ✅
+2. ~~Embed watchdog / Restart=always~~ ✅ (ложная тревога: юнит `markly-embed`, не `markly-embedder`)
+3. **Бэкап Mac → B2** — пользователь по шагам ниже
+4. **Алерты кредитов** Serper/Brave — `TELEGRAM_*` / `ALERT_EMAIL` на проде
 
-### P1 — качество поиска / модели
-4. После пополнения Serper/Brave — **no-fn eval** web_benchmark 40 работ (`serper` / `brave` / `both`).
-5. Довести / закоммитить локальные ускорения AI ONNX (`ai_model.py`), если нужны на проде.
-6. Наполнение корпуса / рост own-index (FW `uzn_Cyrl`, crawl queue 1.8M, CC).
+### P1
+5. **OK на деплой `feature/ai-onnx-batch`?** (паритет при batch=1; на Mac threads не ускоряют vs ORT default)
+6. No-fn eval web 40 работ после пополнения кредитов
+7. Рост индекса (FW `uzn_Cyrl`, crawl 1.8M, CC)
 
-### P2 — продуктовый долг (из SPEC / статусов)
-7. Фоновая очередь уже есть на проде (worker); дожать S3/MinIO, Nginx+TLS, rate limit, Tesseract uz.
-8. UI: rotate API-key, dispute, side-by-side сравнение, PDF с подсветкой.
-9. Тесты (auth/checks), Sentry/Prometheus, настоящий LID языка.
-
-### P3 — гигиена git
-10. Push локального `main` (журнал) на origin — по желанию.
-11. Не смешивать огромный uncommitted WIP с релизными ветками.
+### P2–P3
+8. S3/MinIO, Nginx+TLS, rate limit, Tesseract uz
+9. UI: rotate key, dispute, side-by-side, PDF highlight
+10. Тесты, Sentry/Prometheus
 
 ---
 
-## 5. Принятые решения (актуальные)
+## 5. Решения
 
-- Деплой прода **только** `ops/deploy.sh` с `main` после OK.
-- Веб: дефолт **serper** + fallback Brave; `both` опционально.
-- Own-index: на `/discover` уходят **только URL**, не текст работы; match — hashes/embeddings.
-- Диск index VM: стоп ingest/crawl при **>180 GB**.
-- UI `/super/index` и `/stats` на VM — **не деплоить без OK**.
+- Деплой прода только `ops/deploy.sh` (+ отдельный frontend rsync/build пока не в скрипте).
+- Own-index: только URL на `/discover`.
+- Диск index: стоп >180 GB.
+- Int8 ONNX: `AI_BATCH_SIZE>1` меняет логиты — для паритета держать `1`.
 
 ---
 
-## 6. Записи чатов
+## 6. Бэкап Mac / Backblaze B2 (пошагово)
+
+**Не пиши ключи в чат.** Ключ только на Mac: `~/.config/markly/backup.env` (`chmod 600`).
+
+1. [Backblaze B2](https://secure.backblaze.com/b2_buckets.htm) → **Create a Bucket** (private), имя напр. `markly-restic`.
+2. **App Keys** → **Add a New Application Key**:
+   - allow access **только к этому bucket**;
+   - type: Read and Write;
+   - сохрани `keyID` + `applicationKey` (показывается один раз).
+3. В карточке bucket открой **S3 Compatible API** → endpoint вида `s3.<region>.backblazeb2.com`.
+4. На Mac:
+   ```bash
+   brew install restic
+   mkdir -p ~/.config/markly && chmod 700 ~/.config/markly
+   cp ~/Desktop/antiplagiat/ops/backup/backup.env.example ~/.config/markly/backup.env
+   chmod 600 ~/.config/markly/backup.env
+   # заполни: RESTIC_REPOSITORY=s3:https://<endpoint>/<bucket>/restic
+   #          AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_DEFAULT_REGION
+   #          RESTIC_PASSWORD=длинный_случайный (сохрани в менеджер паролей!)
+   restic -r "$RESTIC_REPOSITORY" init   # один раз, с теми же env
+   bash ~/Desktop/antiplagiat/ops/backup/mac-backup-training.sh
+   ```
+5. Тот же bucket / тот же `RESTIC_REPOSITORY` (другой tag): бэкап **прод-БД** на сервере — `ops/backup/markly-backup-postgres.sh` + unit’ы в `ops/backup/systemd/` → env на сервере `/etc/markly/backup.env` (те же секреты).
+6. Проверка: `restic snapshots --tag mac-training`.
+
+---
+
+## 7. Записи чатов
 
 ### Сверка проекта (2026-12-05)
-
-**Сделано:** сверка git/прод/index/Mac (read-only); заведён журнал + cursor-rule; ветки `feature/super-index-stats` и `/stats` в own-index.  
-**Решения:** серверы не менять; деплой UI индекса ждать OK; ИИ на проде актуален.  
-**Не доделано:** деплой stats/UI; push main; embed inactive; web eval.  
-**Трогал:** `PROJECT_LOG.md`, `.cursor/rules/`, `README.md`, `own_index.py`, `admin.py`, `super/index/*`, `layout.tsx`, `index_service/app/api.py`; ветки main / super-index-stats / own-index; серверы только SSH read-only.
+Сверка git/цифр; заведён журнал; ветки stats без деплоя.
 
 ### Журнал как единый документ (2026-12-05)
+Переписан `PROJECT_LOG.md`; усилен cursor-rule.
 
-**Сделано:** переписан `PROJECT_LOG.md` (состояние · архитектура · серверы · задачи по приоритету); усилено правило `.cursor/rules/project-log.mdc`.  
-**Трогал:** только эти два файла (+ коммит на `main`).
+### Деплой stats + embed + AI branch + B2 (2026-12-05)
+
+**Сделано**
+- Push `main`; index `GET /stats`; merge/deploy `7a28d1a` + frontend `/super/index` (API stats OK: pages/qdrant/embed).
+- Embed: был **active** (ошибка имени юнита); `Restart=always` + `markly-embed-watch.timer` + OnFailure email.
+- `feature/ai-onnx-batch` `9876667`: паритет batch=1 vs old (0 diff, 0 threshold disagree на 200); на Mac ORT default быстрее forced threads=2.
+- В main добавлен `ops/backup/` (+ модели в mac-скрипт).
+
+**Не доделано:** деплой AI-ветки; пользовательский прогон B2; web eval; кредитные алерты.
+
+**Трогал:** прод (deploy + fe build); index VM (api.py, systemd embed/watch); git main / own-index / ai-onnx-batch; `PROJECT_LOG`, `ops/backup/*`.
