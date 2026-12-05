@@ -445,25 +445,24 @@ def _ai_spans_uncached(
     if len(sents) < 2:
         return []
 
-    # ONNX по предложениям батчами 16–32 (порог по языку из calibration.json)
+    # ONNX по предложениям (порог по языку из calibration.json).
+    # Важно: predict_ai_prob по одному — int8-батч даёт другие логиты и ломает %.
     try:
-        from app.services.ai_model import predict_ai_probs_batch, sent_threshold_for_lang
+        from app.services.ai_model import predict_ai_prob, sent_threshold_for_lang
+
         sent_thr = sent_threshold_for_lang(language)
         onnx_spans: list[tuple[int, int]] = []
         used_onnx = False
-        scored: list[tuple[float, int, int]] = []
-        cand = [(st, en, s) for st, en, s in sents if len(_words(s)) >= 8]
-        probs = predict_ai_probs_batch([s for _, _, s in cand], max_len=256)
-        for (start, end, _s), p in zip(cand, probs):
-            if p is None:
+        for start, end, s in sents:
+            if len(_words(s)) < 8:
                 continue
+            p = predict_ai_prob(s, max_len=256)
+            if p is None:
+                break
             used_onnx = True
-            scored.append((p, start, end))
             if p >= sent_thr:
                 onnx_spans.append((start, end))
         if used_onnx:
-            # Только предложения выше порога — иначе подсветка «раздувается»
-            # и кажется, что ИИ больше, чем показывает процент в шапке.
             return onnx_spans
     except Exception:  # noqa: BLE001
         pass
