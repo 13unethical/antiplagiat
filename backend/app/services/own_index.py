@@ -43,34 +43,52 @@ def collect_index_urls(
     return out
 
 
-def push_urls_to_own_index(urls: list[str]) -> dict:
-    """POST /enqueue на OWN_INDEX_URL. Ошибки глотаем — проверка не должна падать."""
+def _own_index_base_and_token() -> tuple[str, str] | None:
     from app.config import settings
 
     base = (settings.OWN_INDEX_URL or "").rstrip("/")
     token = (settings.OWN_INDEX_TOKEN or "").strip()
-    if not base or not urls:
-        return {"skipped": True, "reason": "disabled_or_empty"}
+    if not base:
+        return None
+    if base.endswith("/discover"):
+        base = base[: -len("/discover")].rstrip("/")
     if not token:
-        logger.warning("OWN_INDEX_URL set but OWN_INDEX_TOKEN empty — skip")
-        return {"skipped": True, "reason": "no_token"}
+        return None
+    return base, token
 
+
+def _own_index_headers(token: str) -> dict[str, str]:
+    return {
+        "Authorization": f"Bearer {token}",
+        "X-Api-Token": token,
+        "Content-Type": "application/json",
+    }
+
+
+def push_urls_to_own_index(urls: list[str]) -> dict:
+    """POST /discover на OWN_INDEX_URL. Ошибки глотаем — проверка не должна падать."""
+    cfg = _own_index_base_and_token()
+    if not urls:
+        return {"skipped": True, "reason": "disabled_or_empty"}
+    if not cfg:
+        from app.config import settings
+
+        if (settings.OWN_INDEX_URL or "").strip() and not (settings.OWN_INDEX_TOKEN or "").strip():
+            logger.warning("OWN_INDEX_URL set but OWN_INDEX_TOKEN empty — skip")
+            return {"skipped": True, "reason": "no_token"}
+        return {"skipped": True, "reason": "disabled_or_empty"}
+
+    base, token = cfg
     try:
         import httpx
     except ImportError:
         return {"skipped": True, "reason": "no_httpx"}
 
-    # Index API: POST /discover {"urls":[...]} — очередь краула, без текста работы
-    endpoint = base if base.rstrip("/").endswith("/discover") else f"{base.rstrip('/')}/discover"
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "X-Api-Token": token,
-        "Content-Type": "application/json",
-    }
+    endpoint = f"{base}/discover"
     try:
         resp = httpx.post(
             endpoint,
-            headers=headers,
+            headers=_own_index_headers(token),
             json={"urls": urls},
             timeout=8.0,
             verify=False,  # self-signed TLS на index VM
@@ -87,4 +105,43 @@ def push_urls_to_own_index(urls: list[str]) -> dict:
         }
     except Exception as exc:  # noqa: BLE001
         logger.warning("own_index discover failed: %s", exc)
+        return {"ok": False, "error": str(exc)[:200]}
+
+
+def fetch_own_index_stats() -> dict:
+    """GET /stats с index VM. Для superadmin-прокси; ошибки возвращаем в теле."""
+    cfg = _own_index_base_and_token()
+    if not cfg:
+        from app.config import settings
+
+        if not (settings.OWN_INDEX_URL or "").strip():
+            return {"ok": False, "error": "OWN_INDEX_URL not configured"}
+        return {"ok": False, "error": "OWN_INDEX_TOKEN not configured"}
+
+    base, token = cfg
+    try:
+        import httpx
+    except ImportError:
+        return {"ok": False, "error": "httpx not installed"}
+
+    try:
+        resp = httpx.get(
+            f"{base}/stats",
+            headers=_own_index_headers(token),
+            timeout=12.0,
+            verify=False,
+        )
+        if resp.status_code >= 400:
+            return {
+                "ok": False,
+                "status": resp.status_code,
+                "error": (resp.text or "")[:300],
+            }
+        data = resp.json() if resp.content else {}
+        if isinstance(data, dict):
+            data.setdefault("ok", True)
+            return data
+        return {"ok": False, "error": "unexpected response"}
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("own_index stats failed: %s", exc)
         return {"ok": False, "error": str(exc)[:200]}

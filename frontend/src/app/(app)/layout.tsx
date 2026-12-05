@@ -255,6 +255,7 @@ const NAV: Record<AuthUser["role"], NavItem[]> = {
     { href: "/super/audit", label: "Аудит действий", icon: "audit" },
     { href: "/super/api-log", label: "API и журнал запросов", icon: "server" },
     { href: "/super/status", label: "Состояние системы", icon: "activity" },
+    { href: "/super/index", label: "Собственный индекс", icon: "server" },
   ],
 };
 
