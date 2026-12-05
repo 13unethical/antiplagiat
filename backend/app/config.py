@@ -93,13 +93,34 @@ class Settings(BaseSettings):
     # PDF-источники, прямая проверка сносок, слой пересказа.
     WEB_SEARCH_V2_ENABLED: bool = False
     SERPER_API_KEY: str = ""
-    # Основной движок v2: "serper" (эталон 04.12.2026: тот же recall, быстрее/дешевле)
+    # Движок v2: serper | brave | both.
+    # both = Serper и Brave параллельно, выдача объединяется (дедуп URL).
+    # serper/brave = основной + fallback на второй при ошибке/пустой выдаче.
     WEB_SEARCH_V2_ENGINE: str = "serper"
+    # Собственный индекс (VM): POST {urls:[…]} на /discover. Пусто → не слать.
+    OWN_INDEX_URL: str = ""
+    OWN_INDEX_TOKEN: str = ""
+
+    # Алерты по кредитам Serper/Brave (Telegram предпочтительнее email)
+    TELEGRAM_BOT_TOKEN: str = ""
+    TELEGRAM_CHAT_ID: str = ""
+    ALERT_EMAIL: str = ""
+    # Serper: warn если balance < max(SERPER_CREDITS_WARN, 10% * SERPER_CREDITS_FULL)
+    SERPER_CREDITS_FULL: float = 0.0
+    SERPER_CREDITS_WARN: float = 50.0
     WEB_SEARCH_V2_MAX_QUERIES: int = 40
     WEB_SEARCH_V2_MAX_URLS: int = 20
     # Порог слоя пересказа (rapidfuzz token_set_ratio 0-100, общие числа/редкие слова)
     WEB_SEARCH_PARAPHRASE_THRESHOLD: int = 72
     DOCMAXXING_WINDOW_COST_USD: float = 0.0
+
+    # Шаблонный канцелярит: короткое совпадение (≤ MAX_WORDS слов), у которого
+    # ≥ половины 5-словных шинглов есть в ≥ MIN_DOCS документах корпуса, —
+    # общая фраза, не плагиат. 0 = выключено.
+    # Калибровка на корпусе ~13k: типичный канцелярит — df 8–15, уникальные
+    # цитаты — df 0–3. 20 почти ничего не отсекало.
+    BOILERPLATE_MIN_DOCS: int = 10
+    BOILERPLATE_MAX_WORDS: int = 30
 
 
     # Stage 19: Email (SMTP)

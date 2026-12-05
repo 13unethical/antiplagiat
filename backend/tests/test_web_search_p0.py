@@ -13,7 +13,9 @@ from app.services.match_rules import MatchOptions, is_template_phrase
 from app.services.stop_phrases import contains_stop_phrase
 from app.services.web_search import (
     WEB_DISABLED_NOTE,
+    WEB_PAYMENT_NOTE,
     WEB_UNAVAILABLE_NOTE,
+    is_payment_search_error,
     BraveSearchError,
     _brave_search_once,
     brave_search,
@@ -136,6 +138,13 @@ def test_brave_empty_results(monkeypatch):
 
     monkeypatch.setattr("httpx.get", lambda *a, **k: R())
     assert brave_search("query", "key", max_retries=0) == []
+
+
+def test_is_payment_search_error():
+    assert is_payment_search_error(BraveSearchError("x", status_code=402))
+    assert is_payment_search_error(message="Not enough credits")
+    assert is_payment_search_error(message='{"code":"CREDIT_EXHAUSTED"}')
+    assert not is_payment_search_error(BraveSearchError("timeout", status_code=504, retryable=True))
 
 
 def test_run_web_search_unavailable_note_without_key(monkeypatch):

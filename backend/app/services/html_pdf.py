@@ -54,7 +54,21 @@ def _sid(check) -> str:
 def _verify(check) -> str:
     host = (settings.FRONTEND_URL or "https://markly.study").rstrip("/")
     host = host.replace("https://", "").replace("http://", "") or "markly.study"
-    return f"{host}/verify/{str(check.id).replace('-', '')[:8].lower()}"
+    version = int(getattr(check, "report_version", 1) or 1)
+    return f"{host}/verify/{str(check.id).replace('-', '')[:8].lower()}?v={version}"
+
+
+def _updated_banner(check, lang: str) -> str:
+    """Плашка «Отчёт обновлён …» для PDF (пустая строка для v1)."""
+    version = int(getattr(check, "report_version", 1) or 1)
+    updated_at = getattr(check, "report_updated_at", None)
+    if version <= 1 or updated_at is None:
+        return ""
+    date = updated_at.strftime("%d.%m.%Y")
+    return (
+        f"{tr('report_updated_web', lang, date=date)} · "
+        f"{tr('report_version_label', lang, v=version)}"
+    )
 
 
 def _data_uri(path: Path, mime: str = "image/png") -> str:
@@ -118,21 +132,30 @@ def _flag_rows(flags, lang: str) -> list[dict]:
     return out
 
 
-def _type_rows(rows, lang: str) -> list[dict]:
+def _type_rows(rows, lang: str, *, web_search_status: str | None = None) -> list[dict]:
     types = type_breakdown(rows)
     mapping = [
         (SOURCE_TYPE_WEB, "global"),
         (SOURCE_TYPE_PUB, "notebook-bookmark"),
         (SOURCE_TYPE_REPO, "square-academic-cap-2"),
     ]
-    return [
-        {
+    web_failed = (web_search_status or "") in (
+        "unavailable", "quota", "disabled", "skipped",
+    )
+    out = []
+    for key, icon in mapping:
+        pct = int(round(types.get(key, 0)))
+        if key == SOURCE_TYPE_WEB and web_failed and pct == 0:
+            pct_display = "н/в"
+        else:
+            pct_display = f"{pct}%"
+        out.append({
             "icon": _icon_uri(icon),
             "label": source_type_label(key, lang, plural=True),
-            "pct": int(round(types.get(key, 0))),
-        }
-        for key, icon in mapping
-    ]
+            "pct": pct,
+            "pct_display": pct_display,
+        })
+    return out
 
 
 def _source_icon(source_type: str) -> str:
@@ -263,6 +286,8 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
         "check_id_label": tr("check_id", lang, sid=sid),
         "verify_label": tr("verify", lang, url=verify),
         "meta": _meta(check, full_text, lang),
+        "report_version": int(getattr(check, "report_version", 1) or 1),
+        "updated_banner": _updated_banner(check, lang),
     }
 
     if kind == "ai":
@@ -363,9 +388,12 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
         "sim_value": sim_val,
         "sources_count": sources_count,
         "rows": src_rows,
-        "types": _type_rows(rows, lang),
+        "types": _type_rows(
+            rows, lang, web_search_status=getattr(check, "web_search_status", None)
+        ),
         "flags": _flag_rows(flags, lang),
         "body_html": body,
+        "web_search_note": getattr(check, "web_search_note", None),
     })
     return base
 

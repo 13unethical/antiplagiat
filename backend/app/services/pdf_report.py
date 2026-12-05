@@ -86,7 +86,27 @@ def _verify_short(check: Check) -> str:
     host = (settings.FRONTEND_URL or "https://markly.study").rstrip("/")
     host = host.replace("https://", "").replace("http://", "") or "markly.study"
     short = str(check.id).replace("-", "")[:8].lower()
-    return f"{host}/verify/{short}"
+    version = int(getattr(check, "report_version", 1) or 1)
+    return f"{host}/verify/{short}?v={version}"
+
+
+def _updated_banner_flowables(check: Check, st, esc) -> list:
+    """Плашка «Отчёт обновлён …» первой страницей (пусто для v1)."""
+    from app.services.report_updates import updated_banner_text
+
+    text = updated_banner_text(check)
+    if not text:
+        return []
+    from reportlab.platypus import Paragraph, Spacer
+
+    return [
+        Spacer(1, 8),
+        Paragraph(
+            f'<font color="#1e3a8a">{esc(text)} · версия отчёта '
+            f'v{int(getattr(check, "report_version", 1) or 1)}</font>',
+            st["body"],
+        ),
+    ]
 
 
 def _kind_title(kind: str) -> str:
@@ -398,6 +418,7 @@ def _plagiarism_page1(check, matches, flags, full_text, st, esc) -> list:
     items: list = []
     title = check.work_title or check.filename or "Документ"
     items.append(Paragraph(esc(title), st["title"]))
+    items.extend(_updated_banner_flowables(check, st, esc))
     items.extend(_meta_grid(check, full_text, st, esc))
     items.append(Spacer(1, 16))
 
@@ -423,6 +444,14 @@ def _plagiarism_page1(check, matches, flags, full_text, st, esc) -> list:
     items.append(_color_bar(rows))
     items.append(Spacer(1, 14))
 
+    note = getattr(check, "web_search_note", None)
+    if note:
+        items.append(Paragraph(esc(str(note)), st["hint"]))
+        items.append(Spacer(1, 8))
+
+    web_failed = (getattr(check, "web_search_status", None) or "") in (
+        "unavailable", "quota", "disabled", "skipped",
+    )
     left_bits = []
     for key, icon in [
         (SOURCE_TYPE_WEB, "global"),
@@ -430,10 +459,11 @@ def _plagiarism_page1(check, matches, flags, full_text, st, esc) -> list:
         (SOURCE_TYPE_REPO, "square-academic-cap-2"),
     ]:
         pct = int(round(types.get(key, 0)))
+        pct_txt = "н/в" if (key == SOURCE_TYPE_WEB and web_failed and pct == 0) else f"{pct}%"
         left_bits.append([
             _icon(icon, 11, 11),
             Paragraph(esc(SOURCE_TYPE_LABEL_PLURAL[key]), st["body"]),
-            Paragraph(f"{pct}%", st["body"]),
+            Paragraph(pct_txt, st["body"]),
         ])
     left = Table(left_bits, colWidths=[6 * mm, 52 * mm, 14 * mm])
     left.setStyle(TableStyle([
@@ -551,6 +581,7 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
     items: list = []
     title = check.work_title or check.filename or "Документ"
     items.append(Paragraph(esc(title), st["title"]))
+    items.extend(_updated_banner_flowables(check, st, esc))
     items.extend(_meta_grid(check, full_text, st, esc))
     items.append(Spacer(1, 16))
 

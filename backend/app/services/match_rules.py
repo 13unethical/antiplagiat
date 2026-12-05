@@ -150,11 +150,10 @@ def is_template_phrase(sentence: str) -> bool:
     return contains_stop_phrase(s)
 
 
-def should_exclude_sentence(sentence: str, opts: MatchOptions) -> bool:
+def _is_content_excluded(sentence: str, opts: MatchOptions) -> bool:
+    """Шаблон/цитата/библиография — без проверки минимальной длины."""
     s = sentence.strip()
     if not s:
-        return True
-    if count_words(s) < max(1, opts.min_match_words):
         return True
     if opts.effective_exclude_quotes() and is_quoted_sentence(s):
         return True
@@ -165,6 +164,15 @@ def should_exclude_sentence(sentence: str, opts: MatchOptions) -> bool:
     return False
 
 
+def should_exclude_sentence(sentence: str, opts: MatchOptions) -> bool:
+    s = sentence.strip()
+    if not s:
+        return True
+    if count_words(s) < max(1, opts.min_match_words):
+        return True
+    return _is_content_excluded(s, opts)
+
+
 def should_exclude_span(text: str, start: int, end: int, opts: MatchOptions) -> bool:
     """Исключение для произвольного span (семантика / web)."""
     if end <= start or not text:
@@ -172,8 +180,15 @@ def should_exclude_span(text: str, start: int, end: int, opts: MatchOptions) -> 
     frag = text[start:end]
     if count_words(frag) < max(1, opts.min_match_words):
         return True
-    # Для span берём первое «предложение»-подобный кусок
-    return should_exclude_sentence(frag.strip(), opts)
+    from app.services.shingles import split_sentences
+
+    sentences = [s for s in split_sentences(frag) if s.strip()]
+    if len(sentences) <= 1:
+        return should_exclude_sentence(frag.strip(), opts)
+    # Многопредложенческий фрагмент нельзя исключать из-за одной шаблонной
+    # связки («таким образом», «shunday qilib») внутри: исключаем, только
+    # если шаблонны ВСЕ предложения фрагмента.
+    return all(_is_content_excluded(s, opts) for s in sentences)
 
 
 def filter_matches_by_options(
@@ -191,6 +206,54 @@ def filter_matches_by_options(
             continue
         kept.append(m)
     return kept
+
+
+def drop_mostly_covered(matches: list, covered: set[int]) -> list:
+    """Убрать совпадения, больше чем наполовину перекрытые уже найденными."""
+    kept = []
+    for m in matches:
+        span = m.end_char - m.start_char
+        if span > 0 and covered:
+            overlap = sum(
+                1 for j in range(m.start_char, min(m.end_char, m.start_char + 300))
+                if j in covered
+            )
+            if overlap > span * 0.5:
+                continue
+        kept.append(m)
+    return kept
+
+
+def drop_boilerplate_matches(text: str, matches: list) -> list:
+    """Убрать короткие совпадения из общих фраз (часты во многих документах корпуса)."""
+    from app.config import settings
+    from app.services.corpus import common_shingle_hashes, shingle_hashes
+
+    min_docs = int(settings.BOILERPLATE_MIN_DOCS)
+    if min_docs <= 0 or not matches:
+        return matches
+    short: list[tuple[object, list[int]]] = []
+    for m in matches:
+        frag = text[m.start_char : m.end_char]
+        if count_words(frag) <= settings.BOILERPLATE_MAX_WORDS:
+            hashes = shingle_hashes(frag)
+            if hashes:
+                short.append((m, hashes))
+    if not short:
+        return matches
+    try:
+        common = common_shingle_hashes(
+            sorted({h for _, hs in short for h in hs}), min_docs
+        )
+    except Exception:  # noqa: BLE001
+        return matches
+    if not common:
+        return matches
+    drop = {
+        id(m) for m, hs in short
+        if sum(1 for h in hs if h in common) * 2 >= len(hs)
+    }
+    return [m for m in matches if id(m) not in drop]
 
 
 def quote_abuse_report_note(quoted_percent: float) -> str:

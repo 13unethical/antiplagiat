@@ -131,10 +131,16 @@ export default function CostsPage() {
         <span className="font-medium text-gray-900">{t("Serper")}</span>
         <span>
           {t("запросов")}: {loading || !p ? "—" : (p.serper_queries ?? 0)}
+          {!loading && p && data
+            ? ` (${usd((p.serper_queries ?? 0) * (data.prices.serper_query_usd ?? 0.001))})`
+            : ""}
         </span>
         <span className="font-medium text-gray-900">{t("Brave")}</span>
         <span>
           {t("запросов")}: {loading || !p ? "—" : p.brave_queries}
+          {!loading && p && data
+            ? ` (${usd(p.brave_queries * data.prices.brave_query_usd)})`
+            : ""}
         </span>
         <span>
           {t("из кэша")}: {loading || !p ? "—" : p.brave_cache_hits}

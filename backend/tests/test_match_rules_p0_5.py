@@ -110,7 +110,7 @@ def test_detect_plagiarism_passes_exclude_quotes(monkeypatch):
     doc_quoted = f"{quoted}. {filler}."
     corpus_body = f"{inner}. {filler}. Корпусный хвост про статистику рынок и промышленность."
 
-    def fake_search(window, language=None, top_k=10):
+    def fake_candidates(query_text, top_k=10):
         return [{
             "doc_id": "11111111-1111-1111-1111-111111111111",
             "title": "src",
@@ -120,7 +120,8 @@ def test_detect_plagiarism_passes_exclude_quotes(monkeypatch):
             "score": 5,
         }]
 
-    monkeypatch.setattr(plag.corpus_service, "search_similar", fake_search)
+    # detect_plagiarism ищет кандидатов одним запросом (search_candidates)
+    monkeypatch.setattr(plag.corpus_service, "search_candidates", fake_candidates)
 
     excluded = plag.detect_plagiarism(
         doc_quoted, language="ru", options=MatchOptions(exclude_quotes=True, min_match_words=5)

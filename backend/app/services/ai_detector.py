@@ -166,7 +166,112 @@ def is_heuristic_version(version: str | None) -> bool:
     return bool(version) and str(version).startswith("heuristic")
 
 
-def detect_ai(text: str, language: str = "unknown") -> AiDetectorResult:
+_INTRO_HEAD = re.compile(r"^(введение|кириш|kirish|introduction)$", re.IGNORECASE)
+_TOC_HEAD = re.compile(r"^(содержание|оглавление|мундарижа|mundarija|contents|table of contents)$",
+                       re.IGNORECASE)
+_BIB_HEAD = re.compile(
+    r"^(список\s+(использованной\s+|использованных\s+)?(литературы|источников)"
+    r"(\s+и\s+литературы)?|библиографический\s+список|библиография|"
+    r"фойдаланилган\s+адабиётлар(\s+рўйхати)?|адабиётлар(\s+рўйхати)?|"
+    r"foydalanilgan\s+adabiyotlar(\s+ro.?yxati)?|adabiyotlar(\s+ro.?yxati)?|"
+    r"references|bibliography|literature)$",
+    re.IGNORECASE,
+)
+_APPENDIX_HEAD = re.compile(r"^(приложени[ея]|иловалар|илова|ilovalar|ilova|appendix|appendices)\b",
+                            re.IGNORECASE)
+_CAPTION = re.compile(
+    r"^(таблица|табл\.|рисунок|рис\.|диаграмма|схема|jadval|rasm|diagramma|table|figure|fig\.)"
+    r"\s*[\d.]+|^(источник|составлено|рассчитано|manba|muallif tomonidan)\b",
+    re.IGNORECASE,
+)
+_URL_RE = re.compile(r"https?://|www\.", re.IGNORECASE)
+_NUM_TOKEN = re.compile(r"^[\d.,%‰+\-–—()]+$")
+
+
+def _heading_key(para: str) -> str:
+    """«ВВЕДЕНИЕ ........ 3» → «введение»."""
+    s = re.sub(r"[.\s…·_]+\d+\s*$", "", para.strip())
+    s = re.sub(r"^\s*(глава|bob|chapter)?\s*[\dIVX]+[.)]?\s*", "", s, flags=re.IGNORECASE)
+    return s.strip(" .:").lower()
+
+
+def _is_table_like(para: str) -> bool:
+    toks = para.split()
+    if not toks:
+        return False
+    if "\t" in para or para.count("|") >= 2:
+        return True
+    nums = sum(1 for t in toks if _NUM_TOKEN.match(t))
+    return len(toks) <= 60 and nums >= 3 and nums / len(toks) >= 0.4
+
+
+def ai_body_ranges(text: str) -> list[tuple[int, int]]:
+    """Диапазоны «тела» работы для ИИ-детектора.
+
+    Без титула/содержания (всё до настоящего «Введения»), списка литературы,
+    приложений, табличных строк, подписей и сносок с URL — на них модель
+    тратит время и даёт шум (канцелярит, цифры, библиография).
+    """
+    paras: list[tuple[int, int, str]] = []
+    pos = 0
+    for line in (text or "").split("\n"):
+        start = pos
+        pos += len(line) + 1
+        if line.strip():
+            paras.append((start, start + len(line), line))
+    if not paras:
+        return []
+
+    total = len(text)
+    begin = 0
+    for i, (s, _e, p) in enumerate(paras):
+        if s > total * 0.3:
+            break
+        if not _INTRO_HEAD.match(_heading_key(p)):
+            continue
+        nxt = paras[i + 1][2] if i + 1 < len(paras) else ""
+        if len(nxt.split()) >= 25:
+            begin = i + 1
+    if begin == 0:
+        for i, (s, _e, p) in enumerate(paras):
+            if s > total * 0.15:
+                break
+            if _TOC_HEAD.match(_heading_key(p)):
+                j = i + 1
+                while j < len(paras) and len(paras[j][2].split()) < 15:
+                    j += 1
+                begin = j
+                break
+
+    end = len(paras)
+    for i in range(begin, len(paras)):
+        s, _e, p = paras[i]
+        if s < total * 0.5 or len(p.split()) > 8:
+            continue
+        key = _heading_key(p)
+        if _BIB_HEAD.match(key) or _APPENDIX_HEAD.match(key):
+            end = i
+            break
+
+    ranges: list[tuple[int, int]] = []
+    for s, e, p in paras[begin:end]:
+        if _is_table_like(p) or _CAPTION.match(p.strip()):
+            continue
+        if _URL_RE.search(p) and len(p.split()) <= 80:
+            continue
+        if ranges and s - ranges[-1][1] <= 1:
+            ranges[-1] = (ranges[-1][0], e)
+        else:
+            ranges.append((s, e))
+    body_words = sum(len(text[a:b].split()) for a, b in ranges)
+    if body_words < 0.4 * len(text.split()):
+        return [(paras[0][0], paras[-1][1])]
+    return ranges
+
+
+def detect_ai(text: str, language: str = "unknown", score_document: bool = True) -> AiDetectorResult:
+    """score_document=False — только версия модели без оконного прохода:
+    процесс проверки считает % по подсветке предложений (ai_spans)."""
     if not text or len(text.strip()) < 100:
         return AiDetectorResult(ai_percent=0.0, model_version=_MODEL_VERSION)
 
@@ -198,7 +303,10 @@ def detect_ai(text: str, language: str = "unknown") -> AiDetectorResult:
             is_experimental_lang,
             predict_ai_percent,
         )
-        ml = predict_ai_percent(text)
+        if score_document:
+            ml = predict_ai_percent(text)
+        else:
+            ml = 0.0 if get_model_info().available else None
         if ml is not None:
             info = get_model_info()
             experimental = is_experimental_lang(language)
@@ -266,11 +374,17 @@ def load_ai_spans(check_id) -> list[tuple[int, int]] | None:
         return None
 
 
-def ai_spans(text: str, language: str = "unknown", check_id=None) -> list[tuple[int, int]]:
+def ai_spans(
+    text: str,
+    language: str = "unknown",
+    check_id=None,
+    ranges: list[tuple[int, int]] | None = None,
+) -> list[tuple[int, int]]:
     """Char-спаны предложений, похожих на ИИ-текст — для подсветки в отчёте.
 
     Если есть ONNX-модель — оцениваем каждое предложение ею (как общий %).
-    Иначе — эвристика heuristic-v1.
+    Иначе — эвристика heuristic-v1. ranges — оценивать только предложения
+    внутри этих диапазонов (тело работы, см. ai_body_ranges).
     """
     if check_id is not None:
         disk = load_ai_spans(check_id)
@@ -281,12 +395,14 @@ def ai_spans(text: str, language: str = "unknown", check_id=None) -> list[tuple[
         return []
 
     import hashlib
-    cache_key = hashlib.sha256(f"{language}\0{text}".encode("utf-8", errors="ignore")).hexdigest()
+    cache_key = hashlib.sha256(
+        f"{language}\0{ranges}\0{text}".encode("utf-8", errors="ignore")
+    ).hexdigest()
     cached = _AI_SPANS_CACHE.get(cache_key)
     if cached is not None:
         return list(cached)
 
-    result = _ai_spans_uncached(text, language)
+    result = _ai_spans_uncached(text, language, ranges)
     if len(_AI_SPANS_CACHE) >= _AI_SPANS_CACHE_MAX:
         # простой FIFO: выкинуть первый ключ
         _AI_SPANS_CACHE.pop(next(iter(_AI_SPANS_CACHE)), None)
@@ -299,7 +415,9 @@ def ai_spans(text: str, language: str = "unknown", check_id=None) -> list[tuple[
     return list(result)
 
 
-def _ai_spans_uncached(text: str, language: str) -> list[tuple[int, int]]:
+def _ai_spans_uncached(
+    text: str, language: str, ranges: list[tuple[int, int]] | None = None
+) -> list[tuple[int, int]]:
     if language == "en":
         try:
             from app.services.en_ai_detector import detect_en
@@ -310,22 +428,35 @@ def _ai_spans_uncached(text: str, language: str) -> list[tuple[int, int]]:
             pass
 
     sents = _sentences(text)
+    if ranges is not None:
+        import bisect
+
+        starts = [a for a, _ in ranges]
+
+        def _inside(pos: int) -> bool:
+            k = bisect.bisect_right(starts, pos) - 1
+            return k >= 0 and pos < ranges[k][1]
+
+        def _first_char(a: int, b: int) -> int:
+            seg = text[a:b]
+            return a + len(seg) - len(seg.lstrip())
+
+        sents = [x for x in sents if _inside(_first_char(x[0], x[1]))]
     if len(sents) < 2:
         return []
 
-    # ONNX per-sentence (порог по языку из calibration.json)
+    # ONNX по предложениям батчами 16–32 (порог по языку из calibration.json)
     try:
-        from app.services.ai_model import predict_ai_prob, sent_threshold_for_lang
+        from app.services.ai_model import predict_ai_probs_batch, sent_threshold_for_lang
         sent_thr = sent_threshold_for_lang(language)
         onnx_spans: list[tuple[int, int]] = []
         used_onnx = False
         scored: list[tuple[float, int, int]] = []
-        for start, end, s in sents:
-            if len(_words(s)) < 8:
-                continue
-            p = predict_ai_prob(s, max_len=256)
+        cand = [(st, en, s) for st, en, s in sents if len(_words(s)) >= 8]
+        probs = predict_ai_probs_batch([s for _, _, s in cand], max_len=256)
+        for (start, end, _s), p in zip(cand, probs):
             if p is None:
-                break
+                continue
             used_onnx = True
             scored.append((p, start, end))
             if p >= sent_thr:

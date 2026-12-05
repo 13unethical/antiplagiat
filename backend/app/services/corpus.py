@@ -160,6 +160,73 @@ def backfill_missing_shingles(limit: int = 2000) -> int:
     return n
 
 
+def common_shingle_hashes(hashes: list[int], min_docs: int) -> set[int]:
+    """Шинглы, встречающиеся в ≥ min_docs документах корпуса (общие фразы)."""
+    if not hashes or min_docs <= 0:
+        return set()
+    sql = text(
+        """
+        SELECT shingle_hash
+        FROM corpus_shingles
+        WHERE shingle_hash = ANY(:hashes)
+        GROUP BY shingle_hash
+        HAVING COUNT(*) >= :n
+        """
+    )
+    with _get_session() as db:
+        return {int(r[0]) for r in db.execute(sql, {"hashes": hashes, "n": min_docs}).all()}
+
+
+def _candidates_for_hashes(db, hashes: list[int], limit: int) -> list:
+    """Один запрос: COUNT совпавших шинглов по документам (индекс по shingle_hash)."""
+    sql = text(
+        """
+        SELECT s.doc_id, COUNT(*)::int AS score
+        FROM corpus_shingles s
+        WHERE s.shingle_hash = ANY(:hashes)
+        GROUP BY s.doc_id
+        ORDER BY score DESC
+        LIMIT :lim
+        """
+    )
+    return db.execute(sql, {"hashes": hashes, "lim": limit}).all()
+
+
+def _hits_to_docs(db, hits, top_k: int) -> list[dict]:
+    if not hits:
+        return []
+    from app.models.corpus import CorpusDocument
+
+    ids = [row.doc_id for row in hits]
+    score_map = {row.doc_id: row.score for row in hits}
+    docs = (
+        db.execute(select(CorpusDocument).where(CorpusDocument.id.in_(ids)))
+    ).scalars().all()
+    by_id = {d.id: d for d in docs}
+
+    out: list[dict] = []
+    for doc_id in ids:
+        d = by_id.get(doc_id)
+        if not d or not d.content:
+            continue
+        out.append({
+            "doc_id": str(d.id),
+            "title": d.title,
+            "url": d.url or "",
+            "language": d.language,
+            "content": d.content,
+            "score": score_map.get(doc_id, 0),
+            "org_id": str(d.org_id) if d.org_id else None,
+            "year": d.year,
+            "group_name": d.group_name,
+            "work_type": d.work_type,
+            "source_type": d.source_type,
+        })
+        if len(out) >= top_k:
+            break
+    return out
+
+
 def search_similar(
     query_text: str,
     language: str | None = None,
@@ -169,60 +236,26 @@ def search_similar(
     Кандидаты по пересечению шинглов:
       [{doc_id, title, url, language, content, score, org_id, year, group_name, source_type}]
     """
+    del language  # мягкий фильтр не применяется (межъязыковое ловит embedder)
     qh = shingle_hashes(query_text)
     if not qh:
         return []
-
     with _get_session() as db:
-        # COUNT matching shingles per doc
-        sql = text(
-            """
-            SELECT s.doc_id, COUNT(*)::int AS score
-            FROM corpus_shingles s
-            WHERE s.shingle_hash = ANY(:hashes)
-            GROUP BY s.doc_id
-            ORDER BY score DESC
-            LIMIT :top_k
-            """
-        )
-        # psycopg adapts list for ANY
-        hits = db.execute(sql, {"hashes": qh, "top_k": top_k * 3}).all()
-        if not hits:
-            return []
+        hits = _candidates_for_hashes(db, qh, top_k * 3)
+        return _hits_to_docs(db, hits, top_k)
 
-        from app.models.corpus import CorpusDocument
 
-        ids = [row.doc_id for row in hits]
-        score_map = {row.doc_id: row.score for row in hits}
-        docs = (
-            db.execute(select(CorpusDocument).where(CorpusDocument.id.in_(ids)))
-        ).scalars().all()
-        by_id = {d.id: d for d in docs}
-
-        out: list[dict] = []
-        for doc_id in ids:
-            d = by_id.get(doc_id)
-            if not d or not d.content:
-                continue
-            if language and language not in ("mixed", "other"):
-                # мягкий фильтр — не отбрасываем (межъязыковое ловит embedder)
-                pass
-            out.append({
-                "doc_id": str(d.id),
-                "title": d.title,
-                "url": d.url or "",
-                "language": d.language,
-                "content": d.content,
-                "score": score_map.get(doc_id, 0),
-                "org_id": str(d.org_id) if d.org_id else None,
-                "year": d.year,
-                "group_name": d.group_name,
-                "work_type": d.work_type,
-                "source_type": d.source_type,
-            })
-            if len(out) >= top_k:
-                break
-        return out
+def search_candidates(
+    query_text: str,
+    top_k: int = 10,
+) -> list[dict]:
+    """Кандидаты по всему документу одним запросом (вместо запроса на каждое окно)."""
+    qh = shingle_hashes(query_text)
+    if not qh:
+        return []
+    with _get_session() as db:
+        hits = _candidates_for_hashes(db, qh, top_k * 3)
+        return _hits_to_docs(db, hits, top_k)
 
 
 def ensure_index() -> bool:

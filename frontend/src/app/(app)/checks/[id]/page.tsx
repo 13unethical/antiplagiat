@@ -65,6 +65,9 @@ interface CheckDetail {
   ocr_used?: boolean;
   web_search_status?: string | null;
   web_search_note?: string | null;
+  report_version?: number;
+  report_updated_at?: string | null;
+  report_update_note?: string | null;
   web_hits?: Array<{
     id: string;
     query_text: string;
@@ -212,7 +215,7 @@ function HighlightedText({
 // ────────────────────────────────────────────────────────────────────────────
 
 export default function CheckDetailPage() {
-  const { t, dateTime, pctHeadline } = useT();
+  const { t, date, dateTime, pctHeadline } = useT();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [check, setCheck] = useState<CheckDetail | null>(null);
@@ -322,11 +325,43 @@ export default function CheckDetailPage() {
         </button>
       </PageHeader>
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6">
-      {check.web_search_note && (
+      {(check.report_version ?? 1) > 1 && check.report_updated_at && (
+        <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+          <p className="font-medium">
+            {t("Отчёт обновлён {date}: добавлены результаты веб-поиска", {
+              date: date(check.report_updated_at, { day: "2-digit", month: "2-digit", year: "numeric" }),
+            })}
+          </p>
+          <p className="mt-0.5 text-blue-700">
+            {t("Версия отчёта: v{v}", { v: check.report_version ?? 1 })}
+            {check.report_update_note ? ` · ${check.report_update_note}` : ""}
+          </p>
+        </div>
+      )}
+      {(check.web_search_status === "deferred" || check.web_search_status === "deferred_processing") ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p className="font-medium">{t("Веб-поиск будет добавлен позже")}</p>
+          <p className="mt-0.5">
+            {t(
+              "Дневной лимит Brave исчерпан: отчёт пока выполнен по базе, веб-часть поставлена в очередь на ночь и дополнит этот отчёт автоматически."
+            )}
+          </p>
+        </div>
+      ) : check.web_search_status === "unavailable" || check.web_search_status === "quota" ? (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+          <p className="font-medium">{t("Поиск в интернете не выполнен")}</p>
+          <p className="mt-0.5">
+            {check.web_search_note ||
+              t(
+                "Проверка выполнена только по базе. «Интернет 0%» не означает, что заимствований из сети нет."
+              )}
+          </p>
+        </div>
+      ) : check.web_search_note ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {check.web_search_note}
         </div>
-      )}
+      ) : null}
       <div>
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">

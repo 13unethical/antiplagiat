@@ -19,6 +19,12 @@
 
     <h1 class="title">{{ title }}</h1>
 
+    {% if updated_banner %}
+    <div style="margin:10px 0;padding:10px 14px;border:1px solid #93c5fd;background:#eff6ff;border-radius:8px;font-size:12.5px;color:#1e3a8a;">
+      {{ updated_banner }}
+    </div>
+    {% endif %}
+
     <div class="meta-grid">
       {% for lab, val in meta %}
       <div>
@@ -50,7 +56,7 @@
         <div class="type-row">
           <img src="{{ t.icon }}" alt="" />
           <span>{{ t.label }}</span>
-          <span class="pct">{{ t.pct }}%</span>
+          <span class="pct">{% if t.pct_display is defined %}{{ t.pct_display }}{% else %}{{ t.pct }}%{% endif %}</span>
         </div>
         {% endfor %}
       </div>

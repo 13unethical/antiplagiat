@@ -28,20 +28,21 @@ def host_of(url: str) -> str:
     return h[4:] if h.startswith("www.") else h
 
 
-def run_one(text: str, mode: str):
+def run_one(text: str, mode: str, lang: str = "ru"):
     # режим через env уже должен быть выставлен до импорта settings — перезагружаем
     from importlib import reload
     import app.config as cfg
     reload(cfg)
     import app.services.web_search as ws
     reload(ws)
+    from app.services.match_rules import drop_boilerplate_matches
     t0 = time.perf_counter()
-    res = ws.run_web_search(text, "ru")
+    res = ws.run_web_search(text, lang)
+    matches = drop_boilerplate_matches(text, res.matches)
     dt = time.perf_counter() - t0
     found_hosts = set()
-    by_kind_hits = defaultdict(int)
     match_hosts = []
-    for m in res.matches:
+    for m in matches:
         h = host_of(m.source_url)
         found_hosts.add(h)
         match_hosts.append({"host": h, "kind": m.match_kind, "score": m.score, "url": m.source_url})
@@ -49,7 +50,8 @@ def run_one(text: str, mode: str):
         "status": res.status,
         "queries": res.queries_count,
         "urls_fetched": res.urls_fetched,
-        "matches": len(res.matches),
+        "matches": len(matches),
+        "boilerplate_dropped": len(res.matches) - len(matches),
         "seconds": round(dt, 2),
         "found_hosts": sorted(found_hosts),
         "match_hosts": match_hosts,
@@ -58,8 +60,18 @@ def run_one(text: str, mode: str):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", required=True, choices=["prod", "v2_brave", "v2_serper"])
+    ap.add_argument(
+        "--mode",
+        required=True,
+        choices=["prod", "v2_brave", "v2_serper", "v2_both"],
+    )
     ap.add_argument("--limit", type=int, default=40)
+    ap.add_argument(
+        "--footnotes",
+        choices=["all", "with", "without"],
+        default="all",
+        help="Фильтр работ: all / только со сносками / только без",
+    )
     ap.add_argument("--out", default="")
     args = ap.parse_args()
 
@@ -69,12 +81,20 @@ def main() -> int:
     elif args.mode == "v2_brave":
         os.environ["WEB_SEARCH_V2_ENABLED"] = "true"
         os.environ["WEB_SEARCH_V2_ENGINE"] = "brave"
+    elif args.mode == "v2_both":
+        os.environ["WEB_SEARCH_V2_ENABLED"] = "true"
+        os.environ["WEB_SEARCH_V2_ENGINE"] = "both"
     else:
         os.environ["WEB_SEARCH_V2_ENABLED"] = "true"
         os.environ["WEB_SEARCH_V2_ENGINE"] = "serper"
 
     gt = json.loads((DATA / "ground_truth.json").read_text(encoding="utf-8"))
-    works = gt["works"][: args.limit]
+    works = gt["works"]
+    if args.footnotes == "with":
+        works = [w for w in works if w.get("with_footnotes")]
+    elif args.footnotes == "without":
+        works = [w for w in works if not w.get("with_footnotes")]
+    works = works[: args.limit]
     rows = []
     # агрегаты
     exp_total = 0
@@ -88,7 +108,7 @@ def main() -> int:
     for w in works:
         text = (DATA / w["file"]).read_text(encoding="utf-8")
         print(f"[{args.mode}] {w['id']} fn={w['with_footnotes']} ins={w['n_insertions']}…", flush=True)
-        r = run_one(text, args.mode)
+        r = run_one(text, args.mode, w.get("lang") or "ru")
         expected = set(w["expected_hosts"])
         found = set(r["found_hosts"])
         # recall: доля expected hosts, найденных среди match hosts
@@ -122,7 +142,9 @@ def main() -> int:
             "hit_hosts": sorted(hit),
             "false_hosts": sorted(false),
             "recall": round(len(hit) / len(expected), 3) if expected else 0,
-            **{k: r[k] for k in ("status", "queries", "urls_fetched", "matches", "seconds")},
+            **{k: r[k] for k in (
+                "status", "queries", "urls_fetched", "matches", "boilerplate_dropped", "seconds"
+            )},
         })
         print(f"  recall={rows[-1]['recall']} t={r['seconds']}s found={sorted(found)}", flush=True)
 
@@ -141,6 +163,7 @@ def main() -> int:
                     for k, v in by_kind.items()},
         "by_host": {k: {**v, "recall": round(v["hit"] / v["exp"], 3) if v["exp"] else 0}
                     for k, v in sorted(by_host.items())},
+        "never_found_hosts": sorted(k for k, v in by_host.items() if v["exp"] and not v["hit"]),
         "by_footnotes": {
             k: {
                 "recall": round(v["hit"] / v["exp"], 3) if v["exp"] else 0,

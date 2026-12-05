@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 import uuid
 from datetime import datetime, timezone
@@ -33,11 +34,13 @@ from app.models.organization import Organization
 from app.models.repository_document import RepositoryDocument
 from app.models.web_search_hit import WebSearchHit
 from app.models.web_search_log import WebSearchLog
-from app.services.ai_detector import detect_ai, ai_spans, save_ai_spans
+from app.services.ai_detector import ai_body_ranges, ai_spans, detect_ai, save_ai_spans
 from app.services.flagged import flagged_coverage_percent, run_flagged_checks
 from app.services.language import resolve_language
 from app.services.match_rules import (
     MatchOptions,
+    drop_boilerplate_matches,
+    drop_mostly_covered,
     quote_abuse_report_note,
     similarity_percent_by_words,
     span_coverage_percent,
@@ -53,6 +56,7 @@ from app.services.stylometry import compute_stylometry
 from app.services.web_search import WEB_DEFERRED_NOTE, run_web_search
 from app.services.webhook import build_check_payload, fire_webhook
 
+logger = logging.getLogger(__name__)
 
 async def process_check(check_id: uuid.UUID) -> None:
     """Точка входа воркеров: lock от дублей + пропуск уже готовых проверок."""
@@ -136,66 +140,93 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                         details["exclude_quotes_disabled"] = True
                         flag.details = details
 
-            # 6. Антиплагиат
-            t_search = time.perf_counter()
-            plagiarism_result = await asyncio.to_thread(
-                detect_plagiarism, normalized, language, 10, match_opts
-            )
-
-            # 6b. ИИ-детектор
-            def _ai_detect_and_spans():
-                result = detect_ai(normalized, language)
-                spans = result.spans
-                if spans is None:
-                    spans = ai_spans(normalized, language)
-                return result, spans
-
-            t_ai = time.perf_counter()
-            ai_result, ai_span_ranges = await asyncio.to_thread(_ai_detect_and_spans)
-            # Подсветка = целые абзацы с ИИ-фрагментами; % = доля отмеченных слов
-            ai_span_ranges = expand_spans_to_paragraphs(normalized, ai_span_ranges or [])
-            ai_ms = int((time.perf_counter() - t_ai) * 1000)
-            try:
-                save_ai_spans(check_id, ai_span_ranges)
-            except Exception:  # noqa: BLE001
-                pass
-            flagged_pct = flagged_coverage_percent(parse_result.raw_text, flags)
-
-            # 7. Семантический поиск (Qdrant + BGE-M3) — paraphrase + cross_lingual
-            shingle_covered = {
-                i for m in plagiarism_result.matches
-                for i in range(m.start_char, m.end_char)
-            }
-            semantic_matches = await asyncio.to_thread(
-                detect_semantic_plagiarism, normalized, language, shingle_covered, match_opts
-            )
-            # Объединяем шинглы + семантику
-            all_matches = plagiarism_result.matches + semantic_matches
-            combined_covered = {
-                i for m in all_matches
-                for i in range(m.start_char, m.end_char)
-            }
-
-            # 8. Веб-поиск (Brave Search API + trafilatura)
             org_q = await db.execute(
                 select(Organization).where(Organization.id == check.org_id)
             )
             org = org_q.scalar_one_or_none()
             org_web_on = True if org is None else bool(org.web_search_enabled)
 
-            web_result = await asyncio.to_thread(
-                run_web_search,
-                normalized,
-                language,
-                combined_covered,
-                match_opts,
-                org_id=str(check.org_id),
-                org_web_search_enabled=org_web_on,
-                student_name=check.student_name,
+            # 6–8. ИИ-детектор ∥ поиск (корпус → семантика ∥ веб): ИИ — CPU (ONNX),
+            # веб — в основном сеть; последовательно 20k слов шли > 10 мин.
+            def _ai_detect_and_spans():
+                t0_ai = time.perf_counter()
+                result = detect_ai(normalized, language, score_document=False)
+                spans = result.spans
+                if spans is None:
+                    spans = ai_spans(normalized, language, ranges=ai_body_ranges(normalized))
+                return result, spans, int((time.perf_counter() - t0_ai) * 1000)
+
+            def _search_chain():
+                from concurrent.futures import ThreadPoolExecutor
+
+                t0_chain = time.perf_counter()
+                plag = detect_plagiarism(normalized, language, 10, match_opts)
+                t_plag = time.perf_counter()
+                shingle_covered = {
+                    i for m in plag.matches for i in range(m.start_char, m.end_char)
+                }
+
+                def _semantic():
+                    res = detect_semantic_plagiarism(
+                        normalized, language, shingle_covered, match_opts
+                    )
+                    return res, time.perf_counter()
+
+                def _web():
+                    res = run_web_search(
+                        normalized,
+                        language,
+                        shingle_covered,
+                        match_opts,
+                        org_id=str(check.org_id),
+                        org_web_search_enabled=org_web_on,
+                        student_name=check.student_name,
+                    )
+                    return res, time.perf_counter()
+
+                with ThreadPoolExecutor(max_workers=2) as ex:
+                    f_sem, f_web = ex.submit(_semantic), ex.submit(_web)
+                    semantic, t_sem = f_sem.result()
+                    web, t_web = f_web.result()
+                semantic_covered = {
+                    i for m in semantic for i in range(m.start_char, m.end_char)
+                }
+                web.matches = drop_mostly_covered(web.matches, semantic_covered)
+                kept_excerpts = {(m.matched_text or "")[:500] for m in web.matches}
+                web.hits = [h for h in web.hits if h.match_excerpt in kept_excerpts]
+                t_end = time.perf_counter()
+                timings = {
+                    "plagiarism_ms": int((t_plag - t0_chain) * 1000),
+                    "semantic_ms": int((t_sem - t_plag) * 1000),
+                    "web_ms": int((t_web - t_plag) * 1000),
+                }
+                return plag, semantic, web, timings, int((t_end - t0_chain) * 1000)
+
+            (ai_result, ai_span_ranges, ai_ms), (
+                plagiarism_result, semantic_matches, web_result, stage_ms, search_ms
+            ) = await asyncio.gather(
+                asyncio.to_thread(_ai_detect_and_spans),
+                asyncio.to_thread(_search_chain),
             )
-            search_ms = int((time.perf_counter() - t_search) * 1000)
+            logger.info(
+                "check %s stages: parse=%dms ai=%dms plagiarism=%dms semantic=%dms web=%dms",
+                check_id, parse_ms, ai_ms, stage_ms["plagiarism_ms"],
+                stage_ms["semantic_ms"], stage_ms["web_ms"],
+            )
+            # Подсветка = целые абзацы с ИИ-фрагментами; % = доля отмеченных слов
+            ai_span_ranges = expand_spans_to_paragraphs(normalized, ai_span_ranges or [])
+            try:
+                save_ai_spans(check_id, ai_span_ranges)
+            except Exception:  # noqa: BLE001
+                pass
+            flagged_pct = flagged_coverage_percent(parse_result.raw_text, flags)
+
+            all_matches = plagiarism_result.matches + semantic_matches
             if web_result.matches:
                 all_matches = all_matches + web_result.matches
+            all_matches = await asyncio.to_thread(
+                drop_boilerplate_matches, normalized, all_matches
+            )
 
             # Дневной лимит Brave исчерпан → не молча без веба: отчёт готов
             # по базе, веб-часть уходит в ночную очередь и допишется сама.
@@ -269,8 +300,8 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                 combined_sim = similarity_percent_by_words(normalized, all_matches)
                 combined_sources = sources_count_for_report(normalized, all_matches)
             else:
-                combined_sim = plagiarism_result.similarity_percent
-                combined_sources = plagiarism_result.sources_count
+                combined_sim = 0.0
+                combined_sources = 0
 
             # 7. Сохраняем документ
             doc = CheckDocument(
@@ -432,6 +463,20 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                 )
             )
             await db.commit()
+
+            # Автопополнение own-index: только URL (источники + сноски), без текста работы
+            try:
+                from app.services.own_index import collect_index_urls, push_urls_to_own_index
+                from app.services.web_search import extract_reference_urls
+
+                index_urls = collect_index_urls(
+                    match_urls=[m.source_url for m in all_matches if m.source_url],
+                    reference_urls=extract_reference_urls(normalized, limit=40),
+                )
+                if index_urls:
+                    await asyncio.to_thread(push_urls_to_own_index, index_urls)
+            except Exception:  # noqa: BLE001
+                pass
 
             # Новые веб-документы корпуса — сразу в семантику (статус в БД)
             for _web_doc_id in web_corpus_doc_ids:

@@ -25,7 +25,7 @@ from typing import Optional
 from urllib.parse import urlparse
 
 from app.config import settings
-from app.services.match_rules import MatchOptions, should_exclude_sentence
+from app.services.match_rules import MatchOptions, drop_mostly_covered, should_exclude_sentence
 from app.services.plagiarism import MatchResult
 from app.services.stop_phrases import contains_stop_phrase
 from app.services import web_rate_limit
@@ -69,19 +69,48 @@ except ImportError:
 
 
 WEB_UNAVAILABLE_NOTE = (
-    "Веб-поиск недоступен, проверка выполнена по базе"
+    "Поиск в интернете не выполнен: сервис поиска недоступен. "
+    "Проверка выполнена только по базе — «Интернет 0%» не означает чистоту работы."
+)
+WEB_PAYMENT_NOTE = (
+    "Поиск в интернете не выполнен: закончились кредиты Serper/Brave. "
+    "Проверка выполнена только по базе — «Интернет 0%» не означает чистоту работы."
 )
 WEB_DISABLED_NOTE = (
-    "Поиск в интернете отключён настройками школы, проверка выполнена по базе"
+    "Поиск в интернете отключён настройками школы. "
+    "Проверка выполнена только по базе."
 )
 WEB_QUOTA_NOTE = (
-    "Веб-поиск недоступен (дневной лимит запросов), проверка выполнена по базе"
+    "Поиск в интернете не выполнен: дневной лимит запросов исчерпан. "
+    "Проверка выполнена только по базе — «Интернет 0%» не означает чистоту работы."
 )
 # Дневной лимит исчерпан: отчёт готов по базе, веб-часть довыполнится ночью.
 WEB_DEFERRED_NOTE = (
     "Веб-поиск будет добавлен позже: дневной лимит Brave исчерпан, "
     "веб-часть поставлена в очередь на ночь — отчёт дополнится автоматически"
 )
+
+
+def is_payment_search_error(exc: BaseException | None = None, *, status_code: int | None = None, message: str = "") -> bool:
+    """402 / «not enough credits» / CREDIT_EXHAUSTED — оплата, не временный сбой."""
+    code = status_code
+    text = (message or "").lower()
+    if isinstance(exc, BraveSearchError):
+        code = code if code is not None else getattr(exc, "status_code", None)
+        text = text or str(exc).lower()
+    if code in (402,):
+        return True
+    return any(
+        x in text
+        for x in (
+            "not enough credits",
+            "credit_exhausted",
+            "credit balance",
+            "insufficient",
+            "prepaid credit",
+            "payment required",
+        )
+    )
 
 
 def is_web_night_window(now: datetime | None = None) -> bool:
@@ -136,6 +165,8 @@ class WebSearchResult:
     note: Optional[str] = None
     # True, если хотя бы один фрагмент упёрся в дневной лимит (org/platform)
     quota_exhausted: bool = False
+    # True, если оба движка (или единственный) упали из‑за оплаты/кредитов
+    payment_failed: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -345,8 +376,16 @@ def serper_search(query: str, api_key: str, count: int = 10) -> list[dict]:
         raise BraveSearchError(f"serper server {resp.status_code}",
                                status_code=resp.status_code, retryable=True)
     if resp.status_code != 200:
-        raise BraveSearchError(f"serper status {resp.status_code}",
-                               status_code=resp.status_code, retryable=False)
+        body = ""
+        try:
+            body = (resp.text or "")[:200]
+        except Exception:  # noqa: BLE001
+            pass
+        raise BraveSearchError(
+            f"serper status {resp.status_code}" + (f": {body}" if body else ""),
+            status_code=resp.status_code,
+            retryable=False,
+        )
     data = resp.json()
     organic = data.get("organic", []) or []
     return [{"url": r.get("link", ""), "title": r.get("title", "")}
@@ -688,8 +727,15 @@ def _brave_search_once(query: str, api_key: str, count: int = 5, *, phrase: bool
             f"server {resp.status_code}", status_code=resp.status_code, retryable=True
         )
     if resp.status_code != 200:
+        body = ""
+        try:
+            body = (resp.text or "")[:200]
+        except Exception:  # noqa: BLE001
+            pass
         raise BraveSearchError(
-            f"status {resp.status_code}", status_code=resp.status_code, retryable=False
+            f"status {resp.status_code}" + (f": {body}" if body else ""),
+            status_code=resp.status_code,
+            retryable=False,
         )
 
     data = resp.json()
@@ -758,15 +804,32 @@ def _brave_search(query: str, api_key: str, count: int = 5) -> list[dict]:
 # Page fetch
 # ---------------------------------------------------------------------------
 
+_PDF_MAX_CHARS = 80_000
+_PDF_BUDGET_S = 25.0
+
+
 def _extract_pdf_text(raw: bytes) -> Optional[str]:
-    """Текст PDF-источника (ЦБ, госпорталы и библиотеки часто отдают PDF)."""
+    """Текст PDF-источника (ЦБ, госпорталы и библиотеки часто отдают PDF).
+
+    Не дальше _PDF_MAX_CHARS (сравнение всё равно режет страницу до 80k) и
+    _PDF_BUDGET_S: годовые отчёты на сотни страниц разбирались по 5–10 мин.
+    """
     try:
         import io
 
         from pypdf import PdfReader
 
         reader = PdfReader(io.BytesIO(raw))
-        return "\n".join((p.extract_text() or "") for p in reader.pages)
+        t0 = time.perf_counter()
+        parts: list[str] = []
+        total = 0
+        for page in reader.pages:
+            if total >= _PDF_MAX_CHARS or time.perf_counter() - t0 > _PDF_BUDGET_S:
+                break
+            txt = page.extract_text() or ""
+            parts.append(txt)
+            total += len(txt)
+        return "\n".join(parts)
     except Exception:
         return None
 
@@ -968,6 +1031,7 @@ def run_web_search(
         any_success = False
         hard_fail = False
         quota_fail = False
+        payment_fail = False
         parallel = max(1, min(8, int(getattr(settings, "WEB_SEARCH_PARALLEL", 4) or 4)))
         if v2:
             parallel = max(parallel, 6)
@@ -988,21 +1052,36 @@ def run_web_search(
                 if len(query) >= 20:
                     queries.append(query)
         max_q = settings.WEB_SEARCH_V2_MAX_QUERIES if v2 else settings.WEB_SEARCH_MAX_QUERIES
-        # Ускорение: если в тексте уже много прямых URL — меньше поисковых запросов
-        if v2 and len(extract_reference_urls(normalized_text, limit=25)) >= 8:
-            max_q = min(max_q, 20)
         queries = queries[:max_q]
 
-        # Фаза A: Brave — кэш последовательно, сеть параллельно (QPS — внутри brave_search)
+        # Фаза A: поисковая выдача — кэш последовательно, сеть параллельно
         from concurrent.futures import ThreadPoolExecutor, as_completed
 
-        # Эталон 04.12.2026: Serper основной (тот же recall, быстрее/дешевле),
-        # Brave — запасной при ошибке или пустой выдаче.
-        engine = "serper" if (v2 and settings.WEB_SEARCH_V2_ENGINE == "serper"
-                              and settings.SERPER_API_KEY) else "brave"
+        engine_raw = (settings.WEB_SEARCH_V2_ENGINE or "serper").strip().lower() if v2 else "brave"
+        if engine_raw == "both" and settings.SERPER_API_KEY and settings.BRAVE_API_KEY:
+            engine = "both"
+        elif engine_raw == "serper" and settings.SERPER_API_KEY:
+            engine = "serper"
+        elif settings.BRAVE_API_KEY:
+            engine = "brave"
+        elif settings.SERPER_API_KEY:
+            engine = "serper"
+        else:
+            engine = "brave"
 
         def _cache_key(q: str) -> str:
             return f"{engine}::{q}" if v2 else q
+
+        def _dedup_hits(hits: list[dict]) -> list[dict]:
+            seen: set[str] = set()
+            out: list[dict] = []
+            for h in hits:
+                u = (h.get("url") or "").strip()
+                if not u or u in seen:
+                    continue
+                seen.add(u)
+                out.append(h)
+            return out
 
         search_by_idx: dict[int, list[dict]] = {}
         pending: dict[int, str] = {}
@@ -1015,60 +1094,95 @@ def run_web_search(
             else:
                 pending[i] = q
 
+        def _search_serper(q: str) -> list[dict]:
+            blocked = web_rate_limit.check_and_incr_daily(
+                org_id,
+                settings.WEB_SEARCH_DAILY_LIMIT_ORG,
+                settings.WEB_SEARCH_DAILY_LIMIT_PLATFORM,
+            )
+            if blocked:
+                raise BraveSearchError(f"{blocked} daily quota", retryable=False)
+            return serper_search(q, settings.SERPER_API_KEY, count=10)
+
+        def _search_brave(q: str, *, phrase: bool) -> list[dict]:
+            return brave_search(
+                q, settings.BRAVE_API_KEY, count=10 if v2 else 5,
+                org_id=org_id, phrase=phrase,
+            )
+
         def _search(q: str) -> tuple[list[dict], int, int]:
-            """Возвращает (hits, serper_calls, brave_calls) — оба биллятся при fallback."""
+            """(hits, serper_calls, brave_calls). both — параллельно + дедуп URL."""
             serper_n = brave_n = 0
-            if engine == "serper":
-                blocked = web_rate_limit.check_and_incr_daily(
-                    org_id,
-                    settings.WEB_SEARCH_DAILY_LIMIT_ORG,
-                    settings.WEB_SEARCH_DAILY_LIMIT_PLATFORM,
-                )
-                if blocked:
-                    raise BraveSearchError(f"{blocked} daily quota", retryable=False)
+            if engine == "both":
+                hits_s: list[dict] = []
+                hits_b: list[dict] = []
+                err_s: Exception | None = None
+                err_b: Exception | None = None
+
+                def _s():
+                    nonlocal hits_s, serper_n, err_s
+                    try:
+                        hits_s = _search_serper(q)
+                        serper_n = 1
+                    except Exception as exc:  # noqa: BLE001
+                        err_s = exc
+
+                def _b():
+                    nonlocal hits_b, brave_n, err_b
+                    try:
+                        hits_b = _search_brave(q, phrase=False)
+                        brave_n = 1
+                    except Exception as exc:  # noqa: BLE001
+                        err_b = exc
+
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    fs, fb = pool.submit(_s), pool.submit(_b)
+                    fs.result()
+                    fb.result()
+                if not hits_s and not hits_b:
+                    if isinstance(err_s, BraveSearchError) and "quota" in str(err_s).lower():
+                        raise err_s
+                    if isinstance(err_b, BraveSearchError):
+                        raise err_b
+                    if isinstance(err_s, BraveSearchError):
+                        raise err_s
+                    hits: list[dict] = []
+                else:
+                    # Serper первым — его ранжирование приоритетнее при дедупе
+                    hits = _dedup_hits(list(hits_s) + list(hits_b))
+            elif engine == "serper":
                 try:
-                    hits = serper_search(q, settings.SERPER_API_KEY, count=10)
+                    hits = _search_serper(q)
                     serper_n = 1
                 except BraveSearchError:
                     if not settings.BRAVE_API_KEY:
                         raise
-                    hits = brave_search(q, settings.BRAVE_API_KEY, count=10,
-                                        org_id=org_id, phrase=False)
+                    hits = _search_brave(q, phrase=False)
                     brave_n = 1
                 else:
-                    # Пустая выдача Serper → запасной Brave (Serper уже оплачен)
                     if not hits and settings.BRAVE_API_KEY:
                         try:
-                            hits = brave_search(q, settings.BRAVE_API_KEY, count=10,
-                                                org_id=org_id, phrase=False)
+                            hits = _search_brave(q, phrase=False)
                             brave_n = 1
                         except BraveSearchError:
                             hits = []
             else:
                 try:
-                    hits = brave_search(q, settings.BRAVE_API_KEY,
-                                        count=10 if v2 else 5, org_id=org_id,
-                                        phrase=not v2)
+                    hits = _search_brave(q, phrase=not v2)
                     brave_n = 1
                 except BraveSearchError:
-                    if not (v2 and settings.SERPER_API_KEY):
+                    if not settings.SERPER_API_KEY:
                         raise
-                    blocked = web_rate_limit.check_and_incr_daily(
-                        org_id,
-                        settings.WEB_SEARCH_DAILY_LIMIT_ORG,
-                        settings.WEB_SEARCH_DAILY_LIMIT_PLATFORM,
-                    )
-                    if blocked:
-                        raise
-                    hits = serper_search(q, settings.SERPER_API_KEY, count=10)
+                    hits = _search_serper(q)
                     serper_n = 1
                 else:
                     if v2 and not hits and settings.SERPER_API_KEY:
                         try:
-                            hits = serper_search(q, settings.SERPER_API_KEY, count=10)
+                            hits = _search_serper(q)
                             serper_n = 1
                         except BraveSearchError:
                             hits = []
+            hits = _dedup_hits(hits)
             _brave_query_cache_set(_cache_key(q), hits)
             return hits, serper_n, brave_n
 
@@ -1085,10 +1199,12 @@ def run_web_search(
                         result.queries_count += sn + bn
                         any_success = True
                     except BraveSearchError as exc:
-                        if "quota" in str(exc).lower():
+                        if "quota" in str(exc).lower() and not is_payment_search_error(exc):
                             quota_fail = True
                         else:
                             hard_fail = True
+                            if is_payment_search_error(exc):
+                                payment_fail = True
                             logger.warning("web_search failed for check fragment: %s", exc)
 
         # Фаза B: кандидаты-URL (дедуп, кап).
@@ -1149,7 +1265,7 @@ def run_web_search(
             ci, page_text = item
             _q, hit, url = candidates[ci]
             # Обрезка огромных PDF/страниц — иначе сравнение на 20k-словных работах >6 мин
-            page_text = page_text[:80_000]
+            page_text = page_text[:_PDF_MAX_CHARS]
             ms = _find_matches_in_page(
                 normalized_text,
                 page_text,
@@ -1170,18 +1286,7 @@ def run_web_search(
                         options=opts,
                     ))
             if already_covered:
-                kept: list[MatchResult] = []
-                for m in ms:
-                    span = m.end_char - m.start_char
-                    if span > 0:
-                        overlap = sum(
-                            1 for j in range(m.start_char, min(m.end_char, m.start_char + 300))
-                            if j in already_covered
-                        )
-                        if overlap > span * 0.5:
-                            continue
-                    kept.append(m)
-                ms = kept
+                ms = drop_mostly_covered(ms, already_covered)
             return ms
 
         matches_by_idx: dict[int, list[MatchResult]] = {}
@@ -1220,21 +1325,36 @@ def run_web_search(
             )
 
         result.quota_exhausted = bool(quota_fail)
-        if quota_fail and not any_success:
+        result.payment_failed = bool(payment_fail and not any_success)
+        if quota_fail and not any_success and not payment_fail:
             result.status = "quota"
             result.note = WEB_QUOTA_NOTE
         elif hard_fail and not any_success and result.matches_found == 0:
             result.status = "unavailable"
-            result.note = WEB_UNAVAILABLE_NOTE
+            result.note = WEB_PAYMENT_NOTE if payment_fail else WEB_UNAVAILABLE_NOTE
+            if payment_fail:
+                try:
+                    from app.services.search_credits import notify_search_payment_failure
+
+                    notify_search_payment_failure("web_search", str(result.note))
+                except Exception:  # noqa: BLE001
+                    pass
         elif hard_fail or quota_fail:
             result.status = "degraded"
-            result.note = WEB_UNAVAILABLE_NOTE if not any_success else None
+            result.note = (
+                (WEB_PAYMENT_NOTE if payment_fail else WEB_UNAVAILABLE_NOTE)
+                if not any_success
+                else None
+            )
         else:
             result.status = "ok"
 
     except Exception as exc:
         logger.exception("run_web_search failed: %s", exc)
         result.status = "unavailable"
-        result.note = WEB_UNAVAILABLE_NOTE
+        result.note = (
+            WEB_PAYMENT_NOTE if is_payment_search_error(exc) else WEB_UNAVAILABLE_NOTE
+        )
+        result.payment_failed = is_payment_search_error(exc)
 
     return result
