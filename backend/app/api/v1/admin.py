@@ -1303,6 +1303,19 @@ async def semantic_job(_: User = Depends(superadmin_only)):
 
 
 # ---------------------------------------------------------------------------
+# Собственный индекс (GCP VM): прокси к GET /stats
+# ---------------------------------------------------------------------------
+
+
+@router.get("/own-index/stats")
+async def own_index_stats(_: User = Depends(superadmin_only)):
+    """Сводка own-index (страницы, очередь, Qdrant, диск). Токен не отдаём наружу."""
+    from app.services.own_index import fetch_own_index_stats
+
+    return await asyncio.to_thread(fetch_own_index_stats)
+
+
+# ---------------------------------------------------------------------------
 # Вспомогательная функция логирования (используется в этом модуле)
 # ---------------------------------------------------------------------------
 
