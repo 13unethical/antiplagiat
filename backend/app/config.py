@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     # ONNX Runtime под прод (2 ядра): intra-op потоки, inter-op, размер батча предложений
     AI_ONNX_INTRA_THREADS: int = 2
     AI_ONNX_INTER_THREADS: int = 1
-    AI_BATCH_SIZE: int = 24
+    AI_BATCH_SIZE: int = 1  # 1=score parity with prod int8; 16–32 faster but logits shift
 
     # DocMaxxing EN DeBERTa (POST {URL}/score). Для language=en.
     DOCMAXXING_AI_ENABLED: bool = True

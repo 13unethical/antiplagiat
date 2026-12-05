@@ -241,12 +241,14 @@ def _softmax(x):
 
 
 def _batch_size() -> int:
+    """Размер батча ONNX. Для int8 XLM-R логиты зависят от batch size —
+    дефолт 1 = паритет с продом; 16–32 — быстрее, но скоры чуть плывут."""
     from app.config import settings
 
     try:
-        return max(16, min(32, int(settings.AI_BATCH_SIZE or 24)))
+        return max(1, min(32, int(settings.AI_BATCH_SIZE or 1)))
     except (TypeError, ValueError):
-        return 24
+        return 1
 
 
 def predict_ai_probs_batch(
@@ -261,17 +263,15 @@ def predict_ai_probs_batch(
 
     bs = batch_size or _batch_size()
     input_names = {i.name for i in _session.get_inputs()}
-    # Группировка по длине: паддинг внутри батча — до самого длинного текста
-    # батча, поэтому похожие длины должны идти вместе (иначе батч медленнее).
-    order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
+    # padding=max_length как на проде (старый predict_ai_prob) — иначе int8
+    # даёт другой скор при разной длине паддинга внутри батча.
     out: list[float | None] = [None] * len(texts)
-    for i in range(0, len(order), bs):
-        idx = order[i : i + bs]
-        chunk = [texts[j] for j in idx]
+    for i in range(0, len(texts), bs):
+        chunk = texts[i : i + bs]
         try:
             enc = _tokenizer(
                 chunk, truncation=True, max_length=max_len,
-                padding=True, return_tensors="np",
+                padding="max_length", return_tensors="np",
             )
             feeds = {k: v for k, v in enc.items() if k in input_names}
             logits = np.asarray(_session.run(None, feeds)[0], dtype=np.float64)
@@ -279,13 +279,12 @@ def predict_ai_probs_batch(
             logits = logits - logits.max(axis=1, keepdims=True)
             exp = np.exp(logits)
             probs = exp / exp.sum(axis=1, keepdims=True)
-            for j, p in zip(idx, probs):
-                out[j] = float(p[1])
+            for j, p in enumerate(probs):
+                out[i + j] = float(p[1])
         except Exception as exc:  # noqa: BLE001
             logger.warning("ONNX AI-detector batch inference failed: %s", exc)
-            # Фолбэк по одному — не роняем весь батч из-за одного текста
-            for j in idx:
-                out[j] = _predict_one(texts[j], max_len)
+            for j in range(len(chunk)):
+                out[i + j] = _predict_one(chunk[j], max_len)
     return out
 
 
@@ -295,7 +294,7 @@ def _predict_one(text: str, max_len: int) -> float | None:
 
         enc = _tokenizer(
             text, truncation=True, max_length=max_len,
-            padding=True, return_tensors="np",
+            padding="max_length", return_tensors="np",
         )
         feeds = {k: v for k, v in enc.items() if k in {i.name for i in _session.get_inputs()}}
         logits = _session.run(None, feeds)[0][0]
