@@ -94,7 +94,14 @@ def _load() -> bool:
         from transformers import AutoTokenizer
 
         _tokenizer = AutoTokenizer.from_pretrained(model_dir)
-        _session = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
+        opts = ort.SessionOptions()
+        # Прод — 2 ядра: внутриоперационный параллелизм важнее межоперационного.
+        opts.intra_op_num_threads = max(1, int(settings.AI_ONNX_INTRA_THREADS or 2))
+        opts.inter_op_num_threads = max(1, int(settings.AI_ONNX_INTER_THREADS or 1))
+        opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        _session = ort.InferenceSession(
+            onnx_path, sess_options=opts, providers=["CPUExecutionProvider"]
+        )
         calib_path = os.path.join(model_dir, "calibration.json")
         _temperature = 1.0
         _calib = {}
@@ -233,26 +240,96 @@ def _softmax(x):
     return e / e.sum()
 
 
+def _batch_size() -> int:
+    from app.config import settings
+
+    try:
+        return max(16, min(32, int(settings.AI_BATCH_SIZE or 24)))
+    except (TypeError, ValueError):
+        return 24
+
+
+def predict_ai_probs_batch(
+    texts: list[str], max_len: int = 256, batch_size: int | None = None
+) -> list[float | None]:
+    """Вероятности ИИ для списка текстов батчами по 16–32 (один run на батч)."""
+    if not texts:
+        return []
+    if not _load():
+        return [None] * len(texts)
+    import numpy as np
+
+    bs = batch_size or _batch_size()
+    input_names = {i.name for i in _session.get_inputs()}
+    # Группировка по длине: паддинг внутри батча — до самого длинного текста
+    # батча, поэтому похожие длины должны идти вместе (иначе батч медленнее).
+    order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
+    out: list[float | None] = [None] * len(texts)
+    for i in range(0, len(order), bs):
+        idx = order[i : i + bs]
+        chunk = [texts[j] for j in idx]
+        try:
+            enc = _tokenizer(
+                chunk, truncation=True, max_length=max_len,
+                padding=True, return_tensors="np",
+            )
+            feeds = {k: v for k, v in enc.items() if k in input_names}
+            logits = np.asarray(_session.run(None, feeds)[0], dtype=np.float64)
+            logits = logits / max(_temperature, 1e-3)
+            logits = logits - logits.max(axis=1, keepdims=True)
+            exp = np.exp(logits)
+            probs = exp / exp.sum(axis=1, keepdims=True)
+            for j, p in zip(idx, probs):
+                out[j] = float(p[1])
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("ONNX AI-detector batch inference failed: %s", exc)
+            # Фолбэк по одному — не роняем весь батч из-за одного текста
+            for j in idx:
+                out[j] = _predict_one(texts[j], max_len)
+    return out
+
+
+def _predict_one(text: str, max_len: int) -> float | None:
+    try:
+        import numpy as np
+
+        enc = _tokenizer(
+            text, truncation=True, max_length=max_len,
+            padding=True, return_tensors="np",
+        )
+        feeds = {k: v for k, v in enc.items() if k in {i.name for i in _session.get_inputs()}}
+        logits = _session.run(None, feeds)[0][0]
+        logits = np.asarray(logits, dtype=np.float64) / max(_temperature, 1e-3)
+        return float(_softmax(logits)[1])
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("ONNX AI-detector inference failed: %s", exc)
+        return None
+
+
 def predict_ai_prob(text: str, max_len: int = 256) -> float | None:
     """Вероятность ИИ 0..1 по ONNX, или None если модель недоступна."""
     if not text or not text.strip():
         return None
     if not _load():
         return None
-    try:
-        import numpy as np
+    return _predict_one(text, max_len)
 
-        enc = _tokenizer(
-            text, truncation=True, max_length=max_len,
-            padding="max_length", return_tensors="np",
-        )
-        feeds = {k: v for k, v in enc.items() if k in {i.name for i in _session.get_inputs()}}
-        logits = _session.run(None, feeds)[0][0]
-        logits = np.asarray(logits, dtype=np.float64) / max(_temperature, 1e-3)
-        return float(_softmax(logits)[1])  # класс 1 = ИИ
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("ONNX AI-detector inference failed: %s", exc)
-        return None
+
+def warmup() -> dict[str, Any]:
+    """Прогрев при старте воркера: загрузка сессии + dummy-батч. Не роняет вызывающего."""
+    import time
+
+    t0 = time.perf_counter()
+    ok = _load()
+    if ok:
+        dummy = ["Прогрев модели детектора искусственного интеллекта."] * 4
+        predict_ai_probs_batch(dummy, max_len=256)
+    info = get_model_info()
+    return {
+        "available": bool(ok),
+        "version": info.version,
+        "load_plus_warmup_s": round(time.perf_counter() - t0, 2),
+    }
 
 
 def predict_ai_percent(text: str, max_len: int = 512) -> float | None:
@@ -270,19 +347,17 @@ def predict_ai_percent(text: str, max_len: int = 512) -> float | None:
         return None if p is None else round(p * 100, 1)
 
     window, step = 280, 160
-    probs: list[float] = []
+    chunks: list[str] = []
     for i in range(0, len(words), step):
         chunk = " ".join(words[i : i + window])
         if len(chunk.split()) < 40:
             continue
-        p = predict_ai_prob(chunk, max_len=max_len)
-        if p is None:
-            if not probs:
-                return None
-            break
-        probs.append(p)
+        chunks.append(chunk)
         if i + window >= len(words):
             break
+    if not chunks:
+        return None
+    probs = [p for p in predict_ai_probs_batch(chunks, max_len=max_len) if p is not None]
     if not probs:
         return None
     return round(sum(probs) / len(probs) * 100, 1)
