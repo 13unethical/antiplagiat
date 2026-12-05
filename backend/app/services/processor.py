@@ -43,7 +43,6 @@ from app.services.match_rules import (
     drop_mostly_covered,
     quote_abuse_report_note,
     similarity_percent_by_words,
-    span_coverage_percent,
 )
 from app.services.report_sources import expand_spans_to_paragraphs
 from app.services.mt_detector import detect_mt
@@ -150,7 +149,9 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
             # веб — в основном сеть; последовательно 20k слов шли > 10 мин.
             def _ai_detect_and_spans():
                 t0_ai = time.perf_counter()
-                result = detect_ai(normalized, language, score_document=False)
+                # Большой % в отчёте = оценка модели по документу (как раньше / как Turnitin-style).
+                # Подсветка — отдельно: абзацы выше порога только в «теле» работы.
+                result = detect_ai(normalized, language, score_document=True)
                 spans = result.spans
                 if spans is None:
                     spans = ai_spans(normalized, language, ranges=ai_body_ranges(normalized))
@@ -409,12 +410,12 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                     mt_kind=seg.mt_kind,
                 ))
 
-            # % ИИ = доля слов в отмеченных абзацах (как в подсветке), не «вероятность модели»
-            ai_pct = span_coverage_percent(normalized, ai_span_ranges)
+            # % ИИ в шапке = оценка модели (predict_ai_percent), не доля подсветки.
+            ai_pct = float(ai_result.ai_percent or 0.0)
             mt_pct = float(mt_result.mt_percent or 0.0)
             wash = float(getattr(mt_result, "wash_score", 0.0) or 0.0)
             ai_version = ai_result.model_version
-            # MT-wash только флаг/mt_percent — не раздуваем ai_percent сверх подсветки
+            # MT-wash только флаг/mt_percent — не раздуваем ai_percent сверх оценки модели
             if wash >= 0.40 or mt_pct >= 15.0:
                 if "+mt-wash" not in str(ai_version):
                     ai_version = f"{ai_version}+mt-wash"
