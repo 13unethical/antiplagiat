@@ -100,6 +100,15 @@ class Settings(BaseSettings):
     # Собственный индекс (VM): POST {urls:[…]} на /discover. Пусто → не слать.
     OWN_INDEX_URL: str = ""
     OWN_INDEX_TOKEN: str = ""
+    # Сопоставление работы с own-index /match (шинглы → источники в отчёт).
+    # По умолчанию выкл.; URL/TOKEN нужны. Ошибки индекса не валят проверку.
+    OWN_INDEX_MATCH_ENABLED: bool = False
+    OWN_INDEX_MATCH_TOP_K: int = 15
+    OWN_INDEX_MATCH_MIN_HITS: int = 2
+    OWN_INDEX_MATCH_MIN_OVERLAP_PCT: float = 0.5
+    OWN_INDEX_MATCH_TIMEOUT_SEC: float = 25.0
+    # Семантика через Qdrant на index VM (те же embeddings MiniLM dim=384).
+    OWN_INDEX_SEMANTIC_ENABLED: bool = False
 
     # Алерты по кредитам Serper/Brave (Telegram предпочтительнее email)
     TELEGRAM_BOT_TOKEN: str = ""

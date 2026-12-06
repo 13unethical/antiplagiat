@@ -11,7 +11,7 @@
 | Что | Статус |
 |---|---|
 | Прод | api/worker/web **active**; очередь 0; hot-patch UI/DocMaxxing поверх `main` |
-| Index VM | **2 TB** data · **~1.19M** pages · crawl **active** · api **active** · embed **inactive** · fw-ru **failed** |
+| Index VM | **2 TB** data · ~1.19M+ pages · crawl/api/embed **active** · rare-shingle `/match` · fw-ru **failed** |
 | Веб-поиск | Serper + Brave — тормоз длинных работ |
 | ИИ | ru/uz: xlmr-v6-int8 (thr ru 0.9554 / uz-Latn 0.9718); en: DocMaxxing thr 0.35 |
 | Бэкап | прод postgres timer **disabled**; Mac B2 **не гоняли** |
@@ -316,3 +316,8 @@ UZ-only crawl **active** 20w: total **1.17M** pages; crawl **150k** (+~43k/6h, ~
 **Решения:** ключи только в `backend/ml/.env`; микс GPT~58 / Gemini~20 / OR~22; стоп `GEN_AI_V7_BUDGET_USD`.
 **Не доделано:** прямые OPENAI+GEMINI ключи пользователя; полный прогон до $20; сборка dataset v7/train.
 **Трогал:** `gen_ai_v7.py`, `.env.example`, `.env` (placeholders), `DATA_RU_UZ.md`, `data/topics_v7.txt`, `data/ai_v7/*`, `PROJECT_LOG.md`.
+
+### Own-index match flag + rare-shingle (2026-12-07)
+**Сделано:** в `main` — `OWN_INDEX_MATCH_ENABLED` (default false): шинглы → `/match` → источники `own_index` / «Интернет (индекс Markly)»; ошибки индекса не валят проверку. Index VM: rare-shingle ranking + semantic path (флаг `OWN_INDEX_SEMANTIC_ENABLED`). Deploy/e2e ждут прод SSH / OK.
+**Не доделано:** recall nofn ≥0.4 при FP≤0.5 (rare даёт ~0.33 при FP↑; нужна семантика MiniLM); включение флага на проде; B2.
+**Трогал:** `backend/app/services/{own_index,processor,report_*,html_pdf,pdf_report}.py`, `config.py`, `.env.example`; own-index `app/api.py`; `PROJECT_LOG`.

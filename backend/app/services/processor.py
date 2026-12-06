@@ -187,34 +187,54 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                     )
                     return res, time.perf_counter()
 
-                with ThreadPoolExecutor(max_workers=2) as ex:
-                    f_sem, f_web = ex.submit(_semantic), ex.submit(_web)
+                def _own_index():
+                    from app.services.own_index import match_own_index
+
+                    t0 = time.perf_counter()
+                    try:
+                        res = match_own_index(normalized, language, shingle_covered)
+                    except Exception as exc:  # noqa: BLE001
+                        logger.warning("own_index match in processor: %s", exc)
+                        res = []
+                    return res, time.perf_counter() - t0
+
+                with ThreadPoolExecutor(max_workers=3) as ex:
+                    f_sem, f_web, f_own = (
+                        ex.submit(_semantic),
+                        ex.submit(_web),
+                        ex.submit(_own_index),
+                    )
                     semantic, t_sem = f_sem.result()
                     web, t_web = f_web.result()
+                    own_matches, own_s = f_own.result()
                 semantic_covered = {
                     i for m in semantic for i in range(m.start_char, m.end_char)
                 }
                 web.matches = drop_mostly_covered(web.matches, semantic_covered)
                 kept_excerpts = {(m.matched_text or "")[:500] for m in web.matches}
                 web.hits = [h for h in web.hits if h.match_excerpt in kept_excerpts]
+                if own_matches:
+                    own_matches = drop_mostly_covered(own_matches, semantic_covered)
                 t_end = time.perf_counter()
                 timings = {
                     "plagiarism_ms": int((t_plag - t0_chain) * 1000),
                     "semantic_ms": int((t_sem - t_plag) * 1000),
                     "web_ms": int((t_web - t_plag) * 1000),
+                    "own_index_ms": int(own_s * 1000),
                 }
-                return plag, semantic, web, timings, int((t_end - t0_chain) * 1000)
+                return plag, semantic, web, own_matches, timings, int((t_end - t0_chain) * 1000)
 
             (ai_result, ai_span_ranges, ai_ms), (
-                plagiarism_result, semantic_matches, web_result, stage_ms, search_ms
+                plagiarism_result, semantic_matches, web_result, own_matches, stage_ms, search_ms
             ) = await asyncio.gather(
                 asyncio.to_thread(_ai_detect_and_spans),
                 asyncio.to_thread(_search_chain),
             )
             logger.info(
-                "check %s stages: parse=%dms ai=%dms plagiarism=%dms semantic=%dms web=%dms",
+                "check %s stages: parse=%dms ai=%dms plagiarism=%dms semantic=%dms web=%dms own_index=%dms",
                 check_id, parse_ms, ai_ms, stage_ms["plagiarism_ms"],
                 stage_ms["semantic_ms"], stage_ms["web_ms"],
+                stage_ms.get("own_index_ms", 0),
             )
             # Подсветка = целые абзацы с ИИ-фрагментами; % = доля отмеченных слов
             ai_span_ranges = expand_spans_to_paragraphs(normalized, ai_span_ranges or [])
@@ -227,6 +247,8 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
             all_matches = plagiarism_result.matches + semantic_matches
             if web_result.matches:
                 all_matches = all_matches + web_result.matches
+            if own_matches:
+                all_matches = all_matches + list(own_matches)
             all_matches = await asyncio.to_thread(
                 drop_boilerplate_matches, normalized, all_matches
             )

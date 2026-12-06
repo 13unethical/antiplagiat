@@ -13,23 +13,28 @@ AI_HL = "D6E4FF"
 SOURCE_TYPE_WEB = "web"
 SOURCE_TYPE_PUB = "publication"
 SOURCE_TYPE_REPO = "repo"
+SOURCE_TYPE_OWN_INDEX = "own_index"
 
 SOURCE_TYPE_LABEL = {
     SOURCE_TYPE_WEB: "Интернет",
     SOURCE_TYPE_PUB: "Публикация",
     SOURCE_TYPE_REPO: "Работа школы",
+    SOURCE_TYPE_OWN_INDEX: "Интернет (индекс Markly)",
 }
 
 SOURCE_TYPE_LABEL_PLURAL = {
     SOURCE_TYPE_WEB: "Интернет",
     SOURCE_TYPE_PUB: "Публикации",
     SOURCE_TYPE_REPO: "Работы школы",
+    SOURCE_TYPE_OWN_INDEX: "Интернет (индекс Markly)",
 }
 
 
 def resolve_source_type(match_kind: str | None, source_url: str | None) -> str:
     url = (source_url or "").strip()
     kind = (match_kind or "").strip()
+    if kind in ("own_index", "own_index_exact", "own_index_semantic"):
+        return SOURCE_TYPE_OWN_INDEX
     if kind in ("web", "web_paraphrase"):
         return SOURCE_TYPE_WEB
     if kind == "repo" or url.startswith("repo://"):
@@ -176,7 +181,12 @@ def build_source_rows(text: str, matches: list) -> list[SourceRow]:
 
 def type_breakdown(rows: list[SourceRow]) -> dict[str, float]:
     """Сумма долей по типу источника."""
-    out = {SOURCE_TYPE_WEB: 0.0, SOURCE_TYPE_PUB: 0.0, SOURCE_TYPE_REPO: 0.0}
+    out = {
+        SOURCE_TYPE_WEB: 0.0,
+        SOURCE_TYPE_PUB: 0.0,
+        SOURCE_TYPE_REPO: 0.0,
+        SOURCE_TYPE_OWN_INDEX: 0.0,
+    }
     for r in rows:
         out[r.source_type] = out.get(r.source_type, 0.0) + r.share_percent
     return out

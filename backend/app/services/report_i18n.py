@@ -168,9 +168,19 @@ _STRINGS: dict[str, dict[ReportLang, str]] = {
     "type_web": {"ru": "Интернет", "uz": "Internet", "en": "Internet"},
     "type_pub": {"ru": "Публикация", "uz": "Nashr", "en": "Publication"},
     "type_repo": {"ru": "Работа школы", "uz": "Maktab ishi", "en": "School paper"},
+    "type_own_index": {
+        "ru": "Интернет (индекс Markly)",
+        "uz": "Internet (Markly indeks)",
+        "en": "Internet (Markly index)",
+    },
     "type_web_pl": {"ru": "Интернет", "uz": "Internet", "en": "Internet"},
     "type_pub_pl": {"ru": "Публикации", "uz": "Nashrlar", "en": "Publications"},
     "type_repo_pl": {"ru": "Работы школы", "uz": "Maktab ishlari", "en": "School papers"},
+    "type_own_index_pl": {
+        "ru": "Интернет (индекс Markly)",
+        "uz": "Internet (Markly indeks)",
+        "en": "Internet (Markly index)",
+    },
     "source_fallback": {"ru": "Источник", "uz": "Manba", "en": "Source"},
     "page_of": {
         "ru": "Стр. {page} из {total}",
@@ -207,6 +217,7 @@ def t(key: str, lang: ReportLang, **vars: object) -> str:
 
 def source_type_label(source_type: str, lang: ReportLang, *, plural: bool = False) -> str:
     from app.services.report_sources import (
+        SOURCE_TYPE_OWN_INDEX,
         SOURCE_TYPE_PUB,
         SOURCE_TYPE_REPO,
         SOURCE_TYPE_WEB,
@@ -216,5 +227,6 @@ def source_type_label(source_type: str, lang: ReportLang, *, plural: bool = Fals
         SOURCE_TYPE_WEB: "type_web_pl" if plural else "type_web",
         SOURCE_TYPE_PUB: "type_pub_pl" if plural else "type_pub",
         SOURCE_TYPE_REPO: "type_repo_pl" if plural else "type_repo",
+        SOURCE_TYPE_OWN_INDEX: "type_own_index_pl" if plural else "type_own_index",
     }.get(source_type)
     return t(key, lang) if key else source_type

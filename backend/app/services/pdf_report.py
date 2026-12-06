@@ -25,6 +25,7 @@ from app.services.report_sources import (
     SOURCE_TYPE_LABEL,
     SOURCE_TYPE_LABEL_PLURAL,
     SOURCE_TYPE_PUB,
+    SOURCE_TYPE_OWN_INDEX,
     SOURCE_TYPE_REPO,
     SOURCE_TYPE_WEB,
     build_source_rows,
@@ -455,6 +456,7 @@ def _plagiarism_page1(check, matches, flags, full_text, st, esc) -> list:
     left_bits = []
     for key, icon in [
         (SOURCE_TYPE_WEB, "global"),
+        (SOURCE_TYPE_OWN_INDEX, "global"),
         (SOURCE_TYPE_PUB, "notebook-bookmark"),
         (SOURCE_TYPE_REPO, "square-academic-cap-2"),
     ]:
@@ -528,6 +530,7 @@ def _plagiarism_page1(check, matches, flags, full_text, st, esc) -> list:
         type_label = SOURCE_TYPE_LABEL.get(r.source_type, r.source_type)
         icon_name = {
             SOURCE_TYPE_WEB: "global",
+            SOURCE_TYPE_OWN_INDEX: "global",
             SOURCE_TYPE_PUB: "notebook-bookmark",
             SOURCE_TYPE_REPO: "square-academic-cap-2",
         }.get(r.source_type, "global")

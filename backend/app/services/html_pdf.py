@@ -159,10 +159,13 @@ def _type_rows(rows, lang: str, *, web_search_status: str | None = None) -> list
 
 
 def _source_icon(source_type: str) -> str:
+    from app.services.report_sources import SOURCE_TYPE_OWN_INDEX
+
     return _icon_uri({
         SOURCE_TYPE_WEB: "global",
         SOURCE_TYPE_PUB: "notebook-bookmark",
         SOURCE_TYPE_REPO: "square-academic-cap-2",
+        SOURCE_TYPE_OWN_INDEX: "global",
     }.get(source_type, "global"))
 
 
