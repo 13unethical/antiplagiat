@@ -141,13 +141,27 @@ def get_model_info() -> OnnxModelInfo:
 
 
 def detector_version_for_display(stored: str | None = None) -> str:
-    """Подпись в UI/PDF: версия загруженной модели, иначе сохранённая на проверке."""
-    if stored and str(stored).startswith("heuristic"):
-        return str(stored)
+    """Подпись в UI/PDF: сохранённая на проверке, если это не «пустая» метка.
+
+    Раньше всегда подставляли загруженный ONNX — из‑за этого EN/DocMaxxing
+    в UI выглядел как xlmr-onnx-*, хотя в БД был docmaxxing-*.
+    """
+    s = (stored or "").strip()
+    if not s:
+        info = get_model_info()
+        if info.available and info.version and info.version != "unavailable":
+            return info.version
+        return "unknown"
+    low = s.lower()
+    if low.startswith("heuristic") or low.startswith("docmaxxing") or low.startswith("stub"):
+        return s
+    # Явная версия с проверки (в т.ч. +experimental / +mt-wash) важнее «текущего» ONNX
+    if any(tok in low for tok in ("onnx", "xlmr", "distilbert", "experimental", "mt-wash")):
+        return s
     info = get_model_info()
     if info.available and info.version and info.version != "unavailable":
         return info.version
-    return (stored or "").strip() or "unknown"
+    return s
 
 
 def _norm_lang_key(language: str | None) -> str:

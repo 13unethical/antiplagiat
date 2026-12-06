@@ -858,21 +858,10 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
     </div>
     <div style="border:1px solid #e5e7eb;border-radius:8px;padding:14px;text-align:center;">
       {(
-        '<div style="font-size:22px;font-weight:700;color:#b45309;">упрощ.</div>'
-        if (check.ai_model_version or "").startswith("heuristic")
-        else (
-          '<div style="font-size:22px;font-weight:700;color:#b45309;">эксп.</div>'
-          if ("experimental" in (check.ai_model_version or "").lower() or (check.language or "") in ("uz-Cyrl", "en"))
-          else (
-            ('<div style="font-size:28px;font-weight:700;color:' + ("#f97316" if (check.ai_percent or 0) >= 50 else "#d97706" if (check.ai_percent or 0) >= 25 else "#374151") + ';">' + ai_pct_disp + '</div>'
-             if check.ai_percent is not None else '<div style="font-size:28px;font-weight:700;color:#d1d5db;">—</div>')
-          )
-        )
+        ('<div style="font-size:28px;font-weight:700;color:' + ("#f97316" if (check.ai_percent or 0) >= 50 else "#d97706" if (check.ai_percent or 0) >= 25 else "#374151") + ';">' + ai_pct_disp + '</div>'
+         if check.ai_percent is not None else '<div style="font-size:28px;font-weight:700;color:#d1d5db;">—</div>')
       )}
       <div style="font-size:11px;color:#6b7280;margin-top:4px;">Вероятный ИИ-текст</div>
-      <div style="font-size:11px;color:#6b7280;">{html_lib.escape(ai_ver_disp)}</div>
-      {('<div style="font-size:10px;color:#b45309;margin-top:4px;">Упрощённая оценка (эвристика) — не основной результат</div>' if (check.ai_model_version or "").startswith("heuristic") else "")}
-      {('<div style="font-size:10px;color:#b45309;margin-top:4px;">Экспериментальная оценка — для этого языка нет замера FPR≤1%; процент не основной результат</div>' if (not (check.ai_model_version or "").startswith("heuristic") and ("experimental" in (check.ai_model_version or "").lower() or (check.language or "") in ("uz-Cyrl", "en"))) else "")}
     </div>
     <div style="border:1px solid #e5e7eb;border-radius:8px;padding:14px;text-align:center;">
       <div style="font-size:28px;font-weight:700;color:{'#f97316' if flags else '#d1d5db'};">{len(flags)}</div>
@@ -883,7 +872,6 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
   <!-- Дисклеймер -->
   <div style="font-size:11px;color:#9ca3af;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:10px 14px;margin-bottom:4px;">
     ИИ-оценка — вероятность, а не доказательство. Перед выводами откройте подсвеченные фрагменты и поговорите со студентом.
-    Детектор: {html_lib.escape(ai_ver_disp)}.
   </div>
 
   {f'''<div style="font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 14px;margin:10px 0 4px;">
@@ -1315,44 +1303,17 @@ def _render_docx_report(
     doc.add_paragraph()
 
     if kind == "ai":
-        stored_ver = check.ai_model_version or ""
-        model_ver = detector_version_for_display(stored_ver)
-        heuristic = stored_ver.startswith("heuristic")
-        experimental = (
-            "experimental" in stored_ver.lower()
-            or (check.language or "") in ("uz-Cyrl", "en")
-        )
         ai_pct = check.ai_percent if check.ai_percent is not None else 0
         ai_pct_txt = format_percent_headline(ai_pct)
         h = doc.add_paragraph()
-        if heuristic:
-            r = h.add_run("Упрощённая оценка")
-            r.bold = True
-            r.font.size = Pt(20)
-            _small(doc.add_paragraph(
-                f"Детектор: {model_ver}. Эвристика не является основным результатом; "
-                "процент ИИ не следует использовать для решений комиссии без ONNX/DocMaxxing."
-            ), size=9)
-        elif experimental:
-            r = h.add_run("Экспериментальная оценка")
-            r.bold = True
-            r.font.size = Pt(20)
-            _small(doc.add_paragraph(
-                f"Детектор: {model_ver}. "
-                "Для этого языка нет замера FPR≤1% на человеческих текстах. "
-                "Крупный процент ИИ не является основным результатом для комиссии."
-                + (f" Служебная оценка модели: {ai_pct_txt}%." if check.ai_percent is not None else "")
-            ), size=9)
-        else:
-            r = h.add_run(f"{ai_pct_txt}% ")
-            r.bold = True
-            r.font.size = Pt(28)
-            h.add_run("похоже на текст ИИ").font.size = Pt(14)
-            _small(doc.add_paragraph(
-                f"Детектор: {model_ver}. "
-                "Насколько текст по стилю похож на написанный нейросетью. "
-                "Это оценка вероятности, а не доказательство"
-            ), size=9)
+        r = h.add_run(f"{ai_pct_txt}% ")
+        r.bold = True
+        r.font.size = Pt(28)
+        h.add_run("похоже на текст ИИ").font.size = Pt(14)
+        _small(doc.add_paragraph(
+            "Насколько текст по стилю похож на написанный нейросетью. "
+            "Это оценка вероятности, а не доказательство"
+        ), size=9)
 
         spans_ai = (
             ai_spans(full_text or "", check.language or "unknown", check_id=check.id)

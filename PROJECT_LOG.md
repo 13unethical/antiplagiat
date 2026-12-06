@@ -6,17 +6,18 @@
 
 ---
 
-## 1. Текущее состояние (2026-12-05 вечер)
+## 1. Текущее состояние (2026-12-06 вечер)
 
 | Что | Статус |
 |---|---|
-| Прод | **`7a28d1a`** (= origin/main): backend `ops/deploy.sh` + frontend build; `/super/index` + прокси stats |
-| Index VM | `GET /stats` выкатан; `markly-embed` **active**, `Restart=always` + email watchdog |
-| Веб-поиск | Serper primary + Brave fallback |
-| ИИ | v6 int8 на проде; ускорение ONNX в ветке `feature/ai-onnx-batch` (**не деплоить** без OK) |
-| Бэкап обучения | Скрипты в `ops/backup/`; Mac → B2 ещё не гоняли |
+| Прод | api/worker/web **active**; очередь 0; hot-patch UI/DocMaxxing поверх `main` |
+| Index VM | **2 TB** data · **~1.19M** pages · crawl **active** · api **active** · embed **inactive** · fw-ru **failed** |
+| Веб-поиск | Serper + Brave — тормоз длинных работ |
+| ИИ | ru/uz: xlmr-v6-int8 (thr ru 0.9554 / uz-Latn 0.9718); en: DocMaxxing thr 0.35 |
+| Бэкап | прод postgres timer **disabled**; Mac B2 **не гоняли** |
+| Отчёт | `reports/status_2026-12-06.md` |
 
-**Цифры index (после деплоя stats):** ~318k страниц · Qdrant ~694k · embed active · FW/wiki ещё крутятся.
+**Цифры index (06.12 eve):** 1.195M pages (FW uzn_Latn 663k · wiki uz 350k · crawl 171k · CC 6k · FW rus 4.8k; **uzn_Cyrl=0**) · Qdrant 2.64M · embed backlog ~90k · queue 3.17M · disk **312G/2.0T** · boot 61G/232G · VM `custom-12-24576-ext` @ 34.187.8.253.
 
 ---
 
@@ -61,7 +62,7 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 ### P1
 5. **OK на деплой `feature/ai-onnx-batch`?** (паритет при batch=1; на Mac threads не ускоряют vs ORT default)
 6. No-fn eval web 40 работ после пополнения кредитов
-7. Рост индекса (FW `uzn_Cyrl`, crawl 1.8M, CC)
+7. Рост индекса: crawl max-pages↑ ✅; дальше RU FineWeb / CyberLeninka / CC; через ~24ч `rm -rf /var/lib/*.root-bak` на index
 
 ### P2–P3
 8. S3/MinIO, Nginx+TLS, rate limit, Tesseract uz
@@ -74,7 +75,7 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 
 - Деплой прода только `ops/deploy.sh` (+ отдельный frontend rsync/build пока не в скрипте).
 - Own-index: только URL на `/discover`.
-- Диск index: стоп >180 GB.
+- Диск index: `markly-index-data` **2 TB** pd-standard (`/mnt/markly-data`); региональная квота `DISKS_TOTAL_GB=2048` — автозапрос 8 TB не принят. Полный FineWeb `rus_Cyrl` (~6 TB текста) без поднятия квоты / другого облака не влезет.
 - Int8 ONNX: `AI_BATCH_SIZE>1` меняет логиты — для паритета держать `1`.
 
 ---
@@ -114,6 +115,154 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 ### Журнал как единый документ (2026-12-05)
 Переписан `PROJECT_LOG.md`; усилен cursor-rule.
 
+### Бриф для айтишника (2026-12-05)
+Шпаргалка: стек, moat (uz/ru + own-index + flagged), честные пробелы (скорость 20k, тесты, S3), демо `/docs`+отчёт+index stats. Не обещать «не будет лучше» — говорить про нишу и барьер входа.
+
+### Пояснение терминов + цели корпуса/ИИ (2026-12-05)
+Объяснены parse/OCR, normalize, язык, шинглы+Qdrant, ONNX XLM-R; цель own-index (~318k сейчас → FineWeb uz + crawl ~1.8M + CC, диск ≤180GB); ИИ v6: ~train v6 JSONL, holdout FPR/TPR из calib.
+
+### Почему ИИ 75% на двух работах (2026-12-05)
+Не хардкод. `ai_percent` = coverage слов в ONNX-спанах ≥ порога; UI `toFixed(0)`. Ataniyazova.docx 20 523 сл. → **75.15→75%** дважды (детерминизм). Старые 80/81% — другая выгрузка (**19 170** сл.) и/или distilbert-v3, не «рандом».
+
+### EN проверка: «—» вместо AI % (2026-12-05)
+Язык `en` = experimental (нет FPR holdout). UI прячет крупный %. На `1fec0fd2` версия **`xlmr-onnx-v6-int8`**, не `docmaxxing-*` → DocMaxxing не ответил / не настроен на проде, fallback на XLM-R. Даже при DocMaxxing EN остаётся experimental («—» + служебный %).
+
+### DocMaxxing EN починен (2026-12-05)
+**Корень:** `docmaxxing-infer` (GCP `34.71.144.75`) был **TERMINATED**; schedulers start/stop **PAUSED**; GPU-квота 1 занята idle `markly-train`. Лог: `DocMaxxing EN detector failed: timed out` → fallback XLM-R.
+**Сделано:** stop `markly-train` → start `docmaxxing-infer`; `/healthz` ok (cuda, thr 0.35). Rescore `1fec0fd2` → **100%**, `docmaxxing-auto_20261117…+experimental`. Баг: version > varchar(50) валил UPDATE — укоротили версию в `ai_detector`/`processor` (local + hot-patch prod + restart worker/api).
+**Не доделано:** schedulers всё ещё PAUSED; `markly-train` выключен; фикс truncate не через `ops/deploy.sh`/git commit — влить в main при следующем деплое. UI EN по-прежнему «—» + служебные 100%.
+**Трогал:** GCP `project-d7302f8c…` (infer/train); прод DB check + `ai_detector.py`/`processor.py`; local те же файлы; `PROJECT_LOG`.
+
+### UI показывал xlmr вместо docmaxxing (2026-12-05)
+`79141014` в БД уже `docmaxxing-…|100`, но `detector_version_for_display` подменял на загруженный ONNX. Фикс в `ai_model.py` (local+prod) + restart api/worker. «—» для EN — по-прежнему experimental (ожидаемо).
+
+### Убрать experimental / имена моделей из UI (2026-12-05)
+Всегда показывать `%` ИИ; без «Экспериментальная оценка», «эксп.», служебного %, mono-версии модели. FE checks/history/verify + PDF/HTML/DOCX. Задеплоено на прод (build+restart web/api/worker).
+
+### Статус/дыры/скорость (2026-12-06)
+Прод жив, очередь пуста. Долго = web~2–5м + plag~2–3м + semantic~2–4м + AI на длинных ru (1 worker). Дыры: B2, кредитные алерты, рост индекса, ai-onnx-batch не в main, hot-patch ≠ git, schedulers DocMaxxing PAUSED.
+
+### Антиплагиат статус (2026-12-06)
+Слои живы: шинглы + семантика + веб (Serper/Brave) + own-index. Index VM api/embed active, диск 62/232G. С прода `/stats` timeout 8с — глянуть сеть/TLS. Свежие %: EN pasted ~0–1%; длинные ru ВКР ~1–4% (источников 9–17) — мало vs «ожидание Turnitin», корпус ещё тонкий + веб дорогой/долгий.
+
+### Ускорение корпуса (2026-12-06)
+Index: **~1.11M pages**, FW `uzn_Latn+Cyrl` w=6 + wiki uz + crawl (domains… **max-pages 300** — узкое место). Embed жрёт CPU (e2-standard-4). Ускорить: поднять crawl max-pages; диск/вторая VM под RU (CyberLeninka); bulk shingles до embed; не ждать EN-офлайн. Бюджет index ~$150/мес.
+
+### Где хранить корпус (2026-12-06)
+Можно на GCP: resize диска / 2-я VM / GCS для сырых дампов. Qdrant+Postgres лучше на SSD рядом с compute. Стороннее (Hetzner/OVH) дешевле за TB, но отдельный ops. Не «всё в облако-магию» без выбора: hot index vs cold dumps.
+
+### GCP 1TB data disk (2026-12-06)
+**Сделано:** диск `markly-index-data` 1000 GB pd-standard → attach → ext4 `/mnt/markly-data` + fstab; stop writers → rsync PG/Qdrant/markly-index → symlink swap; сервисы up; pages **1 115 156**; `/health` ok (HTTPS); crawl `--max-pages` **300→5000**.
+**Решения:** остаёмся на GCP пока растёт корпус; миграция off-GCP позже по желанию.
+**Не доделано:** удалить `*.root-bak` на boot после ~24ч; RU FineWeb/CyberLeninka bulk; B2; DocMaxxing schedulers PAUSED; hot-patches → git/`deploy.sh`.
+**Трогал:** index VM `34.187.8.253` (диск, fstab, symlinks, `run_crawler_loop.sh`); `PROJECT_LOG`.
+
+### Что дальше после диска (2026-12-06)
+Краткий ответ пользователю: индекс жив (~1.12M, crawl идёт); следующий полезный шаг — **RU ingest**; параллельно B2 + кредитные алерты; через 24ч снести root-bak.
+
+### Старт RU FineWeb + пояснение root-bak (2026-12-06)
+**Сделано:** патч `fw_ingest` DISK_STOP → `/mnt/markly-data` **900 GB**; unit `markly-fw-ru` (`rus_Cyrl`, 4 workers) started; uz fw/wiki/crawl/embed продолжают.
+**root-bak:** старые копии на boot после symlink; удалить после суток здоровой работы — место, не срочно.
+**Скорость:** полный `rus_Cyrl` ~1.8 TB / 699M docs — берём по шардам до стопа диска; текущий код тянет первый parquet HTTP, потом расширим список шардов.
+**Трогал:** index VM `fw_ingest.py`, `markly-fw-ru.service`; `PROJECT_LOG`.
+
+### Диск 2TB + квота (2026-12-06)
+**Сделано:** resize `markly-index-data` 1→**2 TB** (макс под квотой 2048); `resize2fs` → 1.8T свободно; DISK_STOP **1900**; multi-shard RU + skip 404; restart `markly-fw-ru`. Запрос квоты 8192 — Google оставил **2048**.
+**Решение:** пока качаем до ~1.9 TB; для «фулл» RU нужна квота в консоли или Hetzner.
+**Трогал:** GCP disk; index `fw_ingest.py`; `PROJECT_LOG`.
+
+### Сколько места uz/ru/en + перенос (2026-12-06)
+FineWeb текст (UTF-8): uz Latn+Cyrl ~**10 GB**; rus_Cyrl ~**5.8 TB**; EN full FineWeb ~**45–50 TB** (для нас достаточно sample 10–100BT = **30–280 GB**). С векторами/crawl: просить квоту **8 TB** (рабочий) или **16 TB** (с запасом под почти весь RU). Данные переносимы: rsync PG+Qdrant → другой диск/проект/Hetzner.
+
+### Квота 16TB / EN / аккаунт (2026-12-06)
+Квота `DISKS_TOTAL_GB` одна на регион — **16 TB хватает на RU+UZ+EN sample**; отдельно под EN не просить. EN: sample-10BT (~30 GB) или sample-100BT (~280 GB), не full. Корпус ≠ весь интернет: FineWeb/wiki/наш crawl + на проверке ещё Serper/Brave. Index GCP: **hesuszdec999@gmail.com** / project **markly-index**.
+
+### vs Turnitin после корпуса (2026-12-06)
+Честно: не «как Turnitin глобально». Сильнее/сопоставимо на **uz + локальный RU-веб**; слабее на глобальном academic/student-paper графе Turnitin и EN-журналах. Плюс Markly: ИИ/MT/flagged, цена, ниша UZ. Корпус FineWeb ≠ база чужих курсовых вузов мира.
+
+### Много/мало корпуса + «идеал» (2026-12-06)
+~1.1M сейчас — мало для RU-ВКР. 16TB RU FineWeb — много веба, но не «идеал без ошибок». Безошибочно не бывает. Для сильного продукта: корпус (веб+wiki+репо школ) + живой веб + калибровка FPR + скорость/очередь + тесты на реальных работах UZ.
+
+### Скорость vs корпус (2026-12-06)
+Не весь интернет: FineWeb/wiki/наш crawl (офлайн корпус) + при проверке Serper/Brave. Скорость можно улучшать сейчас (очередь/воркеры/лимиты веба) — от роста корпуса почти не зависит; наоборот, свой индекс может чуть разгрузить веб.
+
+### Отказ от Serper/Brave (2026-12-06)
+Свой индекс — чтобы **меньше** зависеть, не чтобы сразу выключить веб. Для отказа: толстый uz/ru корпус + постоянный crawl важных доменов + репо школ; веб сделать optional. 100% без живого веба = пропуски свежих/редких URL. Цель: own-index покрывает большинство школьных кейсов → Serper/Brave выкл или rare fallback.
+
+### Цель: свой корпус без Serper/Brave (2026-12-06)
+Репо школ — потом само. Для отказа от чужих API: почти полный **uz** FineWeb+wiki+crawl доменов UZ; большой **ru** FineWeb (квота 16TB) + cyberleninka/учебные домены; **en** sample 10–100BT; **ежедневный crawl** топ-доменов. Критерий выключения: на 50–100 реальных работ UZ/RU hit-rate own-index ≈ с вебом (разница мала) → Serper/Brave off.
+
+### Термины crawl / FineWeb (2026-12-06)
+**Crawl** — наш бот обходит выбранные сайты и кладёт страницы в индекс. **FineWeb** — готовый огромный датасет Hugging Face из Common Crawl (очищенный веб); мы импортируем куски uz/ru/en, не краулим сами весь интернет.
+
+### Квота 16TB руками + full-speed (2026-12-06)
+Инструкция: Console → Quotas → project **markly-index** → `DISKS_TOTAL_GB` / europe-west4 → Edit → **16384**. Аккаунт **hesuszdec999@gmail.com**. После approve — resize диска. Сейчас: RU workers **8**, crawl **12**, dedup+disk stop на месте; ~1.12M pages, rus ещё тонкий (HF stream).
+
+### UI квоты: имя строки (2026-12-06)
+В консоли это не `DISKS_TOTAL_GB`, а **Persistent Disk Standard (GB)** = 2048. Галочка слева → сверху **EDIT QUOTAS** (или ⋮ у строки). SSD 250 не трогать.
+
+### Квота 16TB отклонена UI (2026-12-06)
+Автоформа: *Not enough usage history* / not eligible. Варианты: Contact Sales; копить usage на текущих 2TB; другой регион/проект; Hetzner под корпус. Ingest не стопаем — жрём 2TB.
+
+### Support Overview ≠ Sales (2026-12-06)
+Страница Support Overview / Basic billing-only — не квота. Нужна вкладка/форма **Contact Sales** (у пользователя уже открыта) или ссылка с экрана Edit quota.
+
+### Contact Sales форма (2026-12-06)
+Верная страница cloud.google.com/contact → Start chat / Go to contact form. Сначала Verify it's you / починить Error 400 на hesuszdec999.
+
+### Стоимость 300TB (2026-12-06)
+GCP pd-standard europe-west4 ≈ **$0.044/GB·мес** → 300 TB ≈ **~$13 500/мес**. Hetzner SX295 ~308 TB raw ≈ **€879/мес**. Для Markly 300TB не нужно (хватит 16TB плана).
+
+### Физические харды vs облако (2026-12-06)
+HDD купить дёшево (~$15–25/TB), но нужен сервер/RAID/сеть/электричество/бэкап. Дома — плохой вариант для index API. Разумнее: **Hetzner dedicated** (уже «физические» диски в ДЦ) или коло. GCP оставлять маленьким/для compute.
+
+### Варианты хранения корпуса (2026-12-06)
+Hetzner SX/AX · OVH · Contabo · colo свои диски · hybrid (GCS/B2 cold + hot index) · второй GCP регион/проект · оставить 2TB+Sales. Для hot index нужны локальные диски у compute, не только object storage.
+
+### Когда заполнится 2TB (2026-12-06)
+Сейчас **53 GB / 2 TB** (3%). RU ~2k pages, rate ~**1 стр/с** (HF stream). При таком темпе диск не забьётся месяцами. Если разгон до 50–200 стр/с (локальные parquet / меньше конкуренции CPU) — порядок **2–8 недель** до стопа 1900 GB.
+
+### Разгон <1 недели (2026-12-06)
+Нужно ~65 стр/с. Сделано: pause embed/crawl/uz-fw; локальные parquet; RU workers 12. Упёрлись в **pd-standard IOPS** (util 100%, iowait 50%). Воркеры не лечат. Для гарантии <7д: **pd-balanced/SSD** или Hetzner; на текущем диске — 1 wget + ingest, без embed.
+
+### Spend OK на GCP (2026-12-06)
+Снапшот `markly-index-data-20261206-1505` ✅. VM → **custom-12-24576** (потолок `CPUS_ALL_REGIONS=12`; 32 не стартует). Квоты SSD/DISKS/CPU auto **denied** (usage history). pd-balanced 2TB пока нельзя. Ingest/API подняты; диск ~215G. Без approve квот или Hetzner — IOPS-потолок остаётся.
+
+### Корпус по языкам сейчас (2026-12-06)
+~1.13M pages / ~1.6 GB текста: **uz-Latn 867k** · other 165k · **ru 48k** · uz-Cyrl 38k · **en 12k**. Источники: FW uzn_Latn 663k, wiki uz 350k, crawl 108k, FW rus ~4k (ещё качается). Диск data ~266G/2T.
+
+### После полного сбора — целевые объёмы (2026-12-06)
+FineWeb идеал: **uz** ~10 GB / ~2.5M docs; **ru** ~5.8 TB / 699M; **en full** ~45–50 TB (не берём). План Markly: uz полный+wiki/crawl; ru до стопа диска (2 TB ≈ 1.5–1.9 TB полезного; при 16 TB квоте — почти весь ru); en sample 30–280 GB. + Qdrant вектора сверху.
+
+### После полного сбора — число документов (2026-12-06)
+**UZ** ~2.5–3.5M (FW ~2.6M + wiki ~0.35M + crawl). **RU** полный FW **699M**; на 2 TB реально ~100–200M; на 16 TB — почти 699M. **EN** sample-10BT порядка ~10–20M; sample-100BT ~100–150M (не full 26B).
+
+### На заполненных 2 TB — сколько docs (2026-12-06)
+Ориентир: **UZ ~2.5–3.5M** · **RU ~50–150M** (львиная доля диска) · **EN ~0–20M** если влезет sample · **всего ~60–170M** страниц. Не 699M RU. В индексе 1 документ FineWeb = 1 строка `pages` = 1 страница.
+
+### Идеал без лимита диска — страницы (2026-12-06)
+**UZ** ~2.5–3.5M · **RU** ~699M · **EN** full FineWeb ~26B (не план; наш идеал sample ~10–150M) · сумма uz+ru ≈ **~700M+** страниц.
+
+### Почему UZ «мало» (2026-12-06)
+Не отказываемся: в FineWeb-2 uz всего ~2.6M docs (~10 GB) — столько есть в датасете. RU гигантский, uz маленький по вебу. Добираем wiki+crawl по .uz; большего FW-uz нет. Дальше рост uz = наш crawl + CC *.uz + новые домены, не «ещё FineWeb».
+
+### Идеал UZ с crawl (2026-12-06)
+FW+wiki ≈ 3M. С сильным crawl/CC реалистичный потолок ниши ~**5–15M** uz-страниц (не сотни млн — мало uz-веба). Для школ UZ этого достаточно при живом crawl.
+
+### Фокус UZ crawl →15M (2026-12-06)
+RU FineWeb на паузе. Crawl: больше .uz доменов, workers 16, max-pages 20000; правка `/etc/markly-index/env`. Цель — добрать uz сверх FineWeb своим обходом. Одновременно можно, но pd-standard тогда режет оба; сейчас UZ-first.
+
+### Низкий ИИ % Атаниязова (2026-12-05)
+
+**Корень:** `ai_detector` импортировал несуществующий `predict_ai_probs_batch` → эвристика (~7%); «откат» на среднее окон дал ~21%. Исторические ~75% = coverage ONNX-предложений выше порога.  
+**Фикс `fa1af62`:** снова one-by-one ONNX + `span_coverage` в шапке. Долго: web~4м + plag~2.5м на 20k слов.  
+**Трогал:** `processor.py`, `ai_detector.py`, deploy.
+
+### Медленная проверка Атаниязова (2026-12-05)
+
+**Причина:** не зависание. `f2c76593` (docx ~1.2 МБ) завершилась ~6 мин: web **239s** · semantic **142s** · plagiarism **122s** · AI 0.1s.  
+**Трогал:** read-only SSH прод.
+
 ### Деплой stats + embed + AI branch + B2 (2026-12-05)
 
 **Сделано**
@@ -125,3 +274,45 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 **Не доделано:** деплой AI-ветки; пользовательский прогон B2; web eval; кредитные алерты.
 
 **Трогал:** прод (deploy + fe build); index VM (api.py, systemd embed/watch); git main / own-index / ai-onnx-batch; `PROJECT_LOG`, `ops/backup/*`.
+
+### Только UZ full power (2026-12-06)
+RU/wiki/embed off. Crawl workers **20**, max-pages **50000**, только .uz домены.
+
+### Статус ИИ-детектора (2026-12-06)
+ru/uz: xlmr-v6-int8 на проде. EN: DocMaxxing infer **RUNNING** /healthz ok cuda. Schedulers start/stop всё ещё **PAUSED**; hot-patches не все в git; B2 бэкап обучения не гоняли.
+
+### ИИ: объём данных и правильность (2026-12-06)
+Корпус ≠ детектор. Для качества ИИ нужно отдельно: больше датасета uz/ru (human+AI), holdout FPR/TPR, дообучение/калибровка; EN DocMaxxing уже отдельный. Сейчас на проде v6 + DocMaxxing работают, но «правильность» не дожималась в этом спринте (фокус был диск/корпус).
+
+### Сбор статус вечер (2026-12-06)
+UZ-only crawl **active** 20w: total **1.17M** pages; crawl **150k** (+~43k/6h, ~7.5k/h); uz-Latn 879k · uz-Cyrl 58k. RU fw off. Disk 311G/2T.
+
+### План по детекторам (2026-12-06 вечер)
+Пока UZ crawl сам: 1) B2 бэкап обучения 2) schedulers DocMaxxing 3) датасет uz/ru + holdout калибровка 4) hot-patches→git/deploy 5) OK на ai-onnx-batch. Корпус ≠ качество ИИ.
+
+### Сводный отчёт status_2026-12-06 (2026-12-06)
+**Сделано:** `reports/status_2026-12-06.md` · live index counts · bench 10 synth (own / Brave v2 / combined) · prod v6 thr vs calib · checklist детектора · backup gaps · риски/5 шагов. Прод не трогали.
+
+**Решения:** эталон = web_benchmark_v1 synth + v2 Brave pipeline; naive Brave не считать; ai_compare_v6.md в git нет — эталон = prod calibration.
+
+**Не доделано:** exact GCP spend; B2; embed on; not_in_index bucket пуст на этой выборке.
+
+**Трогал:** только файлы отчёта/`PROJECT_LOG` + ephemeral `/tmp/bench_*` на index VM + локальные `bench_10_*.json`.
+
+### P0/P1 после status (2026-12-07 ночь)
+**Сделано:**
+- Embed **включён** на Index VM (`markly-embed` active + watch timer).
+- Биллинг: project `markly-index` → account `017E60-299AC0-61F9C7`; budget **markly-limit $150/mo** (INCLUDE_ALL_CREDITS). Точный 3-day spend через API **не отдаётся** (Budget API без amountSpent; нет BQ export). Оценка run-rate ≈ **$22/день ≈ $650/мес** (custom-12 + 2TB + boot). Кредиты/ETA — только в Console → Billing.
+- `/match` на Index VM: temp-table join, cap 1000 hashes, **fragments off** by default, junk-host filter, `min_overlap_pct=0.5`. Latency **~2.5s** (было 20–70s). nofn5: recall **0.29**, false/work **0.2** (цель recall≥0.33 / false≤0.5 — recall чуть ниже; потеря на paraphrase, SQL candidates есть, семантика в bench не слалась).
+- Hot-patches (ai_model/UI/detector/pdf) + status report → **коммит в main** (deploy ждёт OK: прод SSH с Mac сейчас **timeout**).
+- DocMaxxing schedulers: `docmaxxing-infer-start/stop` **PAUSED** (01:00/09:00 Asia/Tashkent) в `project-d7302f8c-8fb4-4225-ac0`; infer **RUNNING**. Пауза была до фикса 05.12; не трогали.
+
+**Не доделано:** postgres backup timer (нет `/etc/markly/backup.env` + прод SSH down); Mac B2; deploy.sh; recall≥0.33 (нужен semantic / rare-shingle); exact credits remaining.
+
+**Трогал:** Index VM embed + `app/api.py` match; local `antiplagiat` main (hot-patches); `PROJECT_LOG`.
+
+### gen_ai_v7 пилот 50 (2026-12-07)
+**Сделано:** `backend/ml/gen_ai_v7.py` + `data/topics_v7.txt` + `.env.example`; пилот 50 → `data/ai_v7/` (variants original/paraphrase/mt_ru_uz/humanize); spend **$0.073** / $20, всё через OpenRouter fallback (OPENAI/GEMINI в `.env` ещё пустые).
+**Решения:** ключи только в `backend/ml/.env`; микс GPT~58 / Gemini~20 / OR~22; стоп `GEN_AI_V7_BUDGET_USD`.
+**Не доделано:** прямые OPENAI+GEMINI ключи пользователя; полный прогон до $20; сборка dataset v7/train.
+**Трогал:** `gen_ai_v7.py`, `.env.example`, `.env` (placeholders), `DATA_RU_UZ.md`, `data/topics_v7.txt`, `data/ai_v7/*`, `PROJECT_LOG.md`.

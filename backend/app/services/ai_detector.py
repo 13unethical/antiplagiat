@@ -282,10 +282,13 @@ def detect_ai(text: str, language: str = "unknown", score_document: bool = True)
             from app.services.en_ai_detector import detect_en
             en = detect_en(text)
             if en is not None:
-                ver = en.model_version
-                if ver and not str(ver).startswith("docmaxxing"):
-                    ver = f"docmaxxing-{ver}"
-                ver = f"{ver or 'docmaxxing'}+experimental"
+                # checks.ai_model_version = String(50): короткая метка, не полный VERSION с сервера
+                raw = (en.model_version or "deberta").strip()
+                if raw.startswith("docmaxxing-"):
+                    raw = raw[len("docmaxxing-") :]
+                # auto_20261117_all-202611170747 → auto_20261117
+                short = raw.split("_all-", 1)[0][:24] or "deberta"
+                ver = f"docmaxxing-{short}+experimental"[:50]
                 return AiDetectorResult(
                     ai_percent=en.ai_percent,
                     model_version=ver,

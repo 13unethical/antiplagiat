@@ -272,12 +272,7 @@ export default function ChecksHistoryPage() {
                         )}
                       </td>
                       <td className="px-3 first:pl-4 md:first:pl-6 py-2.5">
-                        {c.ai_experimental ||
-                        (c.ai_model_version || "").toLowerCase().includes("experimental") ||
-                        c.language === "uz-Cyrl" ||
-                        c.language === "en" ? (
-                          <span className="text-amber-700 text-xs">{t("эксп.")}</span>
-                        ) : c.ai_percent != null ? (
+                        {c.ai_percent != null ? (
                           <span className={c.ai_percent >= 50 ? "text-gray-900" : "text-gray-500"}>
                             {pctHeadline(c.ai_percent)}%
                           </span>

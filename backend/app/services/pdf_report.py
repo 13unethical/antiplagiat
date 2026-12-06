@@ -585,31 +585,12 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
     items.extend(_meta_grid(check, full_text, st, esc))
     items.append(Spacer(1, 16))
 
-    from app.services.ai_model import detector_version_for_display
-
     ai_pct = float(check.ai_percent) if check.ai_percent is not None else 0.0
     ai_pct_txt = format_percent_headline(ai_pct, "ru")
-    stored_ver = getattr(check, "ai_model_version", None) or ""
-    ver = detector_version_for_display(stored_ver)
-    heuristic = stored_ver.startswith("heuristic")
-    experimental = (not heuristic) and (
-        "experimental" in stored_ver.lower() or (getattr(check, "language", None) or "") in ("uz-Cyrl", "en")
-    )
-    if heuristic:
-        pct_tbl = Table([[
-            Paragraph("—", st["big_pct"]),
-            Paragraph("упрощённая оценка", st["big_label"]),
-        ]], colWidths=[32 * mm, 120 * mm])
-    elif experimental:
-        pct_tbl = Table([[
-            Paragraph("—", st["big_pct"]),
-            Paragraph("экспериментальная оценка", st["big_label"]),
-        ]], colWidths=[32 * mm, 120 * mm])
-    else:
-        pct_tbl = Table([[
-            Paragraph(f"{ai_pct_txt}%", st["big_pct"]),
-            Paragraph("похоже на текст ИИ", st["big_label"]),
-        ]], colWidths=[32 * mm, 120 * mm])
+    pct_tbl = Table([[
+        Paragraph(f"{ai_pct_txt}%", st["big_pct"]),
+        Paragraph("похоже на текст ИИ", st["big_label"]),
+    ]], colWidths=[32 * mm, 120 * mm])
     pct_tbl.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
         ("LEFTPADDING", (0, 0), (-1, -1), 0),
@@ -617,46 +598,30 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
         ("BOTTOMPADDING", (1, 0), (1, 0), 8),
     ]))
     items.append(pct_tbl)
-    if heuristic:
-        items.append(Paragraph(
-            "Эвристика — процент ИИ не является основным результатом для комиссии.",
-            st["hint"],
-        ))
-    elif experimental:
-        items.append(Paragraph(
-            "Для языка нет замера FPR≤1% на человеческих текстах. "
-            "Крупный процент ИИ не является основным результатом"
-            + (f" (служебная оценка модели: {ai_pct_txt}%)." if check.ai_percent is not None else "."),
-            st["hint"],
-        ))
-    else:
-        items.append(Paragraph(
-            f"Детектор: {ver}. Доля текста, отмеченного как похожий на ИИ (по подсветке). "
-            "Это не доказательство авторства.",
-            st["hint"],
-        ))
+    items.append(Paragraph(
+        "Доля текста, отмеченного как похожий на ИИ (по подсветке). "
+        "Это не доказательство авторства.",
+        st["hint"],
+    ))
     items.append(Spacer(1, 4))
 
-    if not heuristic and not experimental:
-        class AiBar(Flowable):
-            def __init__(self, pct: float):
-                Flowable.__init__(self)
-                self.pct = max(0.0, min(100.0, pct))
-                self.width = CONTENT_W_MM * mm
-                self.height = 7
+    class AiBar(Flowable):
+        def __init__(self, pct: float):
+            Flowable.__init__(self)
+            self.pct = max(0.0, min(100.0, pct))
+            self.width = CONTENT_W_MM * mm
+            self.height = 7
 
-            def draw(self):
-                self.canv.setFillColor(HexColor(SOFT))
-                self.canv.roundRect(0, 0, self.width, self.height, 2, fill=1, stroke=0)
-                fill_w = self.width * self.pct / 100.0
-                if fill_w > 0.5:
-                    self.canv.setFillColor(HexColor(AI_BAR))
-                    self.canv.roundRect(0, 0, fill_w, self.height, 2, fill=1, stroke=0)
+        def draw(self):
+            self.canv.setFillColor(HexColor(SOFT))
+            self.canv.roundRect(0, 0, self.width, self.height, 2, fill=1, stroke=0)
+            fill_w = self.width * self.pct / 100.0
+            if fill_w > 0.5:
+                self.canv.setFillColor(HexColor(AI_BAR))
+                self.canv.roundRect(0, 0, fill_w, self.height, 2, fill=1, stroke=0)
 
-        items.append(AiBar(ai_pct))
-        items.append(Spacer(1, 14))
-    else:
-        items.append(Spacer(1, 14))
+    items.append(AiBar(ai_pct))
+    items.append(Spacer(1, 14))
 
     spans = list(ai_span_ranges or [])
     ai_words, total_words = count_ai_words(full_text or "", spans)

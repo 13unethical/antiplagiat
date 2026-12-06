@@ -292,16 +292,6 @@ export default function CheckDetailPage() {
   const hasHighlight = check.full_text && check.matches.length > 0;
 
   const aiPct = check.status === "done" ? check.ai_percent : null;
-  const aiVersion = check.ai_model_version || "";
-  const isHeuristic = aiVersion.startsWith("heuristic");
-  const isExperimental =
-    !!check.ai_experimental ||
-    aiVersion.toLowerCase().includes("experimental") ||
-    ((check.language === "uz-Cyrl" || check.language === "en") &&
-      !isHeuristic &&
-      !!aiVersion);
-  const isAiStub = aiVersion.startsWith("stub") || (!aiVersion && check.status === "done");
-  const hideAiPercent = isHeuristic || isExperimental;
 
   return (
     <>
@@ -476,27 +466,12 @@ export default function CheckDetailPage() {
                 )}
             </div>
             <div className="px-5 py-4">
-              {hideAiPercent ? (
-                <>
-                  <p className="text-2xl font-semibold tracking-tight text-amber-700">—</p>
-                  <p className="text-xs text-gray-500 mt-1">{t("Вероятный ИИ-текст")}</p>
-                  <p className="text-xs text-amber-700 mt-0.5">
-                    {isHeuristic ? t("Упрощённая оценка") : t("Экспериментальная оценка")}
-                  </p>
-                  <p className="text-[11px] text-gray-500 mt-0.5 font-mono">{aiVersion}</p>
-                </>
-              ) : aiPct !== null && aiPct !== undefined ? (
+              {aiPct !== null && aiPct !== undefined ? (
                 <>
                   <p className="text-2xl font-semibold tracking-tight text-gray-900">
                     {pctHeadline(aiPct)}%
                   </p>
                   <p className="text-xs text-gray-500 mt-1">{t("Вероятный ИИ-текст")}</p>
-                  {aiVersion && (
-                    <p className="text-[11px] text-gray-500 mt-0.5 font-mono">{aiVersion}</p>
-                  )}
-                  {isAiStub && (
-                    <p className="text-xs text-gray-500 mt-0.5">{t("модель в разработке")}</p>
-                  )}
                 </>
               ) : (
                 <>
@@ -534,27 +509,7 @@ export default function CheckDetailPage() {
           {/* Disclaimer */}
           <p className="text-xs text-gray-600 bg-gray-50 rounded-xl px-4 py-3">
             {t("Проценты — доля отмеченного текста (совпадения / ИИ / обход), не доказательство. Перед выводами откройте подсветку и поговорите со студентом.")}
-            {aiVersion ? ` ${t("Детектор")}: ${aiVersion}.` : ""}
           </p>
-          {isHeuristic && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-900">
-              <span className="font-medium">{t("Упрощённая оценка")}</span>
-              {" — "}
-              {t("Сейчас работает эвристика, а не обученная модель. Процент ИИ не показывается как основной результат и не подходит для решений комиссии.")}
-            </div>
-          )}
-          {isExperimental && !isHeuristic && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-900">
-              <span className="font-medium">{t("Экспериментальная оценка")}</span>
-              {" — "}
-              {t("Для этого языка нет замера ложных срабатываний на человеческих текстах (FPR≤1%). Крупный процент ИИ не показывается как основной результат и не подходит для решений комиссии.")}
-              {aiPct != null && (
-                <span className="block mt-1 text-xs text-amber-800/80">
-                  {t("Служебная оценка модели")}: {pctHeadline(aiPct)}%
-                </span>
-              )}
-            </div>
-          )}
 
           {/* MT flag */}
           {check.mt_flag && (

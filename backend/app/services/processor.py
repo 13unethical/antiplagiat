@@ -416,10 +416,11 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
             ai_pct = span_coverage_percent(normalized, ai_span_ranges)
             mt_pct = float(mt_result.mt_percent or 0.0)
             wash = float(getattr(mt_result, "wash_score", 0.0) or 0.0)
-            ai_version = ai_result.model_version
+            ai_version = str(ai_result.model_version or "")[:50]
             if wash >= 0.40 or mt_pct >= 15.0:
-                if "+mt-wash" not in str(ai_version):
-                    ai_version = f"{ai_version}+mt-wash"
+                if "+mt-wash" not in ai_version:
+                    # String(50): обрезаем хвост, тег wash сохраняем
+                    ai_version = (ai_version[:42].rstrip("+") + "+mt-wash")[:50]
 
             # Обновляем запись проверки
             check.status = "done"

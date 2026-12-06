@@ -1,10 +1,10 @@
 """
-EN AI detector via DocMaxxing DeBERTa inference (HTTP POST /score).
+EN AI detector via Markly-owned DeBERTa inference (HTTP POST /score).
 
 Port of academic-doc-formatter/services/ai_detector.py windowing + word-% score.
 Graceful: returns None if URL/key missing or remote fails.
 
-Live contract (GCP L4 ``docmaxxing-detector`` on :8081):
+Live contract (``markly-en-detector``, usually ``http://127.0.0.1:8081``):
   POST {URL}/score  Authorization: Bearer <AI_DETECTOR_API_KEY>
     body:  {"texts": [str, ...]}   # each item ≤ tokenizer max_length 384
     resp:  {"probs": [float, ...], "model": "<VERSION>", "threshold": <float>}
