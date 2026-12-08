@@ -49,7 +49,7 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 | `feature/own-index` | `57f3472` | index_service + `/stats` + embed watchdog |
 | `feature/ai-onnx-batch` | `9876667` | ONNX threads + batch API; дефолт `AI_BATCH_SIZE=1` |
 | `feature/super-index-stats` | merged | влита в main |
-| \`feature/public-site-v2\` | Design tip | сайт + аккаунты/оплата/Free Teacher + дизайн `8f127dc` (тёмная тема, CSS vars); миграции 026–029 |
+| `feature/public-site-v2` | `989d8a0` | сайт + аккаунты/оплата/Free Teacher + дизайн `8f127dc` (тёмная тема, CSS vars); миграции 026–029 |
 
 ---
 
@@ -123,7 +123,7 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 **Сделано:** импорт `8f127dc` (база `.markly-base` = `1525841`) через `./ops/design/import.sh` из клона GitHub → `feature/public-site-v2`. Тёмная тема (cookie `theme` + CSS vars), Medeo Pixel/Italic, лендинг/цены/API/футер/баннер, упрощённый auth UX, без conflict markers; `npx tsc --noEmit` OK.  
 **Решения:** локальный Desktop `markly-design` = только старый экспорт `0587044`; источник правды — GitHub `flieddi/markly-design`. Прод/Index не трогали.  
 **Не доделано:** визуальная проверка в браузере (`./start.sh` / `npm run design`); мерж в `main` и деплой — только после OK.  
-**Трогал:** `frontend/**` (см. DESIGN_NOTES.md), `.cursor/rules/design-handoff.mdc`, `PROJECT_LOG.md`; коммит Design tip; клон в `.local/markly-design-gh` (не в git).
+**Трогал:** `frontend/**` (см. DESIGN_NOTES.md), `.cursor/rules/design-handoff.mdc`, `PROJECT_LOG.md`; коммит `989d8a0`; клон в `.local/markly-design-gh` (не в git).
 
 
 ### Сверка проекта (2026-12-05)
