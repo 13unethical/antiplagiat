@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { getUser, clearAuth } from "@/lib/auth";
 import { DEMO } from "@/lib/demo";
+import { DEMO_PRESETS } from "@/lib/demo-site";
 import { LangSwitch, useT } from "@/lib/i18n";
 import type { AuthUser } from "@/lib/auth";
 import { Icon, Logo, type IconName } from "./ui";
@@ -135,10 +136,14 @@ function AccountMenu({ user }: { user: AuthUser }) {
   return (
     <div ref={rootRef} className="relative p-2">
       {open && (
-        <div className="absolute inset-x-2 bottom-full max-h-[70dvh] overflow-y-auto p-1.5 bg-white rounded-2xl shadow-[0_0_0_1px_rgba(24,24,27,0.05),0_2px_4px_rgba(24,24,27,0.03),0_8px_16px_rgba(24,24,27,0.04),0_24px_48px_rgba(24,24,27,0.08)]">
+        <div className="absolute inset-x-2 bottom-full max-h-[70dvh] overflow-y-auto p-1.5 bg-surface rounded-2xl shadow-[0_0_0_1px_rgba(24,24,27,0.05),0_2px_4px_rgba(24,24,27,0.03),0_8px_16px_rgba(24,24,27,0.04),0_24px_48px_rgba(24,24,27,0.08)]">
           <Link href="/settings" onClick={() => setOpen(false)} className={row}>
             <Icon name="settings" className="text-gray-500" />
             {t("Настройки")}
+          </Link>
+          <Link href="/" className={row}>
+            <Icon name="home" className="text-gray-500" />
+            {t("На сайт")}
           </Link>
           {DEMO && (
             <Link href="/design" className={row}>
@@ -154,7 +159,30 @@ function AccountMenu({ user }: { user: AuthUser }) {
             </button>
           )}
 
-          {canSwitch && !isImpersonating && (
+          {DEMO && (
+            <div className="my-1 py-1 border-y">
+              <p className="px-2.5 py-1 text-xs text-gray-500">{t("Войти как")}</p>
+              {DEMO_PRESETS.map((p) => (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => {
+                    if (p.user.id === user.id) return;
+                    localStorage.setItem("access_token", "demo-token");
+                    localStorage.setItem("user", JSON.stringify(p.user));
+                    window.location.href = p.home;
+                  }}
+                  aria-current={p.user.id === user.id ? "true" : undefined}
+                  className={`${row} ${p.user.id === user.id ? "font-medium" : ""}`}
+                >
+                  <span className="flex-1">{t(p.label)}</span>
+                  {p.user.id === user.id && <Icon name="check" className="text-green-600" />}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!DEMO && canSwitch && !isImpersonating && (
             <div className="my-1 py-1 border-y">
               <p className="px-2.5 py-1 text-xs text-gray-500">{t("Войти как")}</p>
               {ROLES.map((r) => (
@@ -215,7 +243,7 @@ function AccountMenu({ user }: { user: AuthUser }) {
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className={`w-full flex items-center gap-2.5 p-2 mt-1 rounded-xl text-left transition-colors ${open ? "bg-[#e7e7ea]" : "hover:bg-[#ededf0]"}`}
+        className={`w-full flex items-center gap-2.5 p-2 mt-1 rounded-xl text-left transition-colors ${open ? "bg-gray-200" : "hover:bg-gray-200/60"}`}
       >
         <span className="w-8 h-8 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold flex items-center justify-center shrink-0">
           {(user.full_name || user.email || user.phone || "?").slice(0, 1).toUpperCase()}
@@ -328,7 +356,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-canvas">
       <ImpersonationBanner />
       <header className="md:hidden fixed top-0 inset-x-0 h-14 z-20 bg-canvas border-b flex items-center justify-between px-4">
-        <Logo />
+        <Link href="/" aria-label="Markly">
+          <Logo />
+        </Link>
         <button
           type="button"
           onClick={() => setMenuOpen(!menuOpen)}
@@ -346,9 +376,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           menuOpen ? "flex" : "hidden"
         }`}
       >
-        <div className="hidden md:flex items-center gap-2 h-14 px-4">
+        <Link href="/" aria-label="Markly" className="hidden md:flex items-center gap-2 h-14 px-4">
           <Logo />
-        </div>
+        </Link>
 
         <nav className="flex-1 px-2 py-2 md:pt-0 space-y-0.5 overflow-y-auto">
           {nav.map((item) =>
@@ -367,8 +397,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 aria-current={isActive(item.href) ? "page" : undefined}
                 className={`flex items-center gap-2.5 h-8 px-2 rounded-lg text-sm font-medium transition-colors ${
                   isActive(item.href)
-                    ? "bg-[#e7e7ea] text-gray-900"
-                    : "text-gray-600 hover:bg-[#ededf0] hover:text-gray-900"
+                    ? "bg-gray-200 text-gray-900"
+                    : "text-gray-600 hover:bg-gray-200/60 hover:text-gray-900"
                 }`}
               >
                 <Icon name={item.icon} className={isActive(item.href) ? "text-gray-800" : "text-gray-500"} />
@@ -379,13 +409,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="px-4 pt-2">
-          <LangSwitch className="w-full" />
+          <LangSwitch className="w-full" up />
         </div>
         <AccountMenu user={user} />
       </aside>
 
       <div className="md:ml-60 pt-14 md:pt-6 min-h-screen flex">
-        <main className="flex-1 min-w-0 bg-white md:rounded-tl-[16px]">{children}</main>
+        <main className="flex-1 min-w-0 bg-surface md:rounded-tl-[16px]">{children}</main>
       </div>
     </div>
   );

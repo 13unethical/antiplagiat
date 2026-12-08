@@ -16,7 +16,7 @@
 | ИИ | ru/uz: xlmr-v6-int8 (thr ru 0.9554 / uz-Latn 0.9718); en: DocMaxxing thr 0.35 |
 | Бэкап | прод postgres timer **disabled**; Mac B2 **не гоняли** |
 | Отчёт | `reports/status_2026-12-06.md` |
-| Публичный сайт v2 | ветка `feature/public-site-v2` — **только локально**, на прод не деплоили (ждёт OK) |
+| Публичный сайт v2 | ветка `feature/public-site-v2` — **только локально**, дизайн `flieddi/markly-design@8f127dc` влит; прод не деплоили (ждёт OK) |
 
 **Цифры index (06.12 eve):** 1.195M pages (FW uzn_Latn 663k · wiki uz 350k · crawl 171k · CC 6k · FW rus 4.8k; **uzn_Cyrl=0**) · Qdrant 2.64M · embed backlog ~90k · queue 3.17M · disk **312G/2.0T** · boot 61G/232G · VM `custom-12-24576-ext` @ 34.187.8.253.
 
@@ -49,7 +49,7 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 | `feature/own-index` | `57f3472` | index_service + `/stats` + embed watchdog |
 | `feature/ai-onnx-batch` | `9876667` | ONNX threads + batch API; дефолт `AI_BATCH_SIZE=1` |
 | `feature/super-index-stats` | merged | влита в main |
-| `feature/public-site-v2` | `HEAD` | публичный сайт, аккаунты, оплата (мок), Free Teacher, суперадмин-продажи; миграции 026–029 |
+| \`feature/public-site-v2\` | Design tip | сайт + аккаунты/оплата/Free Teacher + дизайн `8f127dc` (тёмная тема, CSS vars); миграции 026–029 |
 
 ---
 
@@ -117,6 +117,14 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 ---
 
 ## 7. Записи чатов
+
+
+### Приём дизайна flieddi/markly-design (2026-12-09)
+**Сделано:** импорт `8f127dc` (база `.markly-base` = `1525841`) через `./ops/design/import.sh` из клона GitHub → `feature/public-site-v2`. Тёмная тема (cookie `theme` + CSS vars), Medeo Pixel/Italic, лендинг/цены/API/футер/баннер, упрощённый auth UX, без conflict markers; `npx tsc --noEmit` OK.  
+**Решения:** локальный Desktop `markly-design` = только старый экспорт `0587044`; источник правды — GitHub `flieddi/markly-design`. Прод/Index не трогали.  
+**Не доделано:** визуальная проверка в браузере (`./start.sh` / `npm run design`); мерж в `main` и деплой — только после OK.  
+**Трогал:** `frontend/**` (см. DESIGN_NOTES.md), `.cursor/rules/design-handoff.mdc`, `PROJECT_LOG.md`; коммит Design tip; клон в `.local/markly-design-gh` (не в git).
+
 
 ### Сверка проекта (2026-12-05)
 Сверка git/цифр; заведён журнал; ветки stats без деплоя.

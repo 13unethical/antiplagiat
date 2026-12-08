@@ -37,7 +37,7 @@ export default function ReceiptPage({ params }: { params: { id: string } }) {
       {error && <Notice kind="err">{L("Платёж не найден", "Toʻlov topilmadi", "Payment not found")}</Notice>}
       {p && (
         <div className="px-4 md:px-6 py-6">
-          <div className="max-w-md border rounded-2xl p-6 bg-white print:border-0">
+          <div className="max-w-md border rounded-2xl p-6 bg-surface print:border-0">
             <div className="flex items-center justify-between">
               <Logo className="h-6" />
               {(() => {

@@ -53,7 +53,8 @@ export function AuthFlow({
   const { L } = useT();
   const router = useRouter();
   const [type, setType] = useState<AccountType | null>(initialType ?? (invite ? "teacher" : null));
-  const [step, setStep] = useState<"type" | "method">(mode === "register" && !initialType && !invite ? "type" : "method");
+  const [step, setStep] = useState<"type" | "method">("method");
+  const [emailNew, setEmailNew] = useState(mode === "register");
   const [method, setMethod] = useState<"phone" | "email">("phone");
   const [providers, setProviders] = useState<Providers | null>(null);
   const [error, setError] = useState("");
@@ -198,7 +199,7 @@ export function AuthFlow({
     apiFetch<Session>("/api/v1/auth/otp/verify", { method: "POST", body: JSON.stringify({ phone, code, ...profile(t) }) });
 
   const emailAction: Action = async (t) => {
-    if (mode === "register") {
+    if (emailNew) {
       return apiFetch<Session>("/api/v1/auth/register", {
         method: "POST",
         body: JSON.stringify({ email, password, ...profile(t) }),
@@ -270,9 +271,15 @@ export function AuthFlow({
   const title =
     step === "type"
       ? L("Кто вы?", "Siz kimsiz?", "Who are you?")
-      : mode === "register"
+      : method === "email" && emailNew
         ? L("Регистрация", "Roʻyxatdan oʻtish", "Create an account")
         : L("Вход в Markly", "Markly’ga kirish", "Sign in to Markly");
+  const subtitle =
+    step === "type"
+      ? L("Один раз — чтобы открыть нужный кабинет.", "Bir marta — kerakli kabinetni ochish uchun.", "Just once, so we open the right dashboard.")
+      : method === "phone"
+        ? L("Нет аккаунта — создадим его после кода из SMS.", "Hisob yoʻq boʻlsa — SMS kodidan keyin yaratamiz.", "No account yet? We’ll create one after the SMS code.")
+        : null;
 
   return (
     <div className="min-h-screen flex flex-col items-center px-4 py-10">
@@ -280,12 +287,13 @@ export function AuthFlow({
         <Link href="/" aria-label="Markly">
           <Logo className="h-8" />
         </Link>
-        <LangSwitch className="w-[156px]" />
+        <LangSwitch />
       </div>
-      <div className="w-full max-w-md bg-white border rounded-2xl shadow-sm p-6 md:p-8">
+      <div className="w-full max-w-md bg-surface rounded-[20px] p-6 md:p-8">
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-gray-600">{subtitle}</p>}
         {invite && step === "method" && (
-          <p className="mt-2 text-sm text-green-800 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+          <p className="mt-2 text-sm text-green-800 bg-green-50 rounded-[12px] px-3 py-2">
             {L(
               "Вас пригласил подтверждённый преподаватель — статус подтвердится сразу после регистрации.",
               "Sizni tasdiqlangan oʻqituvchi taklif qildi — maqomingiz roʻyxatdan oʻtgach darhol tasdiqlanadi.",
@@ -302,8 +310,8 @@ export function AuthFlow({
                 type="button"
                 disabled={busy}
                 onClick={() => chooseType(x.key)}
-                className={`flex items-start gap-3 text-left p-3.5 rounded-xl border transition-colors hover:border-blue-400 hover:bg-blue-50/40 ${
-                  type === x.key ? "border-blue-500 bg-blue-50/60" : ""
+                className={`flex items-start gap-3 text-left p-3.5 rounded-[12px] transition-colors ${
+                  type === x.key ? "bg-blue-50 ring-2 ring-blue-600" : "bg-gray-100 hover:bg-gray-200/70"
                 }`}
               >
                 <Icon name={x.icon} className="text-blue-600 mt-0.5" />
@@ -316,14 +324,14 @@ export function AuthFlow({
           </div>
         ) : (
           <div className="mt-5 space-y-5">
-            {mode === "register" && typeInfo && (
-              <button type="button" onClick={() => setStep("type")} className="w-full flex items-center gap-2.5 text-left text-sm px-3 py-2 rounded-lg bg-gray-50 border">
+            {typeInfo && (
+              <button type="button" onClick={() => setStep("type")} className="w-full flex items-center gap-2.5 text-left text-sm px-3 py-2 rounded-[12px] bg-gray-100 hover:bg-gray-200/70 transition-colors">
                 <Icon name={typeInfo.icon} className="text-blue-600" />
                 <span className="flex-1">{typeInfo.title}</span>
                 <span className="link">{L("Изменить", "Oʻzgartirish", "Change")}</span>
               </button>
             )}
-            {mode === "register" && (
+            {method === "email" && emailNew && (
               <div className="grid gap-3">
                 <div>
                   <label className="field-label" htmlFor="full_name">{L("Имя и фамилия", "Ism va familiya", "Full name")}</label>
@@ -338,7 +346,7 @@ export function AuthFlow({
               </div>
             )}
 
-            <div className="grid grid-cols-2 p-0.5 rounded-[10px] bg-[#e7e7ea] text-sm font-medium">
+            <div className="grid grid-cols-2 p-0.5 rounded-[10px] bg-gray-200 text-sm font-medium">
               {(["phone", "email"] as const).map((m) => (
                 <button
                   key={m}
@@ -348,7 +356,7 @@ export function AuthFlow({
                     setMethod(m);
                     setError("");
                   }}
-                  className={`h-8 rounded-lg ${method === m ? "bg-white shadow-[0_1px_2px_rgba(24,24,27,0.08)]" : "text-gray-600"}`}
+                  className={`h-8 rounded-lg ${method === m ? "bg-surface" : "text-gray-600"}`}
                 >
                   {m === "phone" ? L("Телефон", "Telefon", "Phone") : "Email"}
                 </button>
@@ -422,16 +430,19 @@ export function AuthFlow({
                     id="password"
                     className="field"
                     type="password"
-                    autoComplete={mode === "register" ? "new-password" : "current-password"}
-                    minLength={mode === "register" ? 8 : undefined}
+                    autoComplete={emailNew ? "new-password" : "current-password"}
+                    minLength={emailNew ? 8 : undefined}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
                   />
-                  {mode === "register" && <p className="mt-1 text-xs text-gray-500">{L("Минимум 8 символов", "Kamida 8 ta belgi", "At least 8 characters")}</p>}
+                  {emailNew && <p className="mt-1 text-xs text-gray-500">{L("Минимум 8 символов", "Kamida 8 ta belgi", "At least 8 characters")}</p>}
                 </div>
                 <button type="submit" className="btn btn-primary h-10" disabled={busy}>
-                  {mode === "register" ? L("Создать аккаунт", "Hisob yaratish", "Create account") : L("Войти", "Kirish", "Sign in")}
+                  {emailNew ? L("Создать аккаунт", "Hisob yaratish", "Create account") : L("Войти", "Kirish", "Sign in")}
+                </button>
+                <button type="button" onClick={() => { setEmailNew(!emailNew); setError(""); }} className="link text-sm justify-self-center">
+                  {emailNew ? L("Уже есть аккаунт? Войти", "Hisobingiz bormi? Kirish", "Have an account? Sign in") : L("Нет аккаунта? Создать", "Hisobingiz yoʻqmi? Yaratish", "No account? Create one")}
                 </button>
               </form>
             )}
@@ -449,7 +460,7 @@ export function AuthFlow({
               </div>
             ) : mockSocial ? (
               <form
-                className="grid gap-3 p-3 rounded-xl border bg-gray-50"
+                className="grid gap-3 p-3 rounded-[12px] bg-gray-50"
                 onSubmit={(e) => {
                   e.preventDefault();
                   run(mockSocialAction);
@@ -484,28 +495,11 @@ export function AuthFlow({
         )}
 
         {error && (
-          <p role="alert" className="mt-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          <p role="alert" className="mt-4 text-sm text-red-700 bg-red-50 rounded-[12px] px-3 py-2">
             {error}
           </p>
         )}
       </div>
-      <p className="mt-6 text-sm text-gray-600">
-        {mode === "login" ? (
-          <>
-            {L("Нет аккаунта?", "Hisobingiz yoʻqmi?", "No account yet?")}{" "}
-            <Link href={`/register${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="link">
-              {L("Зарегистрироваться", "Roʻyxatdan oʻtish", "Sign up")}
-            </Link>
-          </>
-        ) : (
-          <>
-            {L("Уже есть аккаунт?", "Hisobingiz bormi?", "Already have an account?")}{" "}
-            <Link href={`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="link">
-              {L("Войти", "Kirish", "Sign in")}
-            </Link>
-          </>
-        )}
-      </p>
     </div>
   );
 }

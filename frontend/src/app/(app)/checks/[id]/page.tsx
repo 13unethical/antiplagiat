@@ -718,7 +718,7 @@ export default function CheckDetailPage() {
                       </span>
                     </div>
                   </div>
-                  <p className="mt-2 text-xs text-gray-600 bg-white rounded px-2 py-1.5 border border-gray-100 line-clamp-2">
+                  <p className="mt-2 text-xs text-gray-600 bg-surface rounded px-2 py-1.5 border border-gray-100 line-clamp-2">
                     «{m.matched_text}»
                   </p>
                   {!excludedSources.includes(m.source_title) ? (
@@ -753,7 +753,7 @@ export default function CheckDetailPage() {
       )}
 
       {check.status === "done" && check.matches.length === 0 && (
-        <div className="bg-white border rounded-xl p-6 text-center">
+        <div className="bg-surface border rounded-xl p-6 text-center">
           <Icon name="check" className="mx-auto mb-2 text-green-700" />
           <p className="font-medium text-green-700">{t("Совпадений с корпусом не найдено")}</p>
           <p className="text-sm text-gray-400 mt-1">
@@ -823,7 +823,7 @@ function FlagDetails({
             <code
               key={i}
               title={t("позиция {n}", { n: ex.position })}
-              className="bg-white bg-opacity-60 px-1.5 py-0.5 rounded border border-current border-opacity-20"
+              className="bg-surface bg-opacity-60 px-1.5 py-0.5 rounded border border-current border-opacity-20"
             >
               {ex.word} <span className="opacity-50">· {t("поз. {n}", { n: ex.position })}</span>
             </code>

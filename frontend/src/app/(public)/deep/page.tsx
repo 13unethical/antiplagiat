@@ -132,7 +132,7 @@ export default function DeepReportPage() {
             <legend className="field-label">{L("Выберите пакет", "Paketni tanlang", "Choose a package")}</legend>
             <div className="grid sm:grid-cols-3 gap-2">
               {summary.packages.map((p) => (
-                <label key={p.code} className={`block border rounded-xl p-4 cursor-pointer bg-white transition-colors ${code === p.code ? "border-blue-500 bg-blue-50/60" : "hover:border-gray-300"}`}>
+                <label key={p.code} className={`block rounded-[12px] p-4 cursor-pointer transition-colors ${code === p.code ? "bg-blue-50 ring-2 ring-blue-600" : "bg-gray-100 hover:bg-gray-200/70"}`}>
                   <input type="radio" name="pkg" className="sr-only" checked={code === p.code} onChange={() => setCode(p.code)} />
                   <span className="block text-sm font-medium">{packageName(p.code, p.credits, L)}</span>
                   <span className="block mt-1 text-lg font-semibold tabular">
@@ -144,7 +144,7 @@ export default function DeepReportPage() {
           </fieldset>
           <div className="flex flex-wrap items-center gap-2">
             {(["payme", "click"] as const).map((pv) => (
-              <label key={pv} className={`h-10 px-5 inline-flex items-center border rounded-lg cursor-pointer bg-white font-semibold ${provider === pv ? "border-blue-500" : ""}`}>
+              <label key={pv} className={`h-10 px-5 inline-flex items-center rounded-[12px] cursor-pointer font-semibold transition-colors ${provider === pv ? "bg-blue-50 ring-2 ring-blue-600" : "bg-gray-100 hover:bg-gray-200/70"}`}>
                 <input type="radio" name="pv" className="sr-only" checked={provider === pv} onChange={() => setProvider(pv)} />
                 <span className={pv === "payme" ? "text-[#33cccc]" : "text-[#0073ff]"}>{pv === "payme" ? "Payme" : "Click"}</span>
               </label>

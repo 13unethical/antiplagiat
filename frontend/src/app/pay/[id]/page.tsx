@@ -53,9 +53,9 @@ function MockCheckout({ id }: { id: string }) {
     <div className="min-h-screen flex flex-col items-center px-4 py-10">
       <div className="w-full max-w-sm flex items-center justify-between mb-8">
         <Logo className="h-7" />
-        <LangSwitch className="w-[156px]" />
+        <LangSwitch />
       </div>
-      <div className="w-full max-w-sm bg-white border rounded-2xl shadow-sm overflow-hidden">
+      <div className="w-full max-w-sm bg-surface border rounded-2xl shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b flex items-center justify-between">
           <span className="text-lg font-semibold" style={{ color: brand.color }}>{brand.name}</span>
           <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">

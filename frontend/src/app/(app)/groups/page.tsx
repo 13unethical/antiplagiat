@@ -143,7 +143,7 @@ export default function GroupsPage() {
         <div className="flex flex-col md:flex-row gap-5">
           {/* Groups list */}
           <div className="w-full md:w-56 shrink-0">
-            <div className="bg-white border rounded-xl overflow-hidden">
+            <div className="bg-surface border rounded-xl overflow-hidden">
               {groups.map((g) => (
                 <div
                   key={g.id}
@@ -195,11 +195,11 @@ export default function GroupsPage() {
           {/* Students list */}
           <div className="flex-1">
             {!selectedGroup ? (
-              <div className="bg-white border rounded-xl p-10 text-center text-gray-400 text-sm">
+              <div className="bg-surface border rounded-xl p-10 text-center text-gray-400 text-sm">
                 {t("Выберите группу слева")}
               </div>
             ) : (
-              <div className="bg-white border rounded-xl overflow-hidden">
+              <div className="bg-surface border rounded-xl overflow-hidden">
                 <div className="flex items-center justify-between px-5 py-3 border-b bg-gray-50">
                   <h2 className="font-semibold text-base">
                     {selectedGroup.name} · {selectedGroup.students.length} {p(selectedGroup.students.length, "студент|студента|студентов")}

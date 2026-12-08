@@ -69,7 +69,7 @@ export default function DeveloperPage() {
       {newKey && (
         <div className="mx-4 md:mx-6 my-4 p-4 rounded-lg border border-green-200 bg-green-50 space-y-2">
           <p className="text-sm font-medium text-green-900">{L("Сохраните ключ — он показывается один раз", "Kalitni saqlang — u bir marta koʻrsatiladi", "Save this key now; it’s shown only once")}</p>
-          <code className="block text-sm font-mono break-all bg-white border rounded px-3 py-2">{newKey}</code>
+          <code className="block text-sm font-mono break-all bg-surface border rounded px-3 py-2">{newKey}</code>
           <button type="button" className="link" onClick={() => navigator.clipboard?.writeText(newKey)}>{L("Копировать", "Nusxalash", "Copy")}</button>
         </div>
       )}

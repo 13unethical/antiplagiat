@@ -125,7 +125,7 @@ export default function AdminArchivePage() {
         <button
           type="submit"
           disabled={uploading}
-          className="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm disabled:opacity-50"
+          className="px-4 py-2 rounded-lg bg-gray-900 text-canvas text-sm disabled:opacity-50"
         >
           {uploading ? t("Загрузка...") : t("Загрузить архив")}
         </button>
@@ -187,7 +187,7 @@ export default function AdminArchivePage() {
 
       {errorsFor && (
         <div className="fixed inset-0 z-30 bg-black/40 flex items-center justify-center p-4" onClick={() => setErrorsFor(null)}>
-          <div className="bg-white rounded-xl max-w-lg w-full max-h-[70vh] overflow-auto p-4" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-surface rounded-xl max-w-lg w-full max-h-[70vh] overflow-auto p-4" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-medium mb-2">{t("Ошибочные файлы")}</h3>
             {errors.length === 0 ? (
               <p className="text-sm text-gray-500">{t("Нет деталей")}</p>

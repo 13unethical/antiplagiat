@@ -13,7 +13,7 @@ export function Icon({ name, className = "" }: { name: IconName; className?: str
 
 export function PageHeader({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <header className="sticky top-14 md:top-0 z-[5] min-h-12 px-4 md:px-6 py-2 bg-white border-b md:rounded-tl-[16px] flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <header className="sticky top-14 md:top-0 z-[5] min-h-12 px-4 md:px-6 py-2 bg-surface border-b md:rounded-tl-[16px] flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <h1 className="text-xl font-semibold tracking-tight min-w-0 truncate">{title}</h1>
       {children && <div className="flex items-center gap-2">{children}</div>}
     </header>
@@ -48,7 +48,7 @@ export function Stats({ items }: { items: { label: string; value: React.ReactNod
       }`}
     >
       {items.map((it) => (
-        <div key={it.label} className="bg-white px-4 md:px-6 py-4">
+        <div key={it.label} className="bg-surface px-4 md:px-6 py-4">
           <dt className="text-xs text-gray-500">{it.label}</dt>
           <dd className="mt-1.5 text-2xl font-semibold tracking-tight">{it.value}</dd>
           {it.note && <dd className="mt-0.5 text-xs text-gray-500">{it.note}</dd>}

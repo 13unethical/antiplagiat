@@ -186,7 +186,7 @@ export async function pendingToFile(p: PendingDeep): Promise<File | null> {
 }
 
 export function formatSum(n: number, locale: string) {
-  return n.toLocaleString(locale).replace(/,/g, " ");
+  return n.toLocaleString(locale.startsWith("uz") ? "ru-RU" : locale).replace(/,/g, " ");
 }
 
 export function langLabel(code: string, L: (ru: string, uz: string, en: string) => string) {

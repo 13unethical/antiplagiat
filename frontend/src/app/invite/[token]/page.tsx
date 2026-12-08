@@ -68,8 +68,8 @@ export default function InvitePage() {
   if (success) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
-        <LangSwitch className="fixed top-4 right-4 w-[168px]" />
-        <div className="bg-white p-8 rounded-2xl shadow-sm border w-full max-w-sm text-center">
+        <LangSwitch className="fixed top-4 right-4 z-30" />
+        <div className="bg-surface p-8 rounded-2xl shadow-sm border w-full max-w-sm text-center">
           <div className="text-4xl mb-3">✓</div>
           <h2 className="text-xl font-bold mb-2">{t("Аккаунт создан")}</h2>
           <p className="text-gray-500 text-sm mb-6">{t("Теперь вы можете войти в систему.")}</p>
@@ -87,8 +87,8 @@ export default function InvitePage() {
   if (fetchError) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
-        <LangSwitch className="fixed top-4 right-4 w-[168px]" />
-        <div className="bg-white p-8 rounded-2xl shadow-sm border w-full max-w-sm text-center">
+        <LangSwitch className="fixed top-4 right-4 z-30" />
+        <div className="bg-surface p-8 rounded-2xl shadow-sm border w-full max-w-sm text-center">
           <div className="text-4xl mb-3">✗</div>
           <h2 className="text-xl font-bold mb-2 text-red-600">{t("Ссылка недействительна")}</h2>
           <p className="text-gray-500 text-sm">{fetchError}</p>
@@ -107,8 +107,8 @@ export default function InvitePage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
-      <LangSwitch className="fixed top-4 right-4 w-[168px]" />
-      <div className="bg-white p-8 rounded-2xl shadow-sm border w-full max-w-sm">
+      <LangSwitch className="fixed top-4 right-4 z-30" />
+      <div className="bg-surface p-8 rounded-2xl shadow-sm border w-full max-w-sm">
         <h1 className="text-2xl font-bold mb-1">{t("Принять приглашение")}</h1>
         <p className="text-sm text-gray-500 mb-1">
           {t("Роль:")} <span className="font-medium text-gray-700">{roleLabel[invitation.role] ? t(roleLabel[invitation.role]) : invitation.role}</span>

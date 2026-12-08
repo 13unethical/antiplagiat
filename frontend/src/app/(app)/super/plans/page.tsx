@@ -105,7 +105,7 @@ export default function PlansPage() {
       {/* Plan cards */}
       <div className="grid md:grid-cols-3 gap-px bg-gray-200 border-b">
         {PLANS.map((plan) => (
-          <div key={plan.id} className="bg-white px-4 md:px-6 py-5">
+          <div key={plan.id} className="bg-surface px-4 md:px-6 py-5">
             <h2 className="text-sm font-medium text-gray-600">{plan.name}</h2>
             <p className="mt-1 mb-4 text-xl font-semibold tracking-tight">{t(plan.price)}</p>
             <ul className="space-y-1.5 text-sm text-gray-700">

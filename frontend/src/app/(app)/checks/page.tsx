@@ -176,7 +176,7 @@ export default function ChecksHistoryPage() {
 
       <dl className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-gray-200 border-b tabular">
         {stats.map((st) => (
-          <div key={st.label} className="bg-white px-4 md:px-6 py-4">
+          <div key={st.label} className="bg-surface px-4 md:px-6 py-4">
             <dt className="text-xs text-gray-500">{st.label}</dt>
             <dd className="mt-1.5 text-2xl font-semibold tracking-tight">{st.value}</dd>
             <dd className="mt-0.5 text-xs text-gray-500">{st.note}</dd>
@@ -199,7 +199,7 @@ export default function ChecksHistoryPage() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label={t("Статус")}
-          className="h-8 border rounded-lg px-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-200"
+          className="h-8 border rounded-lg px-2 text-sm text-gray-700 bg-surface focus:outline-none focus:ring-2 focus:ring-blue-200"
         >
           <option value="">{t("Все статусы")}</option>
           <option value="done">{t("Готово")}</option>

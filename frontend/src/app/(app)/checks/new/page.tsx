@@ -54,7 +54,7 @@ const EMPTY_DRAFT: Item = { key: "draft", file: null, text: "", title: "", autho
 const labelCls = "block text-xs font-medium text-gray-600 mb-1.5";
 
 const inputCls =
-  "w-full h-9 border border-gray-300 rounded-lg px-3 text-sm bg-white transition-colors hover:border-gray-400/60 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200";
+  "w-full h-9 border border-gray-300 rounded-lg px-3 text-sm bg-surface transition-colors hover:border-gray-400/60 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200";
 
 export default function NewCheckPage() {
   const { t, p, num } = useT();
@@ -389,7 +389,7 @@ export default function NewCheckPage() {
           {t("{done} из {total}", { done: finished, total: jobs.length })}
         </p>
 
-        <ul className="mt-4 bg-white border rounded-xl divide-y">
+        <ul className="mt-4 bg-surface border rounded-xl divide-y">
           {sorted.map((j) => (
             <li key={j.key} className="px-4 py-3 flex items-center gap-4">
               <div className="min-w-0 flex-1">
@@ -534,7 +534,7 @@ export default function NewCheckPage() {
             aria-pressed={textMode === tab.value}
             onClick={() => setTextMode(tab.value)}
             className={`px-3 h-7 rounded-md text-sm font-medium transition-colors ${
-              textMode === tab.value ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
+              textMode === tab.value ? "bg-surface text-gray-900" : "text-gray-600 hover:text-gray-900"
             }`}
           >
             {t(tab.label)}
@@ -571,7 +571,7 @@ export default function NewCheckPage() {
         >
           {items.length === 0 && (
             <p className="font-medium text-sm text-gray-800 mb-3 flex flex-col items-center gap-3">
-              <span className="w-9 h-9 rounded-lg bg-white border shadow-sm flex items-center justify-center text-gray-600">
+              <span className="w-9 h-9 rounded-lg bg-surface border shadow-sm flex items-center justify-center text-gray-600">
                 <Icon name="upload" />
               </span>
               {t("Перетащите сюда файлы работ")}
@@ -607,7 +607,7 @@ export default function NewCheckPage() {
       )}
 
       {textMode && (
-        <div className="mt-4 bg-white border rounded-xl overflow-hidden">
+        <div className="mt-4 bg-surface border rounded-xl overflow-hidden">
           <textarea
             rows={10}
             className="w-full px-4 py-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 rounded-t-xl"
@@ -651,7 +651,7 @@ export default function NewCheckPage() {
         ))}
       </datalist>
 
-      <div className="mt-6 bg-white border rounded-xl">
+      <div className="mt-6 bg-surface border rounded-xl">
         <div className={`p-4 grid gap-3 ${single ? "sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
           {single && (
             <div>
@@ -785,7 +785,7 @@ export default function NewCheckPage() {
               </button>
             )}
           </div>
-          <ul className="bg-white border rounded-xl divide-y">{review.map(renderRow)}</ul>
+          <ul className="bg-surface border rounded-xl divide-y">{review.map(renderRow)}</ul>
         </section>
       )}
 
@@ -804,7 +804,7 @@ export default function NewCheckPage() {
             )}
           </div>
           {visibleReady.length > 0 && (
-            <ul className="bg-white border rounded-xl divide-y">{visibleReady.map(renderRow)}</ul>
+            <ul className="bg-surface border rounded-xl divide-y">{visibleReady.map(renderRow)}</ul>
           )}
         </section>
       )}
@@ -920,7 +920,7 @@ export default function NewCheckPage() {
       </aside>
       </div>
 
-      <div className="sticky bottom-0 px-4 md:px-6 py-3 md:py-[15px] bg-white border-t flex flex-wrap items-center justify-between gap-3">
+      <div className="sticky bottom-0 px-4 md:px-6 py-3 md:py-[15px] bg-surface border-t flex flex-wrap items-center justify-between gap-3">
         <p className={`text-sm ${blocker && all.length > 0 ? "text-orange-700" : "text-gray-600"}`} role="status">
           {blocker ||
             (remaining !== null

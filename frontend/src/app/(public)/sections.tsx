@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import { POSTS } from "@/lib/blog";
 import { Icon } from "../(app)/ui";
-import { Card, Section, SectionHead } from "./site";
+import { BlogCard, Card, Section, SectionHead } from "./site";
 
 export function ReportSample() {
   const { L } = useT();
@@ -20,6 +20,35 @@ export function ReportSample() {
     [L("Глава 2", "2-bob", "Chapter 2"), 46],
     [L("Заключение", "Xulosa", "Conclusion"), 61],
   ] as const;
+  const langs = [
+    ["Oʻzbek (lotin)", L("основной язык, ИИ и антиплагиат", "asosiy til, SI va antiplagiat", "primary language, AI and plagiarism")],
+    ["Ўзбек (кирилл)", L("ИИ и антиплагиат", "SI va antiplagiat", "AI and plagiarism")],
+    ["Русский", L("ИИ и антиплагиат", "SI va antiplagiat", "AI and plagiarism")],
+    ["English", L("ИИ и антиплагиат, отдельная модель", "SI va antiplagiat, alohida model", "AI and plagiarism, separate model")],
+  ];
+  const accuracy = [
+    L(
+      "Порог ИИ-детектора откалиброван на отложенной выборке узбекских и русских работ так, чтобы ложных обвинений было как можно меньше.",
+      "SI detektori chegarasi oʻzbek va rus ishlarining alohida toʻplamida yolgʻon ayblovlar iloji boricha kam boʻladigan qilib sozlangan.",
+      "The detector threshold is calibrated on a held-out set of Uzbek and Russian papers to keep false accusations as rare as possible.",
+    ),
+    L(
+      "Мы не обещаем 100%: любой детектор ошибается. Отчёт — повод для разговора, а не приговор.",
+      "Biz 100% vaʼda qilmaymiz: har qanday detektor xato qiladi. Hisobot — hukm emas, suhbat uchun sabab.",
+      "We don’t promise 100%: every detector makes mistakes. A report is a reason to talk, not a verdict.",
+    ),
+    L(
+      "Антиплагиат показывает конкретные источники и фрагменты — каждое совпадение можно проверить глазами.",
+      "Antiplagiat aniq manbalar va boʻlaklarni koʻrsatadi — har bir moslikni oʻz koʻzingiz bilan tekshirish mumkin.",
+      "The plagiarism check shows exact sources and passages, so you can verify every match yourself.",
+    ),
+    L(
+      "Работы, которые вы проверяете сами, никогда не попадают в базу сравнения.",
+      "Oʻzingiz tekshirgan ishlar hech qachon solishtirish bazasiga tushmaydi.",
+      "Papers you check for yourself are never added to the comparison database.",
+    ),
+  ];
+  const cardTitle = "text-xl md:text-[22px] leading-tight font-medium tracking-[-0.03em]";
   return (
     <Section id="report">
       <SectionHead
@@ -30,183 +59,164 @@ export function ReportSample() {
           "One report, two checks: where the text came from and where it looks generated.",
         )}
       />
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 md:px-6 h-auto py-3 border-b">
-          <span className="text-sm font-medium">{L("Пример отчёта", "Hisobot namunasi", "Sample report")}</span>
-          <span className="text-xs text-gray-500">kurs_ishi_iqtisodiyot.docx · 6 120 {L("слов", "soʻz", "words")} · oʻzbek (lotin)</span>
-        </div>
-        <div className="grid lg:grid-cols-[1fr_1.15fr]">
-          <div className="p-5 md:p-6 border-b lg:border-b-0 lg:border-r space-y-6">
-            <dl className="grid grid-cols-2 gap-px bg-gray-200 border rounded-xl overflow-hidden">
-              <div className="bg-white p-4">
-                <dt className="text-xs text-gray-500">{L("Совпадения", "Mosliklar", "Matches")}</dt>
-                <dd className="mt-1 text-[28px] font-semibold tracking-tight text-amber-700 tabular">18%</dd>
+      <div className="grid lg:grid-cols-3 gap-3">
+        <Card className="lg:col-span-3 p-2">
+          <div className="grid lg:grid-cols-[1fr_1.15fr] gap-2">
+            <div className="p-4 md:p-6 space-y-6">
+              <div>
+                <h3 className={cardTitle}>{L("Пример отчёта", "Hisobot namunasi", "Sample report")}</h3>
+                <p className="mt-1 text-xs text-gray-500">kurs_ishi_iqtisodiyot.docx · 6 120 {L("слов", "soʻz", "words")} · oʻzbek (lotin)</p>
               </div>
-              <div className="bg-white p-4">
-                <dt className="text-xs text-gray-500">{L("Признаки ИИ", "SI belgilari", "AI signals")}</dt>
-                <dd className="mt-1 text-[28px] font-semibold tracking-tight text-amber-700 tabular">34%</dd>
+              <dl className="grid grid-cols-2 gap-2">
+                <div className="bg-gray-100 rounded-[12px] p-4">
+                  <dt className="text-xs text-gray-500">{L("Совпадения", "Mosliklar", "Matches")}</dt>
+                  <dd className="mt-1 text-[28px] font-semibold tracking-tight text-amber-700 tabular">18%</dd>
+                </div>
+                <div className="bg-gray-100 rounded-[12px] p-4">
+                  <dt className="text-xs text-gray-500">{L("Признаки ИИ", "SI belgilari", "AI signals")}</dt>
+                  <dd className="mt-1 text-[28px] font-semibold tracking-tight text-amber-700 tabular">34%</dd>
+                </div>
+              </dl>
+              <div>
+                <p className="font-pixel text-xs text-gray-500 mb-2">{L("Источники", "Manbalar", "Sources")}</p>
+                <ul className="space-y-2">
+                  {sources.map(([name, v, c]) => (
+                    <li key={name} className="flex items-center gap-3 text-sm">
+                      <span className={`w-3 h-3 rounded ${c}`} />
+                      <span className="flex-1 truncate">{name}</span>
+                      <span className="tabular text-gray-600">{v}%</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </dl>
-            <div>
-              <p className="text-xs font-medium text-gray-500 mb-2">{L("Источники", "Manbalar", "Sources")}</p>
-              <ul className="space-y-2">
-                {sources.map(([name, v, c]) => (
-                  <li key={name} className="flex items-center gap-3 text-sm">
-                    <span className={`w-3 h-3 rounded ${c}`} />
-                    <span className="flex-1 truncate">{name}</span>
-                    <span className="tabular text-gray-600">{v}%</span>
-                  </li>
-                ))}
-              </ul>
+              <div>
+                <p className="font-pixel text-xs text-gray-500 mb-2">{L("ИИ по разделам", "Boʻlimlar boʻyicha SI", "AI by section")}</p>
+                <ul className="space-y-2">
+                  {sections.map(([name, v]) => (
+                    <li key={name} className="grid grid-cols-[96px_1fr_40px] items-center gap-3 text-sm">
+                      <span>{name}</span>
+                      <span className="h-2 rounded-full bg-gray-200 overflow-hidden">
+                        <span className="block h-full bg-blue-500" style={{ width: `${v}%` }} />
+                      </span>
+                      <span className="text-right tabular text-gray-600">{v}%</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
-            <div>
-              <p className="text-xs font-medium text-gray-500 mb-2">{L("ИИ по разделам", "Boʻlimlar boʻyicha SI", "AI by section")}</p>
-              <ul className="space-y-2">
-                {sections.map(([name, v]) => (
-                  <li key={name} className="grid grid-cols-[96px_1fr_40px] items-center gap-3 text-sm">
-                    <span>{name}</span>
-                    <span className="h-2 rounded-full bg-gray-200 overflow-hidden">
-                      <span className="block h-full bg-blue-500" style={{ width: `${v}%` }} />
-                    </span>
-                    <span className="text-right tabular text-gray-600">{v}%</span>
-                  </li>
-                ))}
-              </ul>
+            <div className="bg-gray-50 rounded-[14px] p-5 md:p-8 flex flex-col justify-center">
+              <div className="bg-surface rounded-[12px] shadow-[0_8px_32px_rgba(24,24,27,0.06)] p-5 md:p-6 text-[15px] leading-7 text-gray-800 space-y-3">
+                <p>
+                  Kichik va oʻrta biznes —{" "}
+                  <mark className="bg-[#fde68a] rounded px-0.5">mamlakat iqtisodiyotining asosiy harakatlantiruvchi kuchi hisoblanadi</mark>.
+                  Ularning barqaror rivojlanishi uchun faqat moliyaviy resurslar emas, balki aniq hisobot ham zarur.
+                </p>
+                <p>
+                  <mark className="bg-[#ddd6fe] rounded px-0.5">Xalqaro standartlarga oʻtish kadrlar tayyorlash, vaqt va resurslarni talab qiladi</mark>.
+                  Ushbu tadqiqotda standartni amalda joriy etishga toʻsqinlik qiluvchi institutsional omillar koʻrib chiqiladi.
+                </p>
+                <p>
+                  <mark className="bg-[#bfdbfe] rounded px-0.5">Standart kichik kompaniyalar uchun hisobni soddalashtiradi</mark> va hisobot tayyorlash xarajatlarini kamaytiradi.
+                </p>
+              </div>
+              <p className="text-xs text-gray-500 mt-4">
+                {L(
+                  "Подсветка совпадений по источникам. Флаги обхода (подмена букв, скрытый текст) — отдельным блоком.",
+                  "Mosliklar manbalar boʻyicha belgilanadi. Chetlab oʻtish belgilari (harf almashtirish, yashirin matn) — alohida blokda.",
+                  "Matches are highlighted by source. Bypass flags (swapped letters, hidden text) appear in a separate block.",
+                )}
+              </p>
             </div>
           </div>
-          <div className="p-5 md:p-6 text-[15px] leading-7 text-gray-800 space-y-3">
-            <p>
-              Kichik va oʻrta biznes —{" "}
-              <mark className="bg-[#fde68a] rounded px-0.5">mamlakat iqtisodiyotining asosiy harakatlantiruvchi kuchi hisoblanadi</mark>.
-              Ularning barqaror rivojlanishi uchun faqat moliyaviy resurslar emas, balki aniq hisobot ham zarur.
-            </p>
-            <p>
-              <mark className="bg-[#ddd6fe] rounded px-0.5">Xalqaro standartlarga oʻtish kadrlar tayyorlash, vaqt va resurslarni talab qiladi</mark>.
-              Ushbu tadqiqotda standartni amalda joriy etishga toʻsqinlik qiluvchi institutsional omillar koʻrib chiqiladi.
-            </p>
-            <p>
-              <mark className="bg-[#bfdbfe] rounded px-0.5">Standart kichik kompaniyalar uchun hisobni soddalashtiradi</mark> va hisobot tayyorlash xarajatlarini kamaytiradi.
-            </p>
-            <p className="text-xs text-gray-500 pt-2">
-              {L(
-                "Подсветка совпадений по источникам. Флаги обхода (подмена букв, скрытый текст) — отдельным блоком.",
-                "Mosliklar manbalar boʻyicha belgilanadi. Chetlab oʻtish belgilari (harf almashtirish, yashirin matn) — alohida blokda.",
-                "Matches are highlighted by source. Bypass flags (swapped letters, hidden text) appear in a separate block.",
-              )}
-            </p>
-          </div>
-        </div>
-      </Card>
-    </Section>
-  );
-}
+        </Card>
 
-export function LanguagesAccuracy() {
-  const { L } = useT();
-  const langs = [
-    ["Oʻzbek (lotin)", L("основной язык, ИИ и антиплагиат", "asosiy til, SI va antiplagiat", "primary language, AI and plagiarism")],
-    ["Ўзбек (кирилл)", L("ИИ и антиплагиат", "SI va antiplagiat", "AI and plagiarism")],
-    ["Русский", L("ИИ и антиплагиат", "SI va antiplagiat", "AI and plagiarism")],
-    ["English", L("ИИ и антиплагиат, отдельная модель", "SI va antiplagiat, alohida model", "AI and plagiarism, separate model")],
-  ];
-  return (
-    <Section className="!pt-0">
-      <div className="grid lg:grid-cols-2 gap-4">
-        <Card className="p-6 md:p-8">
-          <h2 className="text-xl font-semibold">{L("Языки", "Tillar", "Languages")}</h2>
-          <p className="mt-2 text-sm text-gray-600">
-            {L(
-              "Язык определяется автоматически — выбирать ничего не нужно. Смешанные тексты тоже проверяются.",
-              "Til avtomatik aniqlanadi — hech narsani tanlash shart emas. Aralash matnlar ham tekshiriladi.",
-              "We detect the language automatically, so there’s nothing to choose. Mixed texts are checked too.",
-            )}
-          </p>
-          <ul className="mt-5 divide-y border-y">
-            {langs.map(([name, note]) => (
-              <li key={name} className="flex items-center justify-between gap-4 py-3 text-sm">
-                <span className="font-medium">{name}</span>
-                <span className="text-gray-500 text-right">{note}</span>
+        <div className="theme-light lg:row-span-2 bg-[#17181b] text-white rounded-[20px] p-6 md:p-8 flex flex-col">
+          <h3 className={cardTitle}>{L("Точность — честно", "Aniqlik — ochiq", "Accuracy, honestly")}</h3>
+          <ul className="mt-5 space-y-4 text-sm leading-6 text-gray-300 flex-1">
+            {accuracy.map((t) => (
+              <li key={t} className="flex gap-3">
+                <Icon name="check" className="text-gray-500 mt-1 shrink-0" />
+                {t}
               </li>
             ))}
           </ul>
-        </Card>
-        <Card className="p-6 md:p-8">
-          <h2 className="text-xl font-semibold">{L("Точность — честно", "Aniqlik — ochiq", "Accuracy, honestly")}</h2>
-          <ul className="mt-4 space-y-3 text-sm text-gray-700">
-            <li className="flex gap-3">
-              <Icon name="check" className="text-green-600 mt-0.5" />
-              {L(
-                "Порог ИИ-детектора откалиброван на отложенной выборке узбекских и русских работ так, чтобы ложных обвинений было как можно меньше.",
-                "SI detektori chegarasi oʻzbek va rus ishlarining alohida toʻplamida yolgʻon ayblovlar iloji boricha kam boʻladigan qilib sozlangan.",
-                "The detector threshold is calibrated on a held-out set of Uzbek and Russian papers to keep false accusations as rare as possible.",
-              )}
-            </li>
-            <li className="flex gap-3">
-              <Icon name="check" className="text-green-600 mt-0.5" />
-              {L(
-                "Мы не обещаем 100%: любой детектор ошибается. Отчёт — повод для разговора, а не приговор.",
-                "Biz 100% vaʼda qilmaymiz: har qanday detektor xato qiladi. Hisobot — hukm emas, suhbat uchun sabab.",
-                "We don’t promise 100%: every detector makes mistakes. A report is a reason to talk, not a verdict.",
-              )}
-            </li>
-            <li className="flex gap-3">
-              <Icon name="check" className="text-green-600 mt-0.5" />
-              {L(
-                "Антиплагиат показывает конкретные источники и фрагменты — каждое совпадение можно проверить глазами.",
-                "Antiplagiat aniq manbalar va boʻlaklarni koʻrsatadi — har bir moslikni oʻz koʻzingiz bilan tekshirish mumkin.",
-                "The plagiarism check shows exact sources and passages, so you can verify every match yourself.",
-              )}
-            </li>
-            <li className="flex gap-3">
-              <Icon name="check" className="text-green-600 mt-0.5" />
-              {L(
-                "Работы, которые вы проверяете сами, никогда не попадают в базу сравнения.",
-                "Oʻzingiz tekshirgan ishlar hech qachon solishtirish bazasiga tushmaydi.",
-                "Papers you check for yourself are never added to the comparison database.",
-              )}
-            </li>
-          </ul>
-          <Link href="/blog/kak-rabotaet-detektor-ii" className="link inline-block mt-5">
-            {L("Как работает детектор", "Detektor qanday ishlaydi", "How the detector works")} →
+          <Link href="/blog/kak-rabotaet-detektor-ii" className="btn bg-surface text-gray-900 hover:bg-gray-200 self-start mt-6">
+            {L("Как работает детектор", "Detektor qanday ishlaydi", "How the detector works")}
           </Link>
-        </Card>
-      </div>
-    </Section>
-  );
-}
+        </div>
 
-export function AudienceBlocks() {
-  const { L } = useT();
-  return (
-    <Section className="!pt-0">
-      <div className="grid md:grid-cols-2 gap-4">
-        <Card className="p-6 md:p-8 flex flex-col">
-          <Icon name="school" className="text-blue-600" />
-          <h2 className="mt-4 text-xl font-semibold">{L("Для вузов и школ", "OTM va maktablar uchun", "For universities and schools")}</h2>
-          <p className="mt-2 text-sm text-gray-600 flex-1">
-            {L(
-              "Кабинет администратора, до 10 преподавателей на организацию, собственный репозиторий работ, настройки проверок и отчёты с QR-подлинностью.",
-              "Administrator kabineti, tashkilotga 10 tagacha oʻqituvchi, oʻz ishlar repozitoriysi, tekshiruv sozlamalari va QR-haqiqiylikka ega hisobotlar.",
-              "An admin dashboard, up to 10 teachers per organisation, your own paper repository, check settings and reports with QR authenticity.",
-            )}
-          </p>
-          <Link href="/universities" className="btn btn-secondary self-start mt-6">
-            {L("Оставить заявку", "Ariza qoldirish", "Request access")}
-          </Link>
+        <Card className="lg:col-span-2 p-2">
+          <div className="grid md:grid-cols-[1fr_1.1fr] gap-2 h-full">
+            <div className="p-4 md:p-6">
+              <h3 className={cardTitle}>{L("Языки", "Tillar", "Languages")}</h3>
+              <p className="mt-2 text-sm leading-6 text-gray-600">
+                {L(
+                  "Язык определяется автоматически — выбирать ничего не нужно. Смешанные тексты тоже проверяются.",
+                  "Til avtomatik aniqlanadi — hech narsani tanlash shart emas. Aralash matnlar ham tekshiriladi.",
+                  "We detect the language automatically, so there’s nothing to choose. Mixed texts are checked too.",
+                )}
+              </p>
+            </div>
+            <ul className="bg-gray-50 rounded-[14px] p-3 md:p-4 space-y-1.5">
+              {langs.map(([name, note], i) => (
+                <li
+                  key={name}
+                  className={`flex items-center justify-between gap-4 px-4 py-3 rounded-[10px] text-sm ${i === 0 ? "bg-gray-900 text-canvas" : "bg-surface"}`}
+                >
+                  <span className="font-medium whitespace-nowrap">{name}</span>
+                  <span className={`text-right text-xs ${i === 0 ? "text-gray-300" : "text-gray-500"}`}>{note}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </Card>
-        <Card className="p-6 md:p-8 flex flex-col">
-          <Icon name="key" className="text-blue-600" />
-          <h2 className="mt-4 text-xl font-semibold">{L("API для бизнеса", "Biznes uchun API", "API for business")}</h2>
-          <p className="mt-2 text-sm text-gray-600 flex-1">
-            {L(
-              "Встройте проверку в LMS, электронную библиотеку или сервис для студентов. REST API, вебхуки, оплата за проверку, 100 тестовых проверок бесплатно.",
-              "Tekshiruvni LMS, elektron kutubxona yoki talabalar servisiga joylang. REST API, vebxuklar, har bir tekshiruv uchun toʻlov, 100 ta test tekshiruvi bepul.",
-              "Build checks into your LMS, digital library or student service. REST API, webhooks, pay per check, 100 test checks free.",
-            )}
-          </p>
-          <Link href="/api" className="btn btn-secondary self-start mt-6">
-            {L("Документация API", "API hujjatlari", "API docs")}
-          </Link>
+
+        <Card className="p-2 flex flex-col">
+          <div className="bg-gray-50 rounded-[14px] p-5">
+            <div className="flex items-baseline justify-between text-xs text-gray-500">
+              <span>{L("Преподаватели", "Oʻqituvchilar", "Teachers")}</span>
+              <span className="tabular">7 / 10</span>
+            </div>
+            <div className="mt-3 grid grid-cols-10 gap-1.5">
+              {Array.from({ length: 10 }, (_, i) => (
+                <span key={i} className={`h-7 rounded-[6px] ${i < 7 ? "bg-gray-900" : "bg-surface"}`} />
+              ))}
+            </div>
+          </div>
+          <div className="p-4 md:p-6 flex flex-col flex-1">
+            <h3 className={cardTitle}>{L("Для вузов и школ", "OTM va maktablar uchun", "For universities and schools")}</h3>
+            <p className="mt-2 text-sm leading-6 text-gray-600 flex-1">
+              {L(
+                "Кабинет администратора, до 10 преподавателей на организацию, собственный репозиторий работ, настройки проверок и отчёты с QR-подлинностью.",
+                "Administrator kabineti, tashkilotga 10 tagacha oʻqituvchi, oʻz ishlar repozitoriysi, tekshiruv sozlamalari va QR-haqiqiylikka ega hisobotlar.",
+                "An admin dashboard, up to 10 teachers per organisation, your own paper repository, check settings and reports with QR authenticity.",
+              )}
+            </p>
+            <Link href="/universities" className="btn btn-secondary self-start mt-6">
+              {L("Оставить заявку", "Ariza qoldirish", "Request access")}
+            </Link>
+          </div>
+        </Card>
+
+        <Card className="p-2 flex flex-col">
+          <div className="bg-gray-50 rounded-[14px] p-5 font-mono text-[13px] leading-6 text-gray-600 overflow-hidden">
+            <div className="whitespace-nowrap"><span className="text-blue-600">POST</span> /api/v1/checks</div>
+            <div className="whitespace-nowrap text-gray-400">→ 200</div>
+            <div className="whitespace-nowrap">{"{ "}<span className="text-gray-900">&quot;matches&quot;</span>: 18, <span className="text-gray-900">&quot;ai&quot;</span>: 34 {"}"}</div>
+          </div>
+          <div className="p-4 md:p-6 flex flex-col flex-1">
+            <h3 className={cardTitle}>{L("API для бизнеса", "Biznes uchun API", "API for business")}</h3>
+            <p className="mt-2 text-sm leading-6 text-gray-600 flex-1">
+              {L(
+                "Встройте проверку в LMS, электронную библиотеку или сервис для студентов. REST API, вебхуки, оплата за проверку, 100 тестовых проверок бесплатно.",
+                "Tekshiruvni LMS, elektron kutubxona yoki talabalar servisiga joylang. REST API, vebxuklar, har bir tekshiruv uchun toʻlov, 100 ta test tekshiruvi bepul.",
+                "Build checks into your LMS, digital library or student service. REST API, webhooks, pay per check, 100 test checks free.",
+              )}
+            </p>
+            <Link href="/api" className="btn btn-secondary self-start mt-6">
+              {L("Документация API", "API hujjatlari", "API docs")}
+            </Link>
+          </div>
         </Card>
       </div>
     </Section>
@@ -257,23 +267,49 @@ export function Faq() {
       ),
     ],
   ];
+  const groups: [string, number[]][] = [
+    [L("Проверка", "Tekshiruv", "Checking"), [0, 2]],
+    [L("Данные", "Maʼlumotlar", "Your data"), [1]],
+    [L("Оплата", "Toʻlov", "Payment"), [3, 4]],
+  ];
   const [open, setOpen] = useState<number | null>(0);
+  let n = 0;
   return (
     <Section id="faq">
-      <SectionHead title={L("Частые вопросы", "Koʻp beriladigan savollar", "FAQ")} />
-      <div className="max-w-3xl border-t">
-        {items.map(([q, a], i) => (
-          <div key={q} className="border-b">
-            <button
-              type="button"
-              onClick={() => setOpen(open === i ? null : i)}
-              aria-expanded={open === i}
-              className="w-full flex items-center justify-between gap-4 py-4 text-left text-base font-medium"
-            >
-              {q}
-              <Icon name="chevron" className={`text-gray-400 transition-transform ${open === i ? "rotate-180" : ""}`} />
-            </button>
-            {open === i && <p className="pb-5 -mt-1 text-sm text-gray-600 max-w-2xl">{a}</p>}
+      <SectionHead
+        title={L("Частые вопросы", "Koʻp beriladigan savollar", "Frequently asked questions")}
+        lead={L("Коротко о проверке, ваших данных и оплате.", "Tekshiruv, maʼlumotlaringiz va toʻlov haqida qisqacha.", "The short version on checks, your data and payment.")}
+      />
+      <div className="max-w-3xl mx-auto space-y-6">
+        {groups.map(([title, idx]) => (
+          <div key={title}>
+            <p className="font-pixel text-xs text-gray-500 mb-2 px-1">{title}</p>
+            <div className="space-y-2">
+              {idx.map((i) => {
+                const [q, a] = items[i];
+                const num = String(++n).padStart(2, "0");
+                const isOpen = open === i;
+                return (
+                  <div key={q} className="bg-surface rounded-[20px]">
+                    <button
+                      type="button"
+                      onClick={() => setOpen(isOpen ? null : i)}
+                      aria-expanded={isOpen}
+                      className="w-full flex items-center gap-4 px-5 md:px-6 py-4 md:py-5 text-left"
+                    >
+                      <span className="font-pixel text-sm text-gray-400 tabular w-6 shrink-0">{num}</span>
+                      <span className={`flex-1 text-base ${isOpen ? "text-gray-900 font-medium" : "text-gray-700"}`}>{q}</span>
+                      <Icon name="plus" className={`!w-[18px] !h-[18px] shrink-0 transition-transform duration-200 ${isOpen ? "rotate-45 text-gray-900" : "text-gray-400"}`} />
+                    </button>
+                    <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                      <div className="overflow-hidden">
+                        <p className="pl-[60px] md:pl-[64px] pr-5 md:pr-12 pb-5 md:pb-6 -mt-1 text-sm leading-6 text-gray-600">{a}</p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         ))}
       </div>
@@ -282,25 +318,23 @@ export function Faq() {
 }
 
 export function BlogTeaser() {
-  const { L, lang, date } = useT();
+  const { L } = useT();
   return (
     <Section className="!pt-0">
-      <div className="flex items-end justify-between gap-4 mb-6">
-        <h2 className="text-[26px] md:text-[32px] leading-tight font-semibold tracking-tight">{L("Из блога", "Blogdan", "From the blog")}</h2>
-        <Link href="/blog" className="link">
-          {L("Все статьи", "Barcha maqolalar", "All posts")} →
-        </Link>
-      </div>
-      <div className="grid md:grid-cols-3 gap-4">
-        {POSTS.map((p) => (
-          <Link key={p.slug} href={`/blog/${p.slug}`} className="group bg-white border rounded-2xl p-5 hover:border-gray-300 transition-colors">
-            <p className="text-xs text-gray-500">
-              {date(p.date, { day: "numeric", month: "long" })} · {p.minutes} {L("мин", "daq", "min")}
-            </p>
-            <p className="mt-2 text-base font-semibold group-hover:text-blue-700">{p.title[lang]}</p>
-            <p className="mt-2 text-sm text-gray-600">{p.excerpt[lang]}</p>
-          </Link>
+      <SectionHead
+        title={L("Из блога", "Blogdan", "From the blog")}
+        lead={L("Об академической честности, ИИ и проверке работ.", "Akademik halollik, SI va ishlarni tekshirish haqida.", "On academic integrity, AI and checking written work.")}
+      />
+      <div className="grid md:grid-cols-3 gap-3">
+        {POSTS.map((p, i) => (
+          <BlogCard key={p.slug} post={p} dark={i === 0} />
         ))}
+      </div>
+      <div className="mt-8 text-center">
+        <Link href="/blog" className="btn btn-secondary h-10 px-5">
+          {L("Все статьи", "Barcha maqolalar", "All posts")}
+          <span aria-hidden>→</span>
+        </Link>
       </div>
     </Section>
   );

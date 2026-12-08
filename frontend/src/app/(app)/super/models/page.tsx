@@ -117,7 +117,7 @@ export default function ModelsPage() {
       </PageHeader>
 
       <div className="grid md:grid-cols-2 gap-px bg-gray-200 border-b">
-        <div className="bg-white px-4 md:px-6 py-4">
+        <div className="bg-surface px-4 md:px-6 py-4">
           <p className="text-xs text-gray-500">{t("ИИ-детектор")}</p>
           <p className="mt-1.5 text-base font-semibold">{activeAi?.version ?? t("Нет активной версии")}</p>
           {activeAi && (
@@ -130,7 +130,7 @@ export default function ModelsPage() {
             </p>
           )}
         </div>
-        <div className="bg-white px-4 md:px-6 py-4">
+        <div className="bg-surface px-4 md:px-6 py-4">
           <p className="text-xs text-gray-500">{t("Детектор машинного перевода")}</p>
           <p className="mt-1.5 text-base font-semibold">{activeMt?.version ?? t("Нет активной версии")}</p>
           <p className="mt-0.5 text-xs text-gray-500">{activeMt ? activeMt.description : t("используется heuristic-v0")}</p>

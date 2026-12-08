@@ -66,7 +66,7 @@ export default function ApiKeysPage() {
 
       <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-5">
       {/* Key status */}
-      <div className="bg-white border rounded-xl p-5">
+      <div className="bg-surface border rounded-xl p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-gray-700 mb-2">{t("Ключ организации")}</p>
@@ -105,7 +105,7 @@ export default function ApiKeysPage() {
               {t("Скопируйте ключ, он показывается только один раз")}
             </p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 font-mono text-xs bg-white border rounded px-2 py-1.5 break-all">
+              <code className="flex-1 font-mono text-xs bg-surface border rounded px-2 py-1.5 break-all">
                 {newKey}
               </code>
               <button
@@ -123,7 +123,7 @@ export default function ApiKeysPage() {
       </div>
 
       {/* Code example */}
-      <div className="bg-white border rounded-xl p-5">
+      <div className="bg-surface border rounded-xl p-5">
         <h2 className="font-semibold text-base mb-3">{t("Пример запроса")}</h2>
         <pre className="bg-gray-50 border rounded-lg p-3 text-xs font-mono overflow-x-auto whitespace-pre">
 {`curl -X POST ${apiBase}/api/v1/checks \\
@@ -136,7 +136,7 @@ export default function ApiKeysPage() {
       </div>
 
       {/* Endpoints */}
-      <div className="bg-white border rounded-xl p-5">
+      <div className="bg-surface border rounded-xl p-5">
         <h2 className="font-semibold text-base mb-3">{t("Эндпоинты")}</h2>
         <div className="space-y-2">
           {[

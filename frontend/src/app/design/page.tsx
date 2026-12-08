@@ -104,7 +104,7 @@ function open(path: string, presetKey: string | null) {
 
 function Group({ title, screens, preset }: { title: string; screens: Screen[]; preset: string | null }) {
   return (
-    <section className="bg-white border rounded-2xl p-5">
+    <section className="bg-surface border rounded-2xl p-5">
       <h2 className="text-sm font-semibold mb-3">{title}</h2>
       <ul className="space-y-1">
         {screens.map(([path, label]) => (
@@ -132,7 +132,7 @@ export default function DesignMapPage() {
     <div className="min-h-screen max-w-5xl mx-auto px-4 py-10">
       <div className="flex items-center justify-between mb-2">
         <Logo className="h-8" />
-        <LangSwitch className="w-[156px]" />
+        <LangSwitch />
       </div>
       <h1 className="mt-6 text-[28px] font-semibold tracking-tight">Карта экранов</h1>
       <p className="mt-2 text-sm text-gray-600 max-w-2xl">

@@ -2,6 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Темы: палитра через CSS-переменные (rgb-тройки) ─────────────────── */
+:root,
+.theme-light,
+.dark .hero-shell {
+  --canvas: 244 244 245;
+  --surface: 255 255 255;
+  --gray-50: 248 248 249;
+  --gray-100: 241 241 243;
+  --gray-200: 230 230 233;
+  --gray-300: 211 212 216;
+  --gray-400: 115 117 125;
+  --gray-500: 98 100 108;
+  --gray-600: 75 77 84;
+  --gray-700: 54 56 62;
+  --gray-800: 38 39 44;
+  --gray-900: 23 24 27;
+  --blue-50: 242 243 252;
+  --blue-100: 228 230 249;
+  --blue-200: 206 210 243;
+  --blue-700: 69 80 182;
+  --blue-800: 56 65 153;
+}
+.dark {
+  color-scheme: dark;
+  --canvas: 14 15 17;
+  --surface: 26 27 31;
+  --gray-50: 32 33 38;
+  --gray-100: 38 39 44;
+  --gray-200: 48 49 55;
+  --gray-300: 64 66 73;
+  --gray-400: 132 134 143;
+  --gray-500: 150 152 161;
+  --gray-600: 178 180 188;
+  --gray-700: 206 207 213;
+  --gray-800: 228 229 232;
+  --gray-900: 244 244 245;
+  --blue-50: 30 33 64;
+  --blue-100: 38 43 86;
+  --blue-200: 52 59 122;
+  --blue-700: 160 168 240;
+  --blue-800: 190 196 245;
+}
+.dark .theme-light {
+  color-scheme: light;
+}
+/* Цветные подложки и тексты статусов в тёмной теме (кроме светлых островков) */
+.dark mark { color: #17181b; }
+.dark .bg-amber-50:not(.theme-light *, .hero-shell *) { background-color: rgb(120 80 10 / 0.22); }
+.dark .bg-amber-100:not(.theme-light *, .hero-shell *) { background-color: rgb(120 80 10 / 0.35); }
+.dark .bg-green-50:not(.theme-light *, .hero-shell *) { background-color: rgb(20 110 60 / 0.22); }
+.dark .bg-green-100:not(.theme-light *, .hero-shell *) { background-color: rgb(20 110 60 / 0.35); }
+.dark .bg-red-50:not(.theme-light *, .hero-shell *) { background-color: rgb(160 30 30 / 0.22); }
+.dark .bg-red-100:not(.theme-light *, .hero-shell *) { background-color: rgb(160 30 30 / 0.35); }
+.dark .text-amber-700:not(.theme-light *, .hero-shell *) { color: #f2b04a; }
+.dark .text-amber-800:not(.theme-light *, .hero-shell *) { color: #f5c26e; }
+.dark .text-green-700:not(.theme-light *, .hero-shell *) { color: #4cc98a; }
+.dark .text-green-800:not(.theme-light *, .hero-shell *) { color: #6fd8a2; }
+.dark .text-red-700:not(.theme-light *, .hero-shell *) { color: #f27a7a; }
+.dark input[type="checkbox"]:not(:checked) { background: rgb(var(--surface)); border-color: rgb(var(--gray-400)); }
+.dark img[alt="Markly"]:not(.theme-light *, .hero-shell *) { filter: brightness(0) invert(1); }
+
 @layer base {
   body {
     font-size: 13px;
@@ -89,13 +150,25 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg text-sm font-medium whitespace-nowrap transition-colors disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 h-9 px-4 rounded-[12px] text-sm font-medium whitespace-nowrap select-none transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none;
   }
   .btn-primary {
-    @apply bg-blue-600 text-white shadow-sm hover:bg-blue-700;
+    @apply bg-blue-600 text-white hover:bg-[#4550b6];
   }
   .btn-secondary {
-    @apply bg-white text-gray-800 border shadow-sm hover:bg-gray-50;
+    @apply bg-gray-200/70 text-gray-900 hover:bg-gray-200;
+  }
+  .btn-outline {
+    @apply bg-transparent text-gray-900 border border-gray-200 hover:bg-gray-100;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-gray-700 hover:bg-gray-200/70 hover:text-gray-900;
+  }
+  .btn-danger {
+    @apply bg-red-600 text-white hover:bg-red-700;
+  }
+  .btn-icon {
+    @apply w-9 px-0;
   }
   .data-table {
     @apply w-full text-sm;
@@ -121,7 +194,7 @@
     @apply py-10 text-center text-gray-500;
   }
   .field {
-    @apply w-full min-h-9 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200;
+    @apply w-full min-h-9 px-3 py-2 bg-gray-100 rounded-[12px] text-sm transition-[background-color,box-shadow] hover:bg-gray-200/70 focus:outline-none focus:bg-surface focus:ring-2 focus:ring-blue-500;
   }
   .field-label {
     @apply block text-xs font-medium text-gray-600 mb-1.5;
@@ -138,7 +211,33 @@
   .form-block > * {
     max-width: 640px;
   }
+  .footer-wordmark {
+    margin-top: 0.5rem;
+    margin-bottom: -0.18em;
+    text-align: center;
+    font-size: clamp(96px, 26vw, 360px);
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -0.06em;
+    color: transparent;
+    background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.55) 0 2px, transparent 2px 7px);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent 92%);
+    mask-image: linear-gradient(180deg, #000 10%, transparent 92%);
+  }
   .section-title {
     @apply px-4 md:px-6 h-11 flex items-center justify-between border-b text-base font-semibold;
   }
+}
+
+/* Тёмная тема: первый экран — чёрный фон с синим и оранжевым свечением, как в презентации */
+.dark .hero-shell {
+  color-scheme: light;
+  background-color: #07080d;
+  background-image:
+    radial-gradient(55% 75% at 8% 18%, rgba(36, 72, 235, 0.95) 0%, rgba(36, 72, 235, 0) 70%),
+    radial-gradient(45% 60% at 96% 92%, rgba(242, 122, 48, 0.95) 0%, rgba(242, 122, 48, 0) 70%),
+    radial-gradient(35% 45% at 70% 8%, rgba(30, 58, 220, 0.55) 0%, rgba(30, 58, 220, 0) 70%),
+    radial-gradient(30% 40% at 18% 95%, rgba(242, 122, 48, 0.45) 0%, rgba(242, 122, 48, 0) 70%);
 }

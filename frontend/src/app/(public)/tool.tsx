@@ -26,9 +26,12 @@ function countWords(s: string) {
 }
 
 export function Captcha({ config, onToken }: { config: PublicConfig["captcha"]; onToken: (t: string) => void }) {
-  const { L } = useT();
   const box = useRef<HTMLDivElement>(null);
-  const [checked, setChecked] = useState(false);
+
+  // Без Turnstile (тест) проверку не показываем: токен выдаём сразу
+  useEffect(() => {
+    if (config.provider !== "turnstile") onToken("mock-ok");
+  }, [config.provider, onToken]);
 
   useEffect(() => {
     if (config.provider !== "turnstile" || !config.site_key || !box.current) return;
@@ -48,21 +51,7 @@ export function Captcha({ config, onToken }: { config: PublicConfig["captcha"]; 
   }, [config, onToken]);
 
   if (config.provider === "turnstile") return <div ref={box} />;
-
-  return (
-    <label className="inline-flex items-center gap-2 h-9 px-3 rounded-lg border bg-white text-sm text-gray-700 cursor-pointer select-none">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => {
-          setChecked(e.target.checked);
-          onToken(e.target.checked ? "mock-ok" : "");
-        }}
-      />
-      {L("Я не робот", "Men robot emasman", "I’m not a robot")}
-      <span className="text-xs text-gray-400">{L("тест", "test", "test")}</span>
-    </label>
-  );
+  return null;
 }
 
 function tone(p: number) {
@@ -115,7 +104,13 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
   const max = config.demo.max_words;
   const single = config.packages?.find((p) => p.code === "single")?.price ?? 20000;
   const limitReached = remaining === 0;
-  const canRun = !busy && !limitReached && !!captcha && (file ? true : words >= 40);
+  const ready = file ? true : words >= 40;
+  const canRun = !busy && !limitReached && !!captcha && ready;
+
+  // Проверка на робота — только когда есть что проверять; спрятали — токен сбрасываем
+  useEffect(() => {
+    if (!ready) setCaptcha("");
+  }, [ready]);
 
   function errorText(e: unknown) {
     const code = e instanceof ApiError ? e.message : "";
@@ -179,9 +174,9 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
     : "";
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-4 text-gray-900">
       <div
-        className={`bg-white border rounded-2xl shadow-sm transition-colors ${drag ? "border-blue-400 ring-4 ring-blue-100" : ""}`}
+        className={`bg-surface rounded-[20px] shadow-[0_4px_32px_rgba(24,24,27,0.06)] transition-shadow ${drag ? "ring-2 ring-blue-300" : ""}`}
         onDragOver={(e) => {
           e.preventDefault();
           setDrag(true);
@@ -219,23 +214,15 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
               setResult(null);
             }}
             aria-label={L("Текст для проверки", "Tekshiriladigan matn", "Text to check")}
-            placeholder={
-              mode === "ai"
-                ? L(
-                    "Вставьте текст работы — от 40 слов. Язык определим сами: узбекский, русский или английский.",
-                    "Ish matnini joylashtiring — kamida 40 soʻz. Tilni oʻzimiz aniqlaymiz: oʻzbek, rus yoki ingliz.",
-                    "Paste your text, at least 40 words. We detect the language ourselves: Uzbek, Russian or English.",
-                  )
-                : L(
-                    "Вставьте текст работы — бесплатно покажем долю ИИ, а полный отчёт с антиплагиатом можно получить за 20 000 сум.",
-                    "Ish matnini joylashtiring — SI ulushini bepul koʻrsatamiz, antiplagiatli toʻliq hisobot 20 000 soʻm.",
-                    "Paste your text. The AI share is free; the full report with the plagiarism check costs 20,000 UZS.",
-                  )
-            }
-            className="w-full min-h-[220px] md:min-h-[260px] p-5 bg-transparent resize-y rounded-t-2xl text-base leading-7 focus:outline-none"
+            placeholder={L(
+              "Вставьте текст или перетащите файл — DOCX, PDF, TXT",
+              "Matnni joylashtiring yoki faylni shu yerga tashlang — DOCX, PDF, TXT",
+              "Paste your text or drop a file here: DOCX, PDF, TXT",
+            )}
+            className="w-full min-h-[220px] md:min-h-[260px] md:h-[calc(100svh-var(--hero-chrome,470px))] p-5 bg-transparent resize-y rounded-t-[20px] text-base leading-7 focus:outline-none"
           />
         )}
-        <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-t bg-gray-50 rounded-b-2xl">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3 bg-gray-50 rounded-b-[20px]">
           <input
             ref={fileInput}
             type="file"
@@ -246,38 +233,42 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
               e.target.value = "";
             }}
           />
-          <button type="button" className="btn btn-secondary" onClick={() => fileInput.current?.click()}>
-            <Icon name="upload" className="!w-4 !h-4" />
-            {L("Загрузить файл", "Fayl yuklash", "Upload file")}
+          <button
+            type="button"
+            onClick={() => fileInput.current?.click()}
+            aria-label={L("Загрузить файл DOCX, PDF или TXT", "DOCX, PDF yoki TXT fayl yuklash", "Upload a DOCX, PDF or TXT file")}
+            title={L("Загрузить файл · DOCX, PDF, TXT", "Fayl yuklash · DOCX, PDF, TXT", "Upload file · DOCX, PDF, TXT")}
+            className="btn btn-secondary btn-icon shrink-0"
+          >
+            <Icon name="plus" className="!w-[18px] !h-[18px]" />
           </button>
-          <span className="text-xs text-gray-500">DOCX · PDF · TXT</span>
           {!file && (
             <span className={`text-xs tabular ${words > max ? "text-amber-700" : "text-gray-500"}`}>
-              {num(words)} / {num(max)} {L("слов", "soʻz", "words")}
+              {words === 0
+                ? L(`Макс. ${num(max)} слов`, `Maks. ${num(max)} soʻz`, `Max ${num(max)} words`)
+                : `${num(words)} / ${num(max)} ${L("слов", "soʻz", "words")}`}
             </span>
           )}
           <div className="flex-1" />
-          <Captcha config={config.captcha} onToken={setCaptcha} />
+          {remaining !== null && remaining > 0 && remaining < config.demo.daily_limit && (
+            <span className="text-xs text-gray-500 tabular">
+              {L(
+                `Осталось ${remaining} из ${config.demo.daily_limit} сегодня`,
+                `Bugun ${config.demo.daily_limit} tadan ${remaining} ta qoldi`,
+                `${remaining} of ${config.demo.daily_limit} left today`,
+              )}
+            </span>
+          )}
+          {ready && <Captcha config={config.captcha} onToken={setCaptcha} />}
           <button type="button" className="btn btn-primary h-9 px-4" disabled={!canRun} onClick={submit}>
             {busy ? L("Проверяем…", "Tekshirilmoqda…", "Checking…") : L("Проверить на ИИ", "SI ga tekshirish", "Check for AI")}
           </button>
         </div>
       </div>
 
-      <p className="text-xs text-gray-500 px-1">
-        {L(
-          `Бесплатно, без регистрации: общий % ИИ, до ${max} слов, ${config.demo.daily_limit} проверки в день.`,
-          `Bepul, roʻyxatdan oʻtmasdan: umumiy SI %, ${max} tagacha soʻz, kuniga ${config.demo.daily_limit} ta tekshiruv.`,
-          `Free, no sign-up: overall AI %, up to ${max} words, ${config.demo.daily_limit} checks a day.`,
-        )}
-        {remaining !== null && (
-          <> {L(`Осталось сегодня: ${remaining}.`, `Bugun qoldi: ${remaining}.`, `Left today: ${remaining}.`)}</>
-        )}{" "}
-        {L("Текст не сохраняется.", "Matn saqlanmaydi.", "We don’t store your text.")}
-      </p>
 
       {words > max && !file && !result && (
-        <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+        <p className="text-sm text-amber-800 bg-amber-50 rounded-[12px] px-3 py-2">
           {L(
             `Бесплатно проверим первые ${max} слов. Вся работа целиком — в глубоком отчёте.`,
             `Birinchi ${max} ta soʻzni bepul tekshiramiz. Butun ish — chuqur hisobotda.`,
@@ -287,13 +278,13 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
       )}
 
       {error && (
-        <div role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-red-700 bg-red-50 rounded-[12px] px-3 py-2">
           {error}
         </div>
       )}
 
       {result && t && (
-        <div className="bg-white border rounded-2xl overflow-hidden" aria-live="polite">
+        <div className="bg-surface rounded-[20px] shadow-[0_4px_32px_rgba(24,24,27,0.06)] overflow-hidden" aria-live="polite">
           <div className="p-5 md:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
             <div className="relative w-[132px] h-[132px] shrink-0">
               <Gauge value={result.ai_percent} />
@@ -323,13 +314,15 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
             </div>
           </div>
 
-          <div className="relative border-t bg-gray-50">
-            <div aria-hidden className="p-5 md:p-6 grid gap-3 blur-[3px] select-none pointer-events-none opacity-70">
+          <div className="grid bg-gray-50 overflow-hidden">
+            <div aria-hidden className="[grid-area:1/1] p-5 md:p-6 grid content-center gap-3 blur-[3px] select-none pointer-events-none opacity-70">
               {[
                 [L("Введение", "Kirish", "Introduction"), 64],
                 [L("Глава 1", "1-bob", "Chapter 1"), 22],
                 [L("Глава 2", "2-bob", "Chapter 2"), 41],
                 [L("Заключение", "Xulosa", "Conclusion"), 78],
+                [L("Список литературы", "Adabiyotlar", "References"), 9],
+                [L("Приложение", "Ilova", "Appendix"), 31],
               ].map(([label, v]) => (
                 <div key={String(label)} className="grid grid-cols-[110px_1fr_48px] items-center gap-3 text-sm">
                   <span>{label}</span>
@@ -340,8 +333,8 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
                 </div>
               ))}
             </div>
-            <div className="absolute inset-0 flex items-center justify-center p-4">
-              <div className="bg-white border rounded-2xl shadow-sm p-5 max-w-lg w-full">
+            <div className="[grid-area:1/1] relative flex items-center justify-center px-4 py-8 md:py-10">
+              <div className="bg-surface rounded-[20px] shadow-[0_8px_32px_rgba(24,24,27,0.10)] p-5 max-w-lg w-full">
                 <div className="flex items-start gap-3">
                   <Icon name="lock" className="text-blue-600 mt-0.5" />
                   <div className="flex-1">
@@ -366,20 +359,11 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
         </div>
       )}
 
-      <p className="text-sm text-gray-700 px-1">
+      <p className="text-sm px-1 text-center text-gray-700 dark:text-white/70">
         {L("Вы преподаватель?", "Siz oʻqituvchimisiz?", "Are you a teacher?")}{" "}
-        <Link href="/register?type=teacher" className="link">
+        <Link href="/register?type=teacher" className="link dark:text-white dark:underline dark:underline-offset-4 dark:decoration-white/40 dark:hover:decoration-white">
           {L("Проверки бесплатно", "Tekshiruvlar bepul", "Checks are free")}
         </Link>
-        <span className="text-gray-500">
-          {" "}
-          ·{" "}
-          {L(
-            `${config.limits?.teacher_free_weekly ?? 10} полных проверок в неделю после подтверждения.`,
-            `Tasdiqlangandan keyin haftasiga ${config.limits?.teacher_free_weekly ?? 10} ta toʻliq tekshiruv.`,
-            `${config.limits?.teacher_free_weekly ?? 10} full checks a week once you’re verified.`,
-          )}
-        </span>
       </p>
     </div>
   );

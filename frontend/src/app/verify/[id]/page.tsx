@@ -44,8 +44,8 @@ export default function VerifyPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
-      <LangSwitch className="fixed top-4 right-4 w-[168px]" />
-      <div className="bg-white border rounded-2xl shadow-sm p-8 max-w-md w-full space-y-5">
+      <LangSwitch className="fixed top-4 right-4 z-30" />
+      <div className="bg-surface border rounded-2xl shadow-sm p-8 max-w-md w-full space-y-5">
         <div className="text-center">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-blue-50 mb-3">
             <span className="text-2xl">🔍</span>

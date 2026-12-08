@@ -49,7 +49,7 @@ export default function AuditPage() {
           value={actionFilter}
           onChange={(e) => setActionFilter(e.target.value)}
           aria-label={t("Действие")}
-          className="h-8 border rounded-lg px-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-200"
+          className="h-8 border rounded-lg px-2 text-sm text-gray-700 bg-surface focus:outline-none focus:ring-2 focus:ring-blue-200"
         >
           <option value="">{t("Все действия")}</option>
           {Object.entries(ACTION_LABELS).map(([key, label]) => (

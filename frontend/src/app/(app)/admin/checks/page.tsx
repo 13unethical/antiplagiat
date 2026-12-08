@@ -82,7 +82,7 @@ export default function AdminChecksPage() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label={t("Статус")}
-          className="h-8 border rounded-lg px-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-200"
+          className="h-8 border rounded-lg px-2 text-sm text-gray-700 bg-surface focus:outline-none focus:ring-2 focus:ring-blue-200"
         >
           <option value="">{t("Все статусы")}</option>
           <option value="done">{t("Готово")}</option>

@@ -5,6 +5,8 @@ export interface Post {
   slug: string;
   date: string;
   minutes: number;
+  category: Tri;
+  cover: string;
   title: Tri;
   excerpt: Tri;
   body: { ru: string[]; uz: string[]; en: string[] };
@@ -13,6 +15,8 @@ export interface Post {
 export const POSTS: Post[] = [
   {
     slug: "kak-rabotaet-detektor-ii",
+    category: { ru: "ИИ-детектор", uz: "SI detektori", en: "AI detector" },
+    cover: "34%",
     date: "2026-12-02",
     minutes: 5,
     title: {
@@ -57,6 +61,8 @@ export const POSTS: Post[] = [
   },
   {
     slug: "antiplagiat-dlya-uzbekskogo",
+    category: { ru: "Антиплагиат", uz: "Antiplagiat", en: "Plagiarism" },
+    cover: "Oʻ Ў",
     date: "2026-11-25",
     minutes: 4,
     title: {
@@ -101,6 +107,8 @@ export const POSTS: Post[] = [
   },
   {
     slug: "proverka-rabot-za-10-minut",
+    category: { ru: "Преподавателям", uz: "Oʻqituvchilarga", en: "For teachers" },
+    cover: "10:00",
     date: "2026-11-18",
     minutes: 3,
     title: {

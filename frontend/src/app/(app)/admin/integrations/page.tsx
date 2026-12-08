@@ -184,7 +184,7 @@ export default function IntegrationsPage() {
               type="button"
               onClick={() => setTab(t.id)}
               className={`px-3 py-1.5 text-sm rounded-lg ${
-                tab === t.id ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                tab === t.id ? "bg-gray-900 text-canvas" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
               }`}
             >
               {t.label}
@@ -197,7 +197,7 @@ export default function IntegrationsPage() {
         ) : (
           <>
             {/* Shared secrets strip */}
-            <div className="bg-white border rounded-xl p-5 space-y-3">
+            <div className="bg-surface border rounded-xl p-5 space-y-3">
               <h2 className="font-semibold text-base">Доступ для LMS</h2>
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-600">
                 <span>
@@ -229,7 +229,7 @@ export default function IntegrationsPage() {
               {newSecret && (
                 <div className="p-3 bg-gray-50 border rounded-lg">
                   <p className="text-sm font-medium mb-2">Скопируйте секрет — показывается один раз</p>
-                  <code className="block font-mono text-xs break-all bg-white border rounded px-2 py-1.5">
+                  <code className="block font-mono text-xs break-all bg-surface border rounded px-2 py-1.5">
                     {newSecret}
                   </code>
                 </div>
@@ -237,7 +237,7 @@ export default function IntegrationsPage() {
             </div>
 
             {tab === "moodle" && (
-              <div className="bg-white border rounded-xl p-5 space-y-4 text-sm">
+              <div className="bg-surface border rounded-xl p-5 space-y-4 text-sm">
                 <h2 className="font-semibold text-base">Moodle 4.x — плагин plagiarism_antiplagiat</h2>
                 <ol className="list-decimal pl-5 space-y-2 text-gray-700">
                   <li>
@@ -271,7 +271,7 @@ export default function IntegrationsPage() {
 
             {tab === "canvas" && (
               <div className="space-y-5">
-                <div className="bg-white border rounded-xl p-5 space-y-4 text-sm">
+                <div className="bg-surface border rounded-xl p-5 space-y-4 text-sm">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <h2 className="font-semibold text-base">Canvas LTI 1.3</h2>
                     <button type="button" onClick={downloadCanvasJson} className="btn btn-secondary">
@@ -300,7 +300,7 @@ export default function IntegrationsPage() {
                   </dl>
                 </div>
 
-                <form onSubmit={createPlatform} className="bg-white border rounded-xl p-5 space-y-3">
+                <form onSubmit={createPlatform} className="bg-surface border rounded-xl p-5 space-y-3">
                   <h3 className="font-semibold text-sm">Зарегистрировать платформу</h3>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {(
@@ -332,7 +332,7 @@ export default function IntegrationsPage() {
                 </form>
 
                 {data.platforms.length > 0 && (
-                  <div className="bg-white border rounded-xl p-5 space-y-3">
+                  <div className="bg-surface border rounded-xl p-5 space-y-3">
                     <h3 className="font-semibold text-sm">Платформы</h3>
                     <ul className="space-y-2 text-sm">
                       {data.platforms.map((p) => (
@@ -363,7 +363,7 @@ export default function IntegrationsPage() {
                 )}
 
                 {data.recent_submissions.length > 0 && (
-                  <div className="bg-white border rounded-xl p-5 space-y-3">
+                  <div className="bg-surface border rounded-xl p-5 space-y-3">
                     <h3 className="font-semibold text-sm">Последние LMS-проверки</h3>
                     <ul className="space-y-2 text-xs text-gray-700">
                       {data.recent_submissions.map((s) => (
@@ -397,7 +397,7 @@ export default function IntegrationsPage() {
             )}
 
             {tab === "api" && (
-              <div className="bg-white border rounded-xl p-5 space-y-4 text-sm">
+              <div className="bg-surface border rounded-xl p-5 space-y-4 text-sm">
                 <h2 className="font-semibold text-base">Свой сайт / портал вуза</h2>
                 <p className="text-gray-700">
                   Server-to-server: отправляете файл на API с ключом организации и{" "}

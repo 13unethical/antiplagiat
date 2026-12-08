@@ -33,9 +33,9 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const inputCls =
-  "w-full h-9 border border-gray-300 rounded-lg px-3 text-sm bg-white transition-colors hover:border-gray-400/60 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:bg-gray-50 disabled:text-gray-600";
+  "w-full h-9 border border-gray-300 rounded-lg px-3 text-sm bg-surface transition-colors hover:border-gray-400/60 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:bg-gray-50 disabled:text-gray-600";
 const labelCls = "block text-xs font-medium text-gray-600 mb-1.5";
-const cardCls = "bg-white border rounded-xl";
+const cardCls = "bg-surface border rounded-xl";
 const checkCls = "flex items-start gap-2.5 cursor-pointer text-sm text-gray-800 [&>input]:mt-0.5";
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
