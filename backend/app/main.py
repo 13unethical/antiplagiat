@@ -59,19 +59,24 @@ async def _startup_corpus() -> None:
                     await asyncio.wait_for(seed_and_load(db), timeout=20)
                 except asyncio.TimeoutError:
                     log.warning("Corpus startup timed out after 20s — continuing")
-                cutoff = datetime.now(timezone.utc) - timedelta(minutes=2)
-                stuck = (
-                    await db.execute(
-                        select(Check.id).where(
-                            Check.status == "processing",
-                            Check.created_at < cutoff,
-                        )
+        async with AsyncSessionLocal() as db:
+            cutoff = datetime.now(timezone.utc) - timedelta(minutes=2)
+            stuck = (
+                await db.execute(
+                    select(Check.id).where(
+                        Check.status == "processing",
+                        Check.created_at < cutoff,
                     )
-                ).scalars().all()
-            for cid in stuck:
-                enqueue_check(cid)
-            if stuck:
-                log.info("Re-queued %d stuck checks", len(stuck))
+                )
+            ).scalars().all()
+        for cid in stuck:
+            if not enqueue_check(cid) and settings.ENV.lower() != "production":
+                # dev без Redis: дообрабатываем в этом процессе
+                from app.services.processor import process_check
+
+                asyncio.create_task(process_check(cid))
+        if stuck:
+            log.info("Re-queued %d stuck checks", len(stuck))
         # семантику индексируем в фоне, чтобы не держать старт сервера
         if os.environ.get("SKIP_SEMANTIC_STARTUP", "1") != "0":
             log.info("Skipping semantic startup index (SKIP_SEMANTIC_STARTUP)")

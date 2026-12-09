@@ -16,6 +16,7 @@
 | ИИ | ru/uz: xlmr-v6-int8 (thr ru 0.9554 / uz-Latn 0.9718); en: DocMaxxing thr 0.35 |
 | Бэкап | прод postgres timer **disabled**; Mac B2 **не гоняли** |
 | Отчёт | `reports/status_2026-12-06.md` |
+| Публичный сайт v2 | ветка `feature/public-site-v2` — **только локально**, на прод не деплоили (ждёт OK) |
 
 **Цифры index (06.12 eve):** 1.195M pages (FW uzn_Latn 663k · wiki uz 350k · crawl 171k · CC 6k · FW rus 4.8k; **uzn_Cyrl=0**) · Qdrant 2.64M · embed backlog ~90k · queue 3.17M · disk **312G/2.0T** · boot 61G/232G · VM `custom-12-24576-ext` @ 34.187.8.253.
 
@@ -48,6 +49,7 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 | `feature/own-index` | `57f3472` | index_service + `/stats` + embed watchdog |
 | `feature/ai-onnx-batch` | `9876667` | ONNX threads + batch API; дефолт `AI_BATCH_SIZE=1` |
 | `feature/super-index-stats` | merged | влита в main |
+| `feature/public-site-v2` | `HEAD` | публичный сайт, аккаунты, оплата (мок), Free Teacher, суперадмин-продажи; миграции 026–029 |
 
 ---
 
@@ -64,6 +66,11 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 6. No-fn eval web 40 работ после пополнения кредитов
 7. Рост индекса: crawl max-pages↑ ✅; дальше RU FineWeb / CyberLeninka / CC; через ~24ч `rm -rf /var/lib/*.root-bak` на index
 
+### Публичный сайт v2 (до прода)
+- Реальные ключи: Payme/Click (`PAYMENTS_MODE=live` + проверка на песочницах), SMS (Eskiz), Telegram-бот логина, Google Client ID, Turnstile.
+- PDF ИИ «по разделам» для самопроверки (сейчас PDF ИИ для origin=self/api закрыт, разделы — только на экране).
+- Прогон миграций 026–029 на копии прод-БД; `account_type='staff'` у старых пользователей.
+
 ### P2–P3
 8. S3/MinIO, Nginx+TLS, rate limit, Tesseract uz
 9. UI: rotate key, dispute, side-by-side, PDF highlight
@@ -77,6 +84,8 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 - Own-index: только URL на `/discover`.
 - Диск index: `markly-index-data` **2 TB** pd-standard (`/mnt/markly-data`); региональная квота `DISKS_TOTAL_GB=2048` — автозапрос 8 TB не принят. Полный FineWeb `rus_Cyrl` (~6 TB текста) без поднятия квоты / другого облака не влезет.
 - Int8 ONNX: `AI_BATCH_SIZE>1` меняет логиты — для паритета держать `1`.
+- Самопроверка (`origin=self`) и API-разработчики (`origin=api`) **никогда** не пишутся в базу сравнения (guard в `create_check` и `processor`). Преподаватель/вуз — только при `save_to_repository` (по умолчанию выкл).
+- Самопроверка: ИИ только по разделам, без подсветки предложений (`REPORT_AI_SENTENCE_HIGHLIGHT_PUBLIC=false`).
 
 ---
 
@@ -325,3 +334,19 @@ UZ-only crawl **active** 20w: total **1.17M** pages; crawl **150k** (+~43k/6h, ~
 ### Протокол журнала для Claude Code (2026-12-09)
 **Сделано:** в `CLAUDE.md` добавлен раздел «PROJECT_LOG — обязательный протокол» (копия `.cursor/rules/project-log.mdc`); шапка журнала ссылается на оба правила.
 **Трогал:** `CLAUDE.md`, `PROJECT_LOG.md`; ветка `feature/public-site-v2`.
+
+### Публичный сайт v2: этапы 1–5 локально (2026-12-09)
+**Сделано** (ветка `feature/public-site-v2`, коммит на этап):
+- Э1 `3a0b0e7`: публичный сайт uz/ru/en — главная = детектор ИИ (500 слов, 3/день на устройство+IP, капча mock|turnstile), /antiplagiat, /pricing, /teachers, /universities (заявка), /api, /blog (3 статьи), /about, /contacts, /privacy, /terms. API `/public/*`, миграция 026.
+- Э2 `7ff7083`: вход/регистрация — телефон+код (SMS mock), email, Telegram/Google (проверка подписи + мок), выбор типа аккаунта; баланс (партии на 12 мес, FIFO, ≤25k слов = 1, больше = 2, возврат при сбое); Payme/Click слой (mock-касса `/pay/{id}`, Merchant API / SHOP API вебхуки), история и чеки; /deep (демо → вход → оплата → отчёт). Миграция 027.
+- Э3 `269413a`: Free Teacher — подтверждение почтой вуза (`TEACHER_EMAIL_DOMAINS`), документом (pending), инвайтом; 10 проверок/нед (`TEACHER_FREE_WEEKLY`), затем баланс; до 10 инвайтов; «Мой статус»; очередь/ETA в «Мои проверки». Миграция 028.
+- Э4 `71d10a2`: суперадмин — очередь подтверждения (документ, одобрить/отклонить + письмо), платежи/продажи, заявки (вузы/школы/API/контакты), аналитика (демо, регистрации, подтверждённые, покупки, конверсия демо→оплата по device_id, удержание 2/4 нед). API-ключ разработчика: заявка → одобрение → ключ (100 тестовых). Миграция 029.
+- Э5: `./start.sh` / `./stop.sh` — Docker (postgres, redis, qdrant) + миграции + `seed.py` + `seed_local.py` + API + воркер (если есть пакет redis) + Next в фоне, логи `.local/`. Безопасное окружение `ops/local/local.env` (веб-поиск, DocMaxxing, own-index, SMTP выкл; оплата/вход/капча — мок). Тестовые аккаунты — в `.local/seed.log`.
+- Проверено руками: демо → регистрация по телефону → мок-оплата → глубокий отчёт (ИИ по разделам, PDF ИИ закрыт); преподаватель (Telegram-мок) → почта вуза → подтверждён, 0/10; 11-я проверка при исчерпании → предложение докупить; самопроверка с `save_to_repository=true` в репозиторий не попала, проверка преподавателя с согласием — попала.
+
+**Решения:** локально семантика через Qdrant-контейнер (пустой), а не `backend/qdrant_local` (1.8 ГБ грузится в память на каждую проверку и вешает API на Mac 8 ГБ — из-за этого был рестарт машины). Кэш fastembed — `backend/.fastembed_cache` (иначе модель качается заново после рестарта). API при старте дообрабатывает зависшие проверки и без Redis. API-клиенты (origin=api) видят ИИ как самопроверка (по разделам).
+
+**Не доделано:** в `backend/.venv` нет пакетов `redis`, `jinja2`, `sentry_sdk`, `pypdfium2` → воркер не стартует, проверки идут внутри API (нужно `backend/.venv/bin/pip install -r backend/requirements.txt`); live-оплата/SMS/Telegram/Google без ключей не проверены; PDF ИИ по разделам; на прод ничего не деплоили.
+
+**Трогал:** ветка `feature/public-site-v2`; backend (`api/v1/{public,accounts,billing,teacher,developer,admin_growth}.py`, `services/{billing,payments,teachers,ai_sections,captcha}.py`, `checks.py`, `processor.py`, `deps.py`, модели, миграции 026–029, `seed_local.py`, `scripts/dev_server.py`); frontend `(public)/*`, `login`, `register`, `pay`, `(app)/{account,teacher,developer,super/*}`; `start.sh`, `stop.sh`, `ops/local/local.env`. Прод и index VM не трогали.
+

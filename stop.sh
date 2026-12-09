@@ -1,27 +1,28 @@
 #!/bin/bash
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-DOCKER="docker compose"
+# ./stop.sh       — остановить локальный запуск (API, воркер, фронтенд, Docker-инфраструктура)
+# ./stop.sh prod  — остановить production stack
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+DOCKER="docker compose -f $ROOT/docker-compose.yml"
+RUN="$ROOT/.local"
 
 if [ "$1" = "prod" ]; then
   echo "Останавливаю production stack..."
-  $DOCKER -f "$SCRIPT_DIR/docker-compose.yml" --profile prod down
+  $DOCKER --profile prod down
   echo "Готово"
   exit 0
 fi
 
-echo "=== Остановка dev-окружения ==="
+echo "=== Остановка локального запуска ==="
+for name in web worker api; do
+  if [ -f "$RUN/$name.pid" ]; then
+    pid=$(cat "$RUN/$name.pid")
+    pkill -P "$pid" 2>/dev/null || true
+    kill "$pid" 2>/dev/null && echo "  $name остановлен" || echo "  $name уже остановлен"
+    rm -f "$RUN/$name.pid"
+  fi
+done
+pkill -f "scripts/dev_server.py" 2>/dev/null || true
+lsof -ti:3000 | xargs kill 2>/dev/null || true
 
-echo "Останавливаю бэкенд (порт 8000)..."
-lsof -ti:8000 | xargs kill -9 2>/dev/null && echo "Готово" || echo "Уже остановлен"
-
-echo "Останавливаю фронтенд (порт 3000)..."
-lsof -ti:3000 | xargs kill -9 2>/dev/null && echo "Готово" || echo "Уже остановлен"
-
-pkill -f "python worker_checks.py" 2>/dev/null || true
-
-echo "Останавливаю инфраструктуру..."
-$DOCKER -f "$SCRIPT_DIR/docker-compose.yml" stop postgres redis qdrant
-echo "Готово"
-
-echo ""
+$DOCKER stop postgres redis qdrant >/dev/null 2>&1 && echo "  postgres, redis, qdrant остановлены"
 echo "Всё остановлено."
