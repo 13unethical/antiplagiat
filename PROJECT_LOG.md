@@ -1,6 +1,6 @@
 # Markly — журнал проекта
 
-**Обязательно:** любой новый чат сначала читает этот файл целиком; в конце задачи дописывает секцию в «Записи чатов». Правило: `.cursor/rules/project-log.mdc`.
+**Обязательно:** любой новый чат сначала читает этот файл целиком; в конце задачи дописывает секцию в «Записи чатов». Правило: `.cursor/rules/project-log.mdc` (Cursor) и `CLAUDE.md` (Claude Code).
 
 ТЗ: `SPEC.md` · статус этапов: `PROJECT_STATUS.md` · деплой прода: `ops/deploy.sh` с `main` после OK.
 
@@ -321,3 +321,7 @@ UZ-only crawl **active** 20w: total **1.17M** pages; crawl **150k** (+~43k/6h, ~
 **Сделано:** в `main` — `OWN_INDEX_MATCH_ENABLED` (default false): шинглы → `/match` → источники `own_index` / «Интернет (индекс Markly)»; ошибки индекса не валят проверку. Index VM: rare-shingle ranking + semantic path (флаг `OWN_INDEX_SEMANTIC_ENABLED`). Deploy/e2e ждут прод SSH / OK.
 **Не доделано:** recall nofn ≥0.4 при FP≤0.5 (rare даёт ~0.33 при FP↑; нужна семантика MiniLM); включение флага на проде; B2.
 **Трогал:** `backend/app/services/{own_index,processor,report_*,html_pdf,pdf_report}.py`, `config.py`, `.env.example`; own-index `app/api.py`; `PROJECT_LOG`.
+
+### Протокол журнала для Claude Code (2026-12-09)
+**Сделано:** в `CLAUDE.md` добавлен раздел «PROJECT_LOG — обязательный протокол» (копия `.cursor/rules/project-log.mdc`); шапка журнала ссылается на оба правила.
+**Трогал:** `CLAUDE.md`, `PROJECT_LOG.md`; ветка `feature/public-site-v2`.
