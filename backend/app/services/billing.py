@@ -167,6 +167,7 @@ async def grant_bonus(db: AsyncSession, user_id: uuid.UUID, credits: int) -> Non
 SYSTEM_ORGS = {
     "public": "Markly · частные пользователи",
     "teachers": "Markly · преподаватели",
+    "api": "Markly · API-разработчики",
 }
 
 

@@ -249,6 +249,10 @@ const NAV: Record<AuthUser["role"], NavItem[]> = {
   ],
   superadmin: [
     { href: "/super", label: "Обзор", icon: "grid" },
+    { href: "/super/analytics", label: "Аналитика", icon: "activity" },
+    { href: "/super/verifications", label: "Подтверждение преподавателей", icon: "shield" },
+    { href: "/super/payments", label: "Платежи и продажи", icon: "plans" },
+    { href: "/super/leads", label: "Заявки", icon: "question" },
     { href: "/super/schools", label: "Школы и админы", icon: "school" },
     { href: "/super/corpus", label: "Корпус антиплагиата", icon: "library" },
     { href: "/super/archive", label: "Архив работ вуза", icon: "library" },
@@ -300,7 +304,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (!user) return null;
 
-  const nav = user.role === "teacher" && !user.org_id ? NAV_FREE_TEACHER : NAV[user.role] ?? [];
+  const nav =
+    user.role === "teacher" && !user.org_id
+      ? NAV_FREE_TEACHER
+      : user.role === "user" && user.account_type === "developer"
+        ? [...NAV.user, { href: "/developer", label: "API-ключ", icon: "key" as IconName }]
+        : NAV[user.role] ?? [];
 
   function isActive(href: string) {
     if (href === "/checks") return pathname === "/checks";

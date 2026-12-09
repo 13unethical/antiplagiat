@@ -36,6 +36,14 @@ async def get_current_user(
         api_key.last_used_at = datetime.now(timezone.utc)
         await db.commit()
 
+        # Ключ разработчика API — действуем от его имени
+        if api_key.user_id:
+            dev = await db.get(User, api_key.user_id)
+            if not dev or dev.status == "inactive":
+                raise HTTPException(status_code=403, detail="API key owner is inactive")
+            dev.api_key_id = api_key.id
+            return dev
+
         # Find the school_admin of this org to act as the requesting user
         user_result = await db.execute(
             select(User).where(

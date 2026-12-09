@@ -102,4 +102,4 @@ def ai_sections(text: str, spans: list[tuple[int, int]]) -> list[dict]:
 
 def ai_highlight_allowed(check) -> bool:
     """Подсветка ИИ по предложениям: преподаватели и вузы — да, самопроверка — по настройке."""
-    return getattr(check, "origin", "org") != "self" or settings.REPORT_AI_SENTENCE_HIGHLIGHT_PUBLIC
+    return getattr(check, "origin", "org") not in ("self", "api") or settings.REPORT_AI_SENTENCE_HIGHLIGHT_PUBLIC

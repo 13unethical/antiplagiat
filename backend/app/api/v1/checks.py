@@ -100,7 +100,11 @@ async def create_check(
     #   user (самопроверка) — баланс проверок, работа НИКОГДА не в базу сравнения;
     #   teacher без вуза — бесплатная недельная квота, затем баланс;
     #   сотрудник вуза/школы — лимиты организации.
-    if current_user.role == "user":
+    api_key_id = getattr(current_user, "api_key_id", None)
+    if current_user.role == "user" and api_key_id:
+        origin, check_org_id = "api", (await bl.system_org(db, "api")).id
+        save_to_repository = False
+    elif current_user.role == "user":
         origin, check_org_id = "self", (await bl.system_org(db, "public")).id
         save_to_repository = False
     elif current_user.role == "teacher" and not current_user.org_id:
@@ -233,6 +237,15 @@ async def create_check(
     try:
         if origin == "self":
             await _charge_credits(db, check, current_user, file_path)
+        elif origin == "api":
+            from app.models.api_key import ApiKey
+
+            key = await db.get(ApiKey, api_key_id)
+            if key and key.free_checks_left > 0:
+                key.free_checks_left -= 1
+                check.billing = "api_test"
+            else:
+                await _charge_credits(db, check, current_user, file_path)
         elif origin == "teacher" and not current_user.org_id:
             from app.services.teachers import charge_teacher_check
 

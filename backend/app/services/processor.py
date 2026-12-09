@@ -537,8 +537,8 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                 await asyncio.to_thread(enqueue_web_deferred, check_id)
 
             # Сохранить в репозиторий школы (после коммита, graceful).
-            # Самопроверка (origin=self) в базу сравнения не попадает никогда.
-            if check.save_to_repository and check.origin != "self":
+            # Самопроверка и API-разработчики (origin=self/api) в базу сравнения не попадают никогда.
+            if check.save_to_repository and check.origin not in ("self", "api"):
                 repo_doc_id = str(uuid.uuid5(uuid.NAMESPACE_OID, f"repo:{check_id}"))
                 await asyncio.to_thread(
                     index_to_repository,
