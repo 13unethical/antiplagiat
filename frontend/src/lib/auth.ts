@@ -1,8 +1,13 @@
 export interface AuthUser {
   id: string;
-  email: string;
+  email: string | null;
+  phone?: string | null;
   full_name: string;
-  role: "superadmin" | "school_admin" | "teacher";
+  role: "superadmin" | "school_admin" | "teacher" | "user";
+  // individual | teacher | org | developer
+  account_type?: string;
+  // none | pending | verified | rejected
+  verification_status?: string;
   org_id: string | null;
   status: string;
 }

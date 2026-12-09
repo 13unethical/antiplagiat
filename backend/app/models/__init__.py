@@ -16,6 +16,7 @@ from .repository_document import RepositoryDocument
 from .audit_log import AuditLog
 from .lti import LtiPlatform, LtiSubmission
 from .archive_batch import ArchiveBatch
+from .public import DemoCheck, Lead
 
 __all__ = [
     "Organization", "User", "Invitation",
@@ -26,4 +27,5 @@ __all__ = [
     "RepositoryDocument", "AuditLog",
     "LtiPlatform", "LtiSubmission",
     "ArchiveBatch",
+    "DemoCheck", "Lead",
 ]

@@ -53,7 +53,9 @@ function makeT(lang: Lang) {
   const dateTime = (d: string | number | Date, opts?: Intl.DateTimeFormatOptions) =>
     new Date(d).toLocaleString(locale, opts);
   const time = (d: string | number | Date) => new Date(d).toLocaleTimeString(locale);
-  return { lang, t, p, num, pct, pctHeadline, date, dateTime, time, locale };
+  // Тексты публичного сайта — прямо в разметке: L(ru, uz, en)
+  const L = (ru: string, uz: string, en: string) => (lang === "ru" ? ru : lang === "uz" ? uz : en);
+  return { lang, t, p, num, pct, pctHeadline, date, dateTime, time, locale, L };
 }
 
 type I18n = ReturnType<typeof makeT> & { setLang: (l: Lang) => void };

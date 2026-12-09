@@ -212,10 +212,10 @@ function AccountMenu({ user }: { user: AuthUser }) {
         className={`w-full flex items-center gap-2.5 p-2 mt-1 rounded-xl text-left transition-colors ${open ? "bg-[#e7e7ea]" : "hover:bg-[#ededf0]"}`}
       >
         <span className="w-8 h-8 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold flex items-center justify-center shrink-0">
-          {(user.full_name || user.email).slice(0, 1).toUpperCase()}
+          {(user.full_name || user.email || user.phone || "?").slice(0, 1).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium truncate">{user.full_name || user.email}</span>
+          <span className="block text-sm font-medium truncate">{user.full_name || user.email || user.phone}</span>
           <span className="block text-xs text-gray-500">{t(ROLE_LABELS[user.role])}</span>
         </span>
         <Icon name="updown" className="text-gray-500" />
@@ -227,6 +227,11 @@ function AccountMenu({ user }: { user: AuthUser }) {
 type NavItem = { href: string; label: string; icon: IconName; soon?: boolean };
 
 const NAV: Record<AuthUser["role"], NavItem[]> = {
+  user: [
+    { href: "/checks/new", label: "Новая проверка", icon: "plus" },
+    { href: "/checks", label: "История проверок", icon: "clock" },
+    { href: "/account", label: "Баланс и оплаты", icon: "plans" },
+  ],
   teacher: [
     { href: "/checks/new", label: "Новая проверка", icon: "plus" },
     { href: "/checks", label: "История проверок", icon: "clock" },
@@ -260,6 +265,7 @@ const NAV: Record<AuthUser["role"], NavItem[]> = {
 };
 
 const ROLE_LABELS: Record<string, string> = {
+  user: "Пользователь",
   superadmin: "Суперадмин",
   school_admin: "Администратор",
   teacher: "Учитель",

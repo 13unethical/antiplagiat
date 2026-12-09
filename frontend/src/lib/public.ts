@@ -1,0 +1,199 @@
+// Публичный сайт: устройство, капча, демо-проверка ИИ, заявки
+import { ApiError } from "./api";
+
+export const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+export function deviceId(): string {
+  try {
+    let id = localStorage.getItem("markly_device");
+    if (!id) {
+      id = crypto.randomUUID().replace(/-/g, "");
+      localStorage.setItem("markly_device", id);
+    }
+    return id;
+  } catch {
+    return "nostorage-" + Math.random().toString(36).slice(2, 12);
+  }
+}
+
+export interface PublicConfig {
+  demo: { max_words: number; daily_limit: number };
+  captcha: { provider: "mock" | "turnstile"; site_key: string };
+  packages?: Package[];
+  limits?: Limits;
+}
+
+export interface Package {
+  code: string;
+  credits: number;
+  price: number;
+}
+
+export interface Limits {
+  words_per_credit: number;
+  max_credits_per_check: number;
+  credits_valid_days: number;
+  teacher_free_weekly: number;
+  teacher_invites_limit: number;
+  api_test_free_checks: number;
+  api_price_per_check: number;
+}
+
+export const DEFAULT_CONFIG: PublicConfig = {
+  demo: { max_words: 500, daily_limit: 3 },
+  captcha: { provider: "mock", site_key: "" },
+  packages: [
+    { code: "single", credits: 1, price: 20000 },
+    { code: "pack3", credits: 3, price: 50000 },
+    { code: "pack10", credits: 10, price: 140000 },
+  ],
+  limits: {
+    words_per_credit: 25000,
+    max_credits_per_check: 2,
+    credits_valid_days: 365,
+    teacher_free_weekly: 10,
+    teacher_invites_limit: 10,
+    api_test_free_checks: 100,
+    api_price_per_check: 3000,
+  },
+};
+
+export async function getPublicConfig(): Promise<PublicConfig> {
+  try {
+    const res = await fetch(`${BASE_URL}/api/v1/public/config`);
+    if (!res.ok) return DEFAULT_CONFIG;
+    const data = await res.json();
+    return { ...DEFAULT_CONFIG, ...data };
+  } catch {
+    return DEFAULT_CONFIG;
+  }
+}
+
+export interface DemoResult {
+  ai_percent: number;
+  language: string;
+  total_words: number;
+  analyzed_words: number;
+  truncated: boolean;
+  remaining: number;
+}
+
+async function readError(res: Response): Promise<never> {
+  let detail = `HTTP ${res.status}`;
+  try {
+    const body = await res.json();
+    if (typeof body.detail === "string") detail = body.detail;
+  } catch {
+    /* ignore */
+  }
+  throw new ApiError(res.status, detail);
+}
+
+export async function demoQuota(): Promise<{ limit: number; remaining: number } | null> {
+  try {
+    const res = await fetch(`${BASE_URL}/api/v1/public/demo/quota?device_id=${deviceId()}`);
+    return res.ok ? res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function runDemo(input: { text?: string; file?: File | null; captcha: string; page: string }): Promise<DemoResult> {
+  const fd = new FormData();
+  fd.append("device_id", deviceId());
+  fd.append("captcha_token", input.captcha);
+  fd.append("page", input.page);
+  if (input.file) fd.append("file", input.file);
+  else fd.append("text", input.text ?? "");
+  const res = await fetch(`${BASE_URL}/api/v1/public/demo`, { method: "POST", body: fd });
+  if (!res.ok) return readError(res);
+  return res.json();
+}
+
+export async function sendLead(data: Record<string, string>): Promise<void> {
+  const res = await fetch(`${BASE_URL}/api/v1/public/leads`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) return readError(res);
+}
+
+// Текст/файл для глубокого отчёта переживает переход на вход и оплату
+const PENDING_KEY = "markly_pending_deep";
+
+export interface PendingDeep {
+  text?: string;
+  fileName?: string;
+  fileData?: string; // data URL
+  createdAt: number;
+}
+
+export async function savePendingDeep(text: string, file: File | null): Promise<void> {
+  const item: PendingDeep = { createdAt: Date.now() };
+  if (file) {
+    item.fileName = file.name;
+    if (file.size <= 4 * 1024 * 1024) {
+      item.fileData = await new Promise<string>((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result));
+        r.onerror = () => reject(r.error);
+        r.readAsDataURL(file);
+      });
+    }
+  } else {
+    item.text = text;
+  }
+  try {
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify(item));
+  } catch {
+    /* слишком большой файл — попросим загрузить заново */
+  }
+}
+
+export function loadPendingDeep(): PendingDeep | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING_KEY);
+    if (!raw) return null;
+    const item = JSON.parse(raw) as PendingDeep;
+    if (Date.now() - item.createdAt > 6 * 3600 * 1000) return null;
+    return item;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingDeep() {
+  try {
+    sessionStorage.removeItem(PENDING_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+export async function pendingToFile(p: PendingDeep): Promise<File | null> {
+  if (!p.fileData || !p.fileName) return null;
+  const blob = await (await fetch(p.fileData)).blob();
+  return new File([blob], p.fileName, { type: blob.type });
+}
+
+export function formatSum(n: number, locale: string) {
+  return n.toLocaleString(locale).replace(/,/g, " ");
+}
+
+export function langLabel(code: string, L: (ru: string, uz: string, en: string) => string) {
+  switch (code) {
+    case "uz-Latn":
+      return L("узбекский (латиница)", "oʻzbek (lotin)", "Uzbek (Latin)");
+    case "uz-Cyrl":
+      return L("узбекский (кириллица)", "oʻzbek (kirill)", "Uzbek (Cyrillic)");
+    case "ru":
+      return L("русский", "rus", "Russian");
+    case "en":
+      return L("английский", "ingliz", "English");
+    case "mixed":
+      return L("смешанный", "aralash", "mixed");
+    default:
+      return L("не определён", "aniqlanmadi", "unknown");
+  }
+}

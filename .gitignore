@@ -46,3 +46,6 @@ frontend/tsconfig.tsbuildinfo
 # Vercel
 frontend/.vercel/
 .vercel/
+
+# Local run logs/pids
+.local/

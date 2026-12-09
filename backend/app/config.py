@@ -151,6 +151,16 @@ class Settings(BaseSettings):
     # Таймзона организации для PDF/отчётов (UI обычно совпадает с браузером пользователя)
     DEFAULT_ORG_TIMEZONE: str = "Asia/Tashkent"
 
+    # Публичный сайт: бесплатный демо-детектор ИИ (без входа)
+    DEMO_MAX_WORDS: int = 500
+    DEMO_DAILY_LIMIT: int = 3
+    # Сутки демо-лимита считаются в этой таймзоне
+    DEMO_TZ: str = "Asia/Tashkent"
+    # mock — галочка «Я не робот» (локально); turnstile — Cloudflare Turnstile
+    CAPTCHA_PROVIDER: str = "mock"
+    TURNSTILE_SITE_KEY: str = ""
+    TURNSTILE_SECRET_KEY: str = ""
+
     # Monitoring — пустой DSN → Sentry выключен
     SENTRY_DSN: str = ""
     SENTRY_ENVIRONMENT: str = "production"
