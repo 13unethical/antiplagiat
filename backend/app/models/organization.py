@@ -17,6 +17,8 @@ class Organization(Base):
     seats_limit: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
     monthly_quota: Mapped[int] = mapped_column(Integer, nullable=False, default=1000)
     plan: Mapped[str] = mapped_column(String(50), nullable=False, default="standard")
+    # school | system (служебная: частные пользователи / преподаватели без вуза)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False, default="school")
     valid_until: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

@@ -87,4 +87,4 @@ def require_role(*roles: str):
 superadmin_only = require_role("superadmin")
 school_admin_only = require_role("school_admin")
 admin_or_above = require_role("superadmin", "school_admin")
-any_authenticated = require_role("superadmin", "school_admin", "teacher")
+any_authenticated = require_role("superadmin", "school_admin", "teacher", "user")

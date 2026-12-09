@@ -13,11 +13,18 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    email: Mapped[Optional[str]] = mapped_column(String(255), unique=True, nullable=True)
+    phone: Mapped[Optional[str]] = mapped_column(String(20), unique=True, nullable=True)
+    telegram_id: Mapped[Optional[str]] = mapped_column(String(40), unique=True, nullable=True)
+    google_sub: Mapped[Optional[str]] = mapped_column(String(64), unique=True, nullable=True)
     hashed_password: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
-    # superadmin | school_admin | teacher
+    # superadmin | school_admin | teacher | user (самопроверка, организация-заявитель, API-разработчик)
     role: Mapped[str] = mapped_column(String(50), nullable=False)
+    # individual | teacher | org | developer | staff (созданы админкой)
+    account_type: Mapped[str] = mapped_column(String(20), nullable=False, default="staff")
+    # Устройство, с которого пришёл (для конверсии демо → оплата)
+    device_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     org_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         ForeignKey("organizations.id"), nullable=True
     )

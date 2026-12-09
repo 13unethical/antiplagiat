@@ -63,6 +63,9 @@ interface CheckDetail {
   full_text: string | null;
   error_message?: string | null;
   ocr_used?: boolean;
+  origin?: string;
+  ai_highlight_allowed?: boolean;
+  ai_sections?: AiSection[];
   web_search_status?: string | null;
   web_search_note?: string | null;
   report_version?: number;
@@ -213,6 +216,64 @@ function HighlightedText({
 }
 
 // ────────────────────────────────────────────────────────────────────────────
+
+interface AiSection {
+  kind: "intro" | "chapter" | "conclusion" | "refs" | "part" | "front";
+  n: number | null;
+  title: string;
+  words: number;
+  ai_percent: number | null;
+}
+
+function AiSections({ sections }: { sections: AiSection[] }) {
+  const { L, num, pctHeadline } = useT();
+  const label = (s: AiSection) => {
+    switch (s.kind) {
+      case "intro":
+        return L("Введение", "Kirish", "Introduction");
+      case "conclusion":
+        return L("Заключение", "Xulosa", "Conclusion");
+      case "refs":
+        return L("Список литературы", "Adabiyotlar", "References");
+      case "front":
+        return L("Титул и содержание", "Titul va mundarija", "Title and contents");
+      case "chapter":
+        return s.n ? L(`Глава ${s.n}`, `${s.n}-bob`, `Chapter ${s.n}`) : s.title || L("Глава", "Bob", "Chapter");
+      default:
+        return L(`Часть ${s.n}`, `${s.n}-qism`, `Part ${s.n}`);
+    }
+  };
+  return (
+    <div className="border rounded-xl">
+      <div className="px-5 py-3 border-b">
+        <p className="text-sm font-medium">{L("ИИ по разделам", "Boʻlimlar boʻyicha SI", "AI by section")}</p>
+      </div>
+      <ul className="px-5 py-3 space-y-2.5">
+        {sections.map((s, i) => (
+          <li key={i} className="grid grid-cols-[minmax(0,140px)_1fr_48px] items-center gap-3 text-sm">
+            <span className="truncate" title={s.title || undefined}>
+              {label(s)}
+              <span className="block text-xs text-gray-400">{num(s.words)} {L("слов", "soʻz", "words")}</span>
+            </span>
+            {s.ai_percent == null ? (
+              <span className="text-xs text-gray-400 col-span-2">{L("не оценивается", "baholanmaydi", "not scored")}</span>
+            ) : (
+              <>
+                <span className="h-2 rounded-full bg-gray-200 overflow-hidden">
+                  <span
+                    className={`block h-full ${s.ai_percent >= 50 ? "bg-red-500" : s.ai_percent >= 20 ? "bg-amber-500" : "bg-green-600"}`}
+                    style={{ width: `${Math.min(100, s.ai_percent)}%` }}
+                  />
+                </span>
+                <span className="text-right tabular">{pctHeadline(s.ai_percent)}%</span>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export default function CheckDetailPage() {
   const { t, date, dateTime, pctHeadline } = useT();
@@ -424,16 +485,18 @@ export default function CheckDetailPage() {
                 PDF
               </button>
             </div>
-            <div className="flex-1 flex flex-wrap items-center justify-between gap-2 border rounded-xl pl-4 pr-2 py-2">
-              <p className="text-sm font-medium">{t("Отчёт ИИ-детектора")}</p>
-              <button
-                onClick={() => downloadReport("ai")}
-                className="btn btn-secondary"
-              >
-                <Icon name="download" className="text-gray-500" />
-                PDF
-              </button>
-            </div>
+            {check.ai_highlight_allowed !== false && (
+              <div className="flex-1 flex flex-wrap items-center justify-between gap-2 border rounded-xl pl-4 pr-2 py-2">
+                <p className="text-sm font-medium">{t("Отчёт ИИ-детектора")}</p>
+                <button
+                  onClick={() => downloadReport("ai")}
+                  className="btn btn-secondary"
+                >
+                  <Icon name="download" className="text-gray-500" />
+                  PDF
+                </button>
+              </div>
+            )}
             <div className="flex-1 flex flex-wrap items-center justify-between gap-2 border rounded-xl pl-4 pr-2 py-2">
               <p className="text-sm font-medium">{t("Отчёт по обходу")}</p>
               <button
@@ -505,6 +568,8 @@ export default function CheckDetailPage() {
               )}
             </div>
           </div>
+
+          {check.ai_sections && check.ai_sections.length > 0 && <AiSections sections={check.ai_sections} />}
 
           {/* Disclaimer */}
           <p className="text-xs text-gray-600 bg-gray-50 rounded-xl px-4 py-3">

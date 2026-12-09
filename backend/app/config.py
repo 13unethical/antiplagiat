@@ -161,6 +161,44 @@ class Settings(BaseSettings):
     TURNSTILE_SITE_KEY: str = ""
     TURNSTILE_SECRET_KEY: str = ""
 
+    # Аккаунты: вход по телефону (SMS-код), Telegram, Google, email
+    # true — Telegram/Google/SMS работают как мок (локально, без ключей)
+    AUTH_MOCK_PROVIDERS: bool = False
+    OTP_TTL_SEC: int = 300
+    OTP_MAX_ATTEMPTS: int = 5
+    # SMS-провайдер: mock (код в ответе и в консоли) | eskiz (TODO ключи)
+    SMS_PROVIDER: str = "mock"
+    TELEGRAM_LOGIN_BOT_TOKEN: str = ""
+    TELEGRAM_LOGIN_BOT_NAME: str = ""
+    GOOGLE_CLIENT_ID: str = ""
+
+    # Баланс проверок (самопроверка)
+    # Пакеты: code:credits:price_sum через запятую
+    PACKAGES: str = "single:1:20000,pack3:3:50000,pack10:10:140000"
+    CREDITS_VALID_DAYS: int = 365
+    WORDS_PER_CREDIT: int = 25000
+    MAX_CREDITS_PER_CHECK: int = 2
+    # Отчёт для обычных платных пользователей: ИИ только по разделам, без подсветки предложений
+    REPORT_AI_SENTENCE_HIGHLIGHT_PUBLIC: bool = False
+
+    # Оплата: mock (кнопка «Оплатить» сразу успешна) | live (Payme / Click)
+    PAYMENTS_MODE: str = "mock"
+    PAYME_MERCHANT_ID: str = ""
+    PAYME_SECRET_KEY: str = ""
+    PAYME_CHECKOUT_URL: str = "https://checkout.paycom.uz"
+    CLICK_SERVICE_ID: str = ""
+    CLICK_MERCHANT_ID: str = ""
+    CLICK_SECRET_KEY: str = ""
+    CLICK_CHECKOUT_URL: str = "https://my.click.uz/services/pay"
+
+    # Free Teacher: бесплатных полных проверок в неделю (неделя с понедельника, DEMO_TZ)
+    TEACHER_FREE_WEEKLY: int = 10
+    TEACHER_INVITES_LIMIT: int = 10
+
+    # API для разработчиков
+    API_TEST_FREE_CHECKS: int = 100
+    API_PRICE_PER_CHECK_SUM: int = 3000
+
     # Monitoring — пустой DSN → Sentry выключен
     SENTRY_DSN: str = ""
     SENTRY_ENVIRONMENT: str = "production"

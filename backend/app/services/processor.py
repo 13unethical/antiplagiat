@@ -91,6 +91,21 @@ async def process_check(check_id: uuid.UUID) -> None:
         await asyncio.to_thread(release_check_lock, check_id, token)
 
 
+async def _settle_credits(db, check: Check, word_count: int) -> None:
+    """Оценка слов до очереди без OCR могла занизить объём: доплата за длинную работу."""
+    from app.services.billing import InsufficientCredits, charge, credits_for_words
+
+    extra = credits_for_words(word_count) - (check.credits_charged or 0)
+    if extra <= 0:
+        return
+    try:
+        await charge(db, check.submitted_by, check.id, extra)
+        check.credits_charged = (check.credits_charged or 0) + extra
+        await db.commit()
+    except InsufficientCredits:
+        logger.warning("check %s: %d words, extra %d credits not available", check.id, word_count, extra)
+
+
 async def _process_check_locked(check_id: uuid.UUID) -> None:
     after: Check | None = None
     async with AsyncSessionLocal() as db:
@@ -122,6 +137,8 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
 
             # 5. Слова (простой подсчёт)
             word_count = len(normalized.split())
+            if check.billing == "credits":
+                await _settle_credits(db, check, word_count)
 
             # Настройки проверки → детекторы (AUDIT P0-5)
             quote_abuse = any(f.type == "quote_abuse" for f in flags)
@@ -519,8 +536,9 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
 
                 await asyncio.to_thread(enqueue_web_deferred, check_id)
 
-            # Сохранить в репозиторий школы (после коммита, graceful)
-            if check.save_to_repository:
+            # Сохранить в репозиторий школы (после коммита, graceful).
+            # Самопроверка (origin=self) в базу сравнения не попадает никогда.
+            if check.save_to_repository and check.origin != "self":
                 repo_doc_id = str(uuid.uuid5(uuid.NAMESPACE_OID, f"repo:{check_id}"))
                 await asyncio.to_thread(
                     index_to_repository,
@@ -562,6 +580,11 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                 return
             check.status = "failed"
             check.error_message = str(exc)[:500]
+            if check.credits_charged:
+                from app.services.billing import refund
+
+                await refund(db, check.id)
+                check.credits_charged = 0
             await db.commit()
             after = check
 

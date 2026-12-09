@@ -69,9 +69,13 @@ def _clean_device(device_id: str | None) -> str:
 
 @router.get("/config")
 async def public_config():
+    from app.services.billing import limits_public, packages
+
     return {
         "demo": {"max_words": settings.DEMO_MAX_WORDS, "daily_limit": settings.DEMO_DAILY_LIMIT},
         "captcha": captcha_public_config(),
+        "packages": [p.__dict__ for p in packages()],
+        "limits": limits_public(),
     }
 
 

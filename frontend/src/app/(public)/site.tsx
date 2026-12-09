@@ -6,13 +6,7 @@ import { usePathname } from "next/navigation";
 import { getUser, type AuthUser } from "@/lib/auth";
 import { LangSwitch, useT } from "@/lib/i18n";
 import { Icon, Logo } from "../(app)/ui";
-
-export function homeFor(user: AuthUser) {
-  if (user.role === "superadmin") return "/super";
-  if (user.role === "school_admin") return "/admin";
-  if (user.role === "user") return "/account";
-  return "/checks/new";
-}
+import { homeFor } from "../login/auth-flow";
 
 export function SiteHeader() {
   const { L } = useT();

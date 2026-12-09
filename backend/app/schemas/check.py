@@ -35,6 +35,9 @@ class CheckOut(BaseModel):
     flag_count: int = 0
     web_search_status: Optional[str] = None
     web_search_note: Optional[str] = None
+    origin: str = "org"
+    billing: Optional[str] = None
+    credits_charged: int = 0
     created_at: datetime
     completed_at: Optional[datetime]
 
@@ -74,6 +77,8 @@ class WebSearchHitOut(BaseModel):
 
 
 class CheckDetailOut(CheckOut):
+    ai_highlight_allowed: bool = True
+    ai_sections: list[dict] = []
     flags: list[FlagOut] = []
     matches: list[MatchOut] = []
     mt_segments: list[MTSegmentOut] = []

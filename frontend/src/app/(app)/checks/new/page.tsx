@@ -8,6 +8,10 @@ import { DEMO } from "@/lib/demo";
 import { Icon, PageHeader, Ring } from "../../ui";
 import { matchAuthor, type RosterStudent } from "@/lib/matchAuthor";
 import { useT } from "@/lib/i18n";
+import { getUser, type AuthUser } from "@/lib/auth";
+import { getSummary, parseInsufficient, type BillingSummary } from "@/lib/billing";
+import { ApiError } from "@/lib/api";
+import { BalancePanel } from "../../balance";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MIN_TEXT = 50;
@@ -80,6 +84,31 @@ export default function NewCheckPage() {
 
   const [jobs, setJobs] = useState<Job[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [me, setMe] = useState<AuthUser | null>(null);
+  const [billing, setBilling] = useState<BillingSummary | null>(null);
+  // Самопроверка и преподаватель без вуза платят балансом / недельной квотой
+  const selfPay = !!me && (me.role === "user" || (me.role === "teacher" && !me.org_id));
+
+  useEffect(() => {
+    const u = getUser();
+    setMe(u);
+    if (u && (u.role === "user" || (u.role === "teacher" && !u.org_id))) {
+      getSummary().then(setBilling).catch(() => {});
+    }
+  }, []);
+
+  function uploadError(err: unknown) {
+    const ins = parseInsufficient(err);
+    if (ins) {
+      return me?.role === "teacher"
+        ? t("Бесплатные проверки на этой неделе закончились — докупите пакет")
+        : t("Не хватает проверок на балансе: нужно {need}, есть {have}", { need: ins.need, have: ins.have });
+    }
+    if (err instanceof ApiError && err.message === "teacher_not_verified") {
+      return t("Подтвердите статус преподавателя, чтобы проверять работы");
+    }
+    return err instanceof Error ? err.message : t("Не удалось загрузить");
+  }
 
   useEffect(() => {
     apiFetch<Group[]>("/api/v1/groups").then(setGroups).catch(() => {});
@@ -180,7 +209,7 @@ export default function NewCheckPage() {
     const seen = new Set(items.filter((i) => i.file).map((i) => `${i.file!.name}:${i.file!.size}`));
     for (const f of Array.from(list)) {
       const id = `${f.name}:${f.size}`;
-      if (!/\.(docx|pdf)$/i.test(f.name)) bad.push(`${f.name}: ${t("подходят только DOCX и PDF")}`);
+      if (!/\.(docx|pdf|txt)$/i.test(f.name)) bad.push(`${f.name}: ${t("подходят только DOCX, PDF и TXT")}`);
       else if (f.size === 0) bad.push(`${f.name}: ${t("файл пустой")}`);
       else if (f.size > MAX_FILE_SIZE) bad.push(`${f.name}: ${t("больше 50 МБ")}`);
       else if (seen.has(id)) bad.push(`${f.name}: ${t("уже добавлен")}`);
@@ -190,7 +219,7 @@ export default function NewCheckPage() {
           key: crypto.randomUUID(),
           file: f,
           text: "",
-          title: f.name.replace(/\.(docx|pdf)$/i, ""),
+          title: f.name.replace(/\.(docx|pdf|txt)$/i, ""),
           author: null,
           studentId: "",
           coauthors: [],
@@ -259,13 +288,11 @@ export default function NewCheckPage() {
         patchJob(job.key, { state: "processing", checkId: res.id });
         setQuota((q) => (q ? { ...q, used: q.used + 1 } : q));
       } catch (err) {
-        patchJob(job.key, {
-          state: "failed",
-          error: err instanceof Error ? err.message : t("Не удалось загрузить"),
-        });
+        patchJob(job.key, { state: "failed", error: uploadError(err) });
       }
     }
     setUploading(false);
+    if (selfPay) getSummary().then(setBilling).catch(() => {});
   }
 
   function start() {
@@ -512,7 +539,7 @@ export default function NewCheckPage() {
       <input
         ref={fileRef}
         type="file"
-        accept=".docx,.pdf"
+        accept=".docx,.pdf,.txt"
         multiple
         className="hidden"
         onChange={(e) => {
@@ -791,10 +818,16 @@ export default function NewCheckPage() {
           <input type="checkbox" checked={excludeBiblio} onChange={(e) => setExcludeBiblio(e.target.checked)} />
           {t("Исключить список литературы")}
         </label>
-        <label className="flex items-start gap-2.5 cursor-pointer text-sm text-gray-800 [&>input]:mt-0.5">
-          <input type="checkbox" checked={saveToRepo} onChange={(e) => setSaveToRepo(e.target.checked)} />
-          {single ? t("Сохранить работу в репозиторий школы для будущих сравнений") : t("Сохранить работы в репозиторий школы для будущих сравнений")}
-        </label>
+        {me?.role === "user" ? (
+          <p className="text-xs text-gray-500">{t("Ваша работа не попадёт в базу сравнения")}</p>
+        ) : (
+          <label className="flex items-start gap-2.5 cursor-pointer text-sm text-gray-800 [&>input]:mt-0.5">
+            <input type="checkbox" checked={saveToRepo} onChange={(e) => setSaveToRepo(e.target.checked)} />
+            {me?.role === "teacher" && !me.org_id
+              ? t("Добавить в базу сравнения (только с согласия студента)")
+              : single ? t("Сохранить работу в репозиторий школы для будущих сравнений") : t("Сохранить работы в репозиторий школы для будущих сравнений")}
+          </label>
+        )}
       </div>
 
       <div className="border-t pt-4">
@@ -857,7 +890,9 @@ export default function NewCheckPage() {
         )}
       </div>
 
-      {quota && (
+      {billing && <BalancePanel summary={billing} />}
+
+      {quota && !selfPay && (
         <div className="border-t pt-5">
           <div className="flex items-baseline justify-between text-sm tabular">
             <span className="text-gray-600">{t("Проверок в этом месяце")}</span>

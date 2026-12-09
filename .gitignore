@@ -49,3 +49,4 @@ frontend/.vercel/
 
 # Local run logs/pids
 .local/
+backend/.fastembed_cache/

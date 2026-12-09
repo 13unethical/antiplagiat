@@ -3,15 +3,14 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { getUser } from "@/lib/auth";
+import { homeFor } from "../login/auth-flow";
 
 export default function DashboardRedirect() {
   const router = useRouter();
   useEffect(() => {
     const user = getUser();
     if (!user) { router.replace("/login"); return; }
-    if (user.role === "teacher") router.replace("/checks/new");
-    else if (user.role === "school_admin") router.replace("/admin");
-    else router.replace("/super");
+    router.replace(homeFor(user));
   }, [router]);
   return null;
 }

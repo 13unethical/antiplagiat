@@ -561,4 +561,21 @@ export const DICT: Record<string, [string, string]> = {
   "Обновить": ["Yangilash", "Refresh"],
   "С ошибками": ["Xatolar bilan", "With errors"],
   "Не удалось получить состояние сервисов": ["Xizmatlar holatini olib boʻlmadi", "Couldn't get service status"],
+
+  // Публичный сайт: аккаунты, баланс, преподаватели
+  "подходят только DOCX, PDF и TXT": ["faqat DOCX, PDF va TXT mos keladi", "only DOCX, PDF and TXT are accepted"],
+  "Бесплатные проверки на этой неделе закончились — докупите пакет": ["Bu haftalik bepul tekshiruvlar tugadi — paket sotib oling", "You’ve used this week’s free checks. Buy a package to continue"],
+  "Не хватает проверок на балансе: нужно {need}, есть {have}": ["Balansda tekshiruv yetarli emas: {need} ta kerak, {have} ta bor", "Not enough checks: you need {need} and have {have}"],
+  "Подтвердите статус преподавателя, чтобы проверять работы": ["Ishlarni tekshirish uchun oʻqituvchi maqomini tasdiqlang", "Verify your teacher status to check papers"],
+  "Ваша работа не попадёт в базу сравнения": ["Ishingiz solishtirish bazasiga tushmaydi", "Your paper won’t be added to the comparison database"],
+  "Добавить в базу сравнения (только с согласия студента)": ["Solishtirish bazasiga qoʻshish (faqat talaba roziligi bilan)", "Add to the comparison database (only with the student’s consent)"],
+  "Баланс и оплаты": ["Balans va toʻlovlar", "Balance and payments"],
+  "Пользователь": ["Foydalanuvchi", "User"],
+  "Преподаватель": ["Oʻqituvchi", "Teacher"],
+  "Мой статус": ["Mening maqomim", "My status"],
+  "Пригласить коллег": ["Hamkasblarni taklif qilish", "Invite colleagues"],
+  "Подтверждение преподавателей": ["Oʻqituvchilarni tasdiqlash", "Teacher verification"],
+  "Платежи и продажи": ["Toʻlovlar va savdo", "Payments and sales"],
+  "Заявки": ["Arizalar", "Requests"],
+  "Аналитика": ["Analitika", "Analytics"],
 };

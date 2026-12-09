@@ -1,0 +1,125 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { apiFetch } from "@/lib/api";
+import { getSummary, packageName, paymentStatus, type BillingSummary, type Payment } from "@/lib/billing";
+import { useT } from "@/lib/i18n";
+import { formatSum } from "@/lib/public";
+import { Notice, PageHeader, Status } from "../ui";
+
+export default function AccountPage() {
+  const { L, num, date, dateTime, locale } = useT();
+  const [summary, setSummary] = useState<BillingSummary | null>(null);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    getSummary().then(setSummary).catch(() => setError(L("Не удалось загрузить баланс", "Balansni yuklab boʻlmadi", "Couldn’t load your balance")));
+    apiFetch<Payment[]>("/api/v1/billing/payments").then(setPayments).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const sum = L("сум", "soʻm", "UZS");
+  const activeLots = summary?.lots.filter((l) => !l.expired && l.credits_left > 0) ?? [];
+
+  return (
+    <>
+      <PageHeader title={L("Баланс и оплаты", "Balans va toʻlovlar", "Balance and payments")}>
+        <Link href="/checks/new" className="btn btn-primary">{L("Новая проверка", "Yangi tekshiruv", "New check")}</Link>
+      </PageHeader>
+      {error && <Notice kind="err">{error}</Notice>}
+
+      <div className="px-4 md:px-6 py-6 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6 border-b">
+        <div>
+          <p className="text-xs text-gray-500">{L("Доступно проверок", "Mavjud tekshiruvlar", "Checks available")}</p>
+          <p className="mt-1 text-[40px] leading-none font-semibold tracking-tight tabular">{summary ? num(summary.balance) : "—"}</p>
+          {summary && (
+            <p className="mt-3 text-sm text-gray-600 max-w-sm">
+              {L(
+                `Работа до ${num(summary.limits.words_per_credit)} слов — 1 проверка, длиннее — ${summary.limits.max_credits_per_check}. Проверки действуют ${Math.round(summary.limits.credits_valid_days / 30)} месяцев с покупки.`,
+                `${num(summary.limits.words_per_credit)} soʻzgacha ish — 1 tekshiruv, uzunrogʻi — ${summary.limits.max_credits_per_check}. Tekshiruvlar xariddan keyin ${Math.round(summary.limits.credits_valid_days / 30)} oy amal qiladi.`,
+                `A paper up to ${num(summary.limits.words_per_credit)} words uses 1 check; longer papers use ${summary.limits.max_credits_per_check}. Checks stay valid for ${Math.round(summary.limits.credits_valid_days / 30)} months after purchase.`,
+              )}
+            </p>
+          )}
+          {activeLots.length > 0 && (
+            <ul className="mt-4 space-y-1 text-xs text-gray-500">
+              {activeLots.map((l) => (
+                <li key={l.id}>
+                  {L(`${l.credits_left} из ${l.credits_total} — до`, `${l.credits_total} tadan ${l.credits_left} — muddati`, `${l.credits_left} of ${l.credits_total} — valid until`)}{" "}
+                  {date(l.expires_at, { day: "numeric", month: "long", year: "numeric" })}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div>
+          <p className="text-xs font-medium text-gray-500 mb-2">{L("Купить проверки", "Tekshiruv sotib olish", "Buy checks")}</p>
+          <div className="grid sm:grid-cols-3 gap-2">
+            {(summary?.packages ?? []).map((p) => (
+              <Link
+                key={p.code}
+                href={`/account/buy?package=${p.code}`}
+                className="block border rounded-xl p-4 hover:border-blue-400 hover:bg-blue-50/40 transition-colors"
+              >
+                <span className="block text-sm font-medium">{packageName(p.code, p.credits, L)}</span>
+                <span className="block mt-1 text-lg font-semibold tabular">
+                  {formatSum(p.price, locale)} <span className="text-xs font-normal text-gray-500">{sum}</span>
+                </span>
+                {p.credits > 1 && (
+                  <span className="block text-xs text-gray-500">
+                    {formatSum(Math.round(p.price / p.credits), locale)} {sum} / {L("шт.", "dona", "each")}
+                  </span>
+                )}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <h2 className="section-title">{L("История платежей", "Toʻlovlar tarixi", "Payment history")}</h2>
+      <div className="overflow-x-auto">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>{L("Дата", "Sana", "Date")}</th>
+              <th>{L("Пакет", "Paket", "Package")}</th>
+              <th>{L("Сумма", "Summa", "Amount")}</th>
+              <th>{L("Способ", "Usul", "Method")}</th>
+              <th>{L("Статус", "Holat", "Status")}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {payments.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="table-empty">{L("Платежей пока нет", "Hozircha toʻlovlar yoʻq", "No payments yet")}</td>
+              </tr>
+            ) : (
+              payments.map((p) => {
+                const [tone, label] = paymentStatus(p.status, L);
+                return (
+                  <tr key={p.id}>
+                    <td className="whitespace-nowrap">{dateTime(p.created_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
+                    <td>{packageName(p.package_code, p.credits, L)}</td>
+                    <td className="tabular whitespace-nowrap">{formatSum(p.amount, locale)} {sum}</td>
+                    <td>{p.provider === "payme" ? "Payme" : "Click"}</td>
+                    <td><Status tone={tone}>{label}</Status></td>
+                    <td className="text-right">
+                      {p.status === "paid" ? (
+                        <Link href={`/account/payments/${p.id}`} className="link">{L("Чек", "Chek", "Receipt")}</Link>
+                      ) : p.status === "pending" ? (
+                        <Link href={`/pay/${p.id}`} className="link">{L("Оплатить", "Toʻlash", "Pay")}</Link>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

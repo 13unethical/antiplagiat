@@ -68,7 +68,7 @@ def _check_out_dict(check: Check) -> dict:
 
 router = APIRouter(prefix="/checks", tags=["checks"])
 
-ALLOWED_EXTENSIONS = {".docx", ".pdf"}
+ALLOWED_EXTENSIONS = {".docx", ".pdf", ".txt"}
 MAX_FILE_SIZE = 50 * 1024 * 1024  # 50 MB
 
 
@@ -94,22 +94,36 @@ async def create_check(
 
     language: auto | ru | uz | en — подсказка для детектора (по умолчанию авто).
     """
-    # Если у пользователя нет организации (например, дефолтный суперадмин),
-    # привязываем его к демо-школе, чтобы проверка работала в демо-режиме.
-    if not current_user.org_id:
-        demo_result = await db.execute(
-            select(Organization).where(Organization.name == "Демо-школа")
-        )
-        demo = demo_result.scalar_one_or_none()
-        if not demo:
-            demo = Organization(name="Демо-школа")
-            db.add(demo)
-            await db.flush()
-        await db.execute(
-            update(User).where(User.id == current_user.id).values(org_id=demo.id)
-        )
-        await db.commit()
-        current_user.org_id = demo.id
+    from app.services import billing as bl
+
+    # Кто платит за проверку:
+    #   user (самопроверка) — баланс проверок, работа НИКОГДА не в базу сравнения;
+    #   teacher без вуза — бесплатная недельная квота, затем баланс;
+    #   сотрудник вуза/школы — лимиты организации.
+    if current_user.role == "user":
+        origin, check_org_id = "self", (await bl.system_org(db, "public")).id
+        save_to_repository = False
+    elif current_user.role == "teacher" and not current_user.org_id:
+        origin, check_org_id = "teacher", (await bl.system_org(db, "teachers")).id
+    else:
+        origin = "teacher" if current_user.role == "teacher" else "org"
+        # Если у пользователя нет организации (например, дефолтный суперадмин),
+        # привязываем его к демо-школе, чтобы проверка работала в демо-режиме.
+        if not current_user.org_id:
+            demo_result = await db.execute(
+                select(Organization).where(Organization.name == "Демо-школа")
+            )
+            demo = demo_result.scalar_one_or_none()
+            if not demo:
+                demo = Organization(name="Демо-школа")
+                db.add(demo)
+                await db.flush()
+            await db.execute(
+                update(User).where(User.id == current_user.id).values(org_id=demo.id)
+            )
+            await db.commit()
+            current_user.org_id = demo.id
+        check_org_id = current_user.org_id
 
     if not file and not text_content:
         raise HTTPException(status_code=400, detail="Provide either 'file' or 'text_content'")
@@ -122,7 +136,7 @@ async def create_check(
         if suffix not in ALLOWED_EXTENSIONS:
             raise HTTPException(
                 status_code=400,
-                detail=f"Unsupported file type '{suffix}'. Allowed: .docx, .pdf",
+                detail=f"Unsupported file type '{suffix}'. Allowed: .docx, .pdf, .txt",
             )
         content = await file.read()
         if len(content) > MAX_FILE_SIZE:
@@ -143,8 +157,9 @@ async def create_check(
     # ── Проверяем лимиты ─────────────────────────────────────────────────────
     month_start = datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
-    org_result = await db.execute(select(Organization).where(Organization.id == current_user.org_id))
-    org = org_result.scalar_one_or_none()
+    org = None
+    if origin in ("org", "teacher") and current_user.org_id:
+        org = (await db.execute(select(Organization).where(Organization.id == current_user.org_id))).scalar_one_or_none()
     if org:
         # P1-2: срок тарифа
         if org.valid_until is not None and org.valid_until < date.today():
@@ -168,7 +183,7 @@ async def create_check(
             )
 
     # Личный лимит учителя
-    if current_user.role == "teacher" and current_user.personal_quota:
+    if current_user.role == "teacher" and current_user.org_id and current_user.personal_quota:
         teacher_checks_q = await db.execute(
             select(func.count()).where(
                 Check.submitted_by == current_user.id,
@@ -193,8 +208,9 @@ async def create_check(
 
     check = Check(
         id=check_id,
-        org_id=current_user.org_id,
+        org_id=check_org_id,
         submitted_by=current_user.id,
+        origin=origin,
         filename=filename,
         file_size=len(content),
         file_path=str(file_path),
@@ -212,6 +228,29 @@ async def create_check(
         min_match_words=max(1, min(50, min_match_words)),
     )
     db.add(check)
+    await db.flush()
+
+    try:
+        if origin == "self":
+            await _charge_credits(db, check, current_user, file_path)
+        elif origin == "teacher" and not current_user.org_id:
+            from app.services.teachers import charge_teacher_check
+
+            await charge_teacher_check(db, check, current_user, file_path)
+        else:
+            check.billing = "org"
+    except bl.InsufficientCredits as exc:
+        await db.rollback()
+        import shutil
+
+        shutil.rmtree(upload_dir, ignore_errors=True)
+        raise HTTPException(status_code=402, detail=f"insufficient_credits:{exc.need}:{exc.have}")
+    except HTTPException:
+        await db.rollback()
+        import shutil
+
+        shutil.rmtree(upload_dir, ignore_errors=True)
+        raise
     await db.commit()
 
     from app.services.check_queue import enqueue_check
@@ -236,12 +275,25 @@ async def create_check(
     return {"id": str(check_id), "status": "processing", "filename": check.filename}
 
 
+async def _charge_credits(db: AsyncSession, check: Check, user: User, file_path: Path) -> None:
+    """Самопроверка: до WORDS_PER_CREDIT слов — 1 проверка, больше — MAX_CREDITS_PER_CHECK."""
+    import asyncio
+
+    from app.services import billing as bl
+
+    words = await asyncio.to_thread(bl.estimate_words, str(file_path), check.filename)
+    credits = bl.credits_for_words(words)
+    await bl.charge(db, user.id, check.id, credits)
+    check.billing = "credits"
+    check.credits_charged = credits
+
+
 @router.get("", response_model=list[CheckOut])
 async def list_checks(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(any_authenticated),
 ):
-    if current_user.role == "teacher":
+    if current_user.role in ("teacher", "user"):
         q = select(Check).where(Check.submitted_by == current_user.id)
     else:
         q = select(Check).where(Check.org_id == current_user.org_id)
@@ -274,7 +326,7 @@ async def export_checks_csv(
     current_user: User = Depends(any_authenticated),
 ):
     """Экспорт проверок (status=done) в CSV, кодировка UTF-8 BOM (Excel-совместимая)."""
-    if current_user.role == "teacher":
+    if current_user.role in ("teacher", "user"):
         q = select(Check).where(Check.submitted_by == current_user.id, Check.status == "done")
     else:
         q = select(Check).where(Check.org_id == current_user.org_id, Check.status == "done")
@@ -318,7 +370,7 @@ async def delete_check(
     if not check:
         raise HTTPException(status_code=404, detail="Check not found")
 
-    if current_user.role == "teacher":
+    if current_user.role in ("teacher", "user"):
         if check.submitted_by != current_user.id:
             raise HTTPException(status_code=403, detail="Cannot delete another teacher's check")
     else:
@@ -344,7 +396,7 @@ async def download_original_file(
     if not check:
         raise HTTPException(status_code=404, detail="Check not found")
 
-    if current_user.role == "teacher":
+    if current_user.role in ("teacher", "user"):
         if check.submitted_by != current_user.id:
             raise HTTPException(status_code=403, detail="Access denied")
     elif current_user.role != "superadmin":
@@ -460,7 +512,7 @@ async def _assert_can_access_check(
     check = result.scalar_one_or_none()
     if not check:
         raise HTTPException(status_code=404, detail="Check not found")
-    if current_user.role == "teacher" and check.submitted_by != current_user.id:
+    if current_user.role in ("teacher", "user") and check.submitted_by != current_user.id:
         raise HTTPException(status_code=403, detail="Access denied")
     if current_user.role == "school_admin" and check.org_id != current_user.org_id:
         raise HTTPException(status_code=403, detail="Access denied")
@@ -580,6 +632,16 @@ async def get_check(
     )
     out = _check_out_dict(check)
     out["flag_count"] = len(flags)
+    from app.services.ai_sections import ai_highlight_allowed, ai_sections
+
+    out["ai_highlight_allowed"] = ai_highlight_allowed(check)
+    if full_text:
+        import asyncio
+
+        spans = await asyncio.to_thread(
+            ai_spans, full_text, check.language or "unknown", check.id
+        )
+        out["ai_sections"] = await asyncio.to_thread(ai_sections, full_text, spans)
     # Источники — всегда как в PDF (build_source_rows); % — при исключениях пересчёт
     out["similarity_sources_count"] = srcs
     if check.excluded_sources:
@@ -1477,6 +1539,7 @@ async def _serve_pdf_report(
         raise HTTPException(status_code=400, detail="Check is not done yet")
 
     pdf_kind = normalize_pdf_kind(kind)
+    _assert_ai_highlight(check, pdf_kind)
     cached = get_cached_pdf(check_id, pdf_kind)
     if cached:
         return _pdf_file_response(check_id, pdf_kind, cached)
@@ -1523,6 +1586,14 @@ async def _serve_pdf_report(
     raise HTTPException(status_code=500, detail="Не удалось собрать PDF")
 
 
+def _assert_ai_highlight(check: Check, kind: str) -> None:
+    """Самопроверка: ИИ только по разделам — отчёты с подсветкой предложений закрыты."""
+    from app.services.ai_sections import ai_highlight_allowed
+
+    if kind in ("ai", "full") and not ai_highlight_allowed(check):
+        raise HTTPException(status_code=403, detail="ai_highlight_not_available")
+
+
 @router.get("/{check_id}/pdf-ticket")
 async def pdf_ticket(
     check_id: uuid.UUID,
@@ -1537,6 +1608,7 @@ async def pdf_ticket(
     if check.status != "done":
         raise HTTPException(status_code=400, detail="Check is not done yet")
     pdf_kind = normalize_pdf_kind(kind)
+    _assert_ai_highlight(check, pdf_kind)
     return {
         "token": make_pdf_ticket(check_id, pdf_kind),
         "filename": _pdf_download_name(check_id, pdf_kind),
@@ -1639,7 +1711,7 @@ async def exclude_source(
     check = result.scalar_one_or_none()
     if not check:
         raise HTTPException(status_code=404, detail="Check not found")
-    if current_user.role == "teacher" and check.submitted_by != current_user.id:
+    if current_user.role in ("teacher", "user") and check.submitted_by != current_user.id:
         raise HTTPException(status_code=403, detail="Access denied")
     if check.status != "done":
         raise HTTPException(status_code=400, detail="Check is not done yet")
@@ -1763,7 +1835,7 @@ async def create_dispute(
     check = result.scalar_one_or_none()
     if not check:
         raise HTTPException(status_code=404, detail="Check not found")
-    if current_user.role == "teacher" and check.submitted_by != current_user.id:
+    if current_user.role in ("teacher", "user") and check.submitted_by != current_user.id:
         raise HTTPException(status_code=403, detail="Access denied")
     if current_user.role == "school_admin" and check.org_id != current_user.org_id:
         raise HTTPException(status_code=403, detail="Access denied")

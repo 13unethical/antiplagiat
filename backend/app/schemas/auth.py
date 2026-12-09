@@ -19,9 +19,12 @@ class RefreshRequest(BaseModel):
 
 class UserOut(BaseModel):
     id: uuid.UUID
-    email: str
+    email: str | None
+    phone: str | None = None
     full_name: str
     role: str
+    account_type: str = "staff"
+    verification_status: str = "none"
     org_id: uuid.UUID | None
     status: str
     personal_quota: int | None = None
