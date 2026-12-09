@@ -194,6 +194,12 @@ class Settings(BaseSettings):
     # Free Teacher: бесплатных полных проверок в неделю (неделя с понедельника, DEMO_TZ)
     TEACHER_FREE_WEEKLY: int = 10
     TEACHER_INVITES_LIMIT: int = 10
+    # Почта вуза → подтверждение сразу. Домен совпадает или является поддоменом.
+    TEACHER_EMAIL_DOMAINS: str = (
+        "edu.uz,nuu.uz,tdtu.uz,tsue.uz,tsul.uz,tdpu.uz,tuit.uz,uzswlu.uz,samdu.uz,"
+        "buxdu.uz,fdu.uz,andmiu.uz,urdu.uz,tma.uz,tdiu.uz,wiut.uz,inha.uz,mdis.uz,ttpu.uz"
+    )
+    TEACHER_DOC_MAX_MB: int = 10
 
     # API для разработчиков
     API_TEST_FREE_CHECKS: int = 100

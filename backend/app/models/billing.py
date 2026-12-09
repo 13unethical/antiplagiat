@@ -69,10 +69,12 @@ class CreditUsage(Base):
 
 
 class OtpCode(Base):
+    """Одноразовый код: телефон (вход) или email вуза (подтверждение преподавателя)."""
+
     __tablename__ = "otp_codes"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    phone: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    target: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     used: Mapped[bool] = mapped_column(nullable=False, default=False)
@@ -81,3 +83,16 @@ class OtpCode(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
+
+class TeacherInvite(Base):
+    __tablename__ = "teacher_invites"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    code: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    inviter_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    used_by: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("users.id"), nullable=True)
+    used_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

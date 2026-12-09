@@ -17,7 +17,7 @@ from .audit_log import AuditLog
 from .lti import LtiPlatform, LtiSubmission
 from .archive_batch import ArchiveBatch
 from .public import DemoCheck, Lead
-from .billing import CreditLot, CreditUsage, OtpCode, Payment
+from .billing import CreditLot, CreditUsage, OtpCode, Payment, TeacherInvite
 
 __all__ = [
     "Organization", "User", "Invitation",
@@ -29,5 +29,5 @@ __all__ = [
     "LtiPlatform", "LtiSubmission",
     "ArchiveBatch",
     "DemoCheck", "Lead",
-    "Payment", "CreditLot", "CreditUsage", "OtpCode",
+    "Payment", "CreditLot", "CreditUsage", "OtpCode", "TeacherInvite",
 ]

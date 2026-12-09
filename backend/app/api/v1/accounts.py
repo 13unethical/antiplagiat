@@ -151,7 +151,7 @@ async def otp_request(data: OtpRequestIn, db: AsyncSession = Depends(get_db)):
     phone = normalize_phone(data.phone)
     recent = (await db.execute(
         select(func.count()).where(
-            OtpCode.phone == phone,
+            OtpCode.target == phone,
             OtpCode.created_at > datetime.now(timezone.utc) - timedelta(minutes=10),
         )
     )).scalar() or 0
@@ -159,7 +159,7 @@ async def otp_request(data: OtpRequestIn, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=429, detail="otp_too_many")
     code = f"{secrets.randbelow(1_000_000):06d}"
     db.add(OtpCode(
-        phone=phone,
+        target=phone,
         code_hash=_code_hash(phone, code),
         expires_at=datetime.now(timezone.utc) + timedelta(seconds=settings.OTP_TTL_SEC),
     ))
@@ -185,7 +185,7 @@ async def otp_verify(data: OtpVerifyIn, db: AsyncSession = Depends(get_db)):
     phone = normalize_phone(data.phone)
     otp = (await db.execute(
         select(OtpCode)
-        .where(OtpCode.phone == phone, OtpCode.used == False, OtpCode.expires_at > datetime.now(timezone.utc))  # noqa: E712
+        .where(OtpCode.target == phone, OtpCode.used == False, OtpCode.expires_at > datetime.now(timezone.utc))  # noqa: E712
         .order_by(OtpCode.created_at.desc())
         .limit(1)
     )).scalar_one_or_none()

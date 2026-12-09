@@ -311,12 +311,51 @@ async def list_checks(
         .group_by(CheckFlag.check_id)
     )
     flag_counts: dict = {row.check_id: row.cnt for row in flags_q.all()}
+    queue = await _queue_positions(db, [c for c in checks if c.status in ("pending", "processing")])
 
     out = []
     for check in checks:
         co = CheckOut.model_validate(_check_out_dict(check))
         co.flag_count = flag_counts.get(check.id, 0)
+        if check.id in queue:
+            co.queue_position, co.eta_seconds = queue[check.id]
         out.append(co)
+    return out
+
+
+async def _queue_positions(db: AsyncSession, active: list[Check]) -> dict:
+    """Место в общей очереди и примерное время до готовности.
+
+    Все незавершённые проверки платформы по времени создания; первые N
+    (слоты воркеров) уже обрабатываются: место 0, ETA = средняя длительность − прошедшее.
+    """
+    if not active:
+        return {}
+    from app.models.check_cost import CheckCost
+
+    slots = max(1, int(settings.WORKER_PROCESSES or 1) * int(settings.CHECK_WORKER_CONCURRENCY or 1))
+    recent_ms = (await db.execute(
+        select(CheckCost.total_ms).order_by(CheckCost.created_at.desc()).limit(50)
+    )).scalars().all()
+    avg = (sum(recent_ms) / len(recent_ms) / 1000.0) if recent_ms else settings.QUEUE_ETA_DEFAULT_SEC
+    order = (await db.execute(
+        select(Check.id, Check.created_at)
+        .where(Check.status.in_(("pending", "processing")))
+        .order_by(Check.created_at)
+    )).all()
+    rank = {row.id: i for i, row in enumerate(order)}
+    now = datetime.now(timezone.utc)
+    out = {}
+    for c in active:
+        r = rank.get(c.id)
+        if r is None:
+            continue
+        if r < slots:
+            elapsed = (now - c.created_at).total_seconds()
+            out[c.id] = (0, int(max(10.0, avg - elapsed)))
+        else:
+            ahead = r - slots + 1
+            out[c.id] = (ahead, int(avg * (ahead // slots + 1) + avg * 0.5))
     return out
 
 

@@ -68,3 +68,29 @@ async def send_invitation_email(to_email: str, role: str, invite_url: str) -> No
         # Не прерываем основной флоу — просто логируем
         print(f"[EMAIL] Ошибка отправки на {to_email}: {exc}")
         print(f"[EMAIL] Ссылка для приглашения: {invite_url}")
+
+
+async def send_notice_email(to_email: str, subject: str, lines: list[str], link: str | None = None) -> None:
+    """Короткое уведомление (подтверждение преподавателя, приглашение, код). Не бросает исключение."""
+    import html as html_lib
+
+    body = "".join(f'<p style="color:#374151;font-size:14px;margin:0 0 12px;">{html_lib.escape(l)}</p>' for l in lines)
+    button = (
+        f'<a href="{link}" style="display:inline-block;background:#5460cc;color:#fff;padding:10px 22px;'
+        f'border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">Markly</a>'
+        if link else ""
+    )
+    html_body = f"""<!DOCTYPE html><html><head><meta charset="utf-8"></head>
+<body style="margin:0;padding:0;background:#f4f4f5;font-family:sans-serif;">
+  <div style="max-width:480px;margin:40px auto;background:#fff;border:1px solid #e6e6e9;border-radius:12px;padding:28px;">
+    <h2 style="margin:0 0 16px;font-size:18px;color:#17181b;">{html_lib.escape(subject)}</h2>
+    {body}{button}
+  </div>
+</body></html>"""
+    if not settings.SMTP_HOST:
+        print(f"[EMAIL] To={to_email} | {subject} | " + " / ".join(lines) + (f" | {link}" if link else ""))
+        return
+    try:
+        await asyncio.to_thread(_send_smtp, to_email, subject, html_body)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[EMAIL] Ошибка отправки на {to_email}: {exc}")

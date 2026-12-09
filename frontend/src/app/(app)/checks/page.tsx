@@ -22,6 +22,8 @@ interface Check {
   ai_experimental?: boolean;
   ai_model_version?: string | null;
   flag_count: number;
+  queue_position?: number | null;
+  eta_seconds?: number | null;
   created_at: string;
 }
 
@@ -53,7 +55,7 @@ interface MyStats {
 
 export default function ChecksHistoryPage() {
   const router = useRouter();
-  const { t, num, date, pctHeadline } = useT();
+  const { t, num, date, pctHeadline, L } = useT();
   const [checks, setChecks] = useState<Check[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -294,6 +296,14 @@ export default function ChecksHistoryPage() {
                           <span className={`w-2 h-2 rounded-full ${STATUS_COLOR[c.status] ?? "bg-gray-300"}`} />
                           {STATUS_LABEL[c.status] ? t(STATUS_LABEL[c.status]) : c.status}
                         </span>
+                        {c.eta_seconds != null && (c.status === "processing" || c.status === "pending") && (
+                          <span className="block text-xs text-gray-500 mt-0.5 whitespace-nowrap">
+                            {c.queue_position
+                              ? L(`в очереди перед вами: ${c.queue_position} · `, `navbatda oldingizda: ${c.queue_position} · `, `${c.queue_position} ahead in queue · `)
+                              : ""}
+                            ≈ {Math.max(1, Math.round(c.eta_seconds / 60))} {L("мин", "daq", "min")}
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 first:pl-4 md:first:pl-6 py-2.5">
                         <div className="flex items-center gap-2">

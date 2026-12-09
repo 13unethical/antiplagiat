@@ -38,6 +38,9 @@ class CheckOut(BaseModel):
     origin: str = "org"
     billing: Optional[str] = None
     credits_charged: int = 0
+    # Для незавершённых: 0 — уже обрабатывается, N — перед ней N проверок
+    queue_position: Optional[int] = None
+    eta_seconds: Optional[int] = None
     created_at: datetime
     completed_at: Optional[datetime]
 

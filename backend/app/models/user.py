@@ -23,6 +23,16 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(50), nullable=False)
     # individual | teacher | org | developer | staff (созданы админкой)
     account_type: Mapped[str] = mapped_column(String(20), nullable=False, default="staff")
+    # Преподаватель без вуза: none | pending | verified | rejected
+    verification_status: Mapped[str] = mapped_column(String(20), nullable=False, default="none")
+    # email | document | invite | admin
+    verification_method: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    verification_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    verification_doc_path: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
+    verification_note: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
+    verification_submitted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    invited_by: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("users.id"), nullable=True)
     # Устройство, с которого пришёл (для конверсии демо → оплата)
     device_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     org_id: Mapped[Optional[uuid.UUID]] = mapped_column(

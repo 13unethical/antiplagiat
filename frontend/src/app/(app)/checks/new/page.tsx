@@ -514,6 +514,12 @@ export default function NewCheckPage() {
   return (
     <>
       <PageHeader title={t("Новая проверка")} />
+      {me?.role === "teacher" && !me.org_id && me.verification_status !== "verified" && (
+        <div role="alert" className="mx-4 md:mx-6 my-4 px-4 py-3 rounded-lg border border-amber-200 bg-amber-50 text-sm text-amber-900">
+          {t("Подтвердите статус преподавателя, чтобы проверять работы")} —{" "}
+          <Link href="/teacher" className="link">{t("Мой статус")}</Link>
+        </div>
+      )}
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:min-h-[calc(100vh-136px)]">
       <div className="p-4 md:p-8">
       <div className="max-w-3xl mx-auto">

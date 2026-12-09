@@ -264,6 +264,15 @@ const NAV: Record<AuthUser["role"], NavItem[]> = {
   ],
 };
 
+// Преподаватель без вуза (Free Teacher): статус, квота недели, баланс
+const NAV_FREE_TEACHER: NavItem[] = [
+  { href: "/checks/new", label: "Новая проверка", icon: "plus" },
+  { href: "/checks", label: "История проверок", icon: "clock" },
+  { href: "/teacher", label: "Мой статус", icon: "shield" },
+  { href: "/groups", label: "Группы и классы", icon: "users" },
+  { href: "/account", label: "Баланс и оплаты", icon: "plans" },
+];
+
 const ROLE_LABELS: Record<string, string> = {
   user: "Пользователь",
   superadmin: "Суперадмин",
@@ -291,7 +300,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (!user) return null;
 
-  const nav = NAV[user.role] ?? [];
+  const nav = user.role === "teacher" && !user.org_id ? NAV_FREE_TEACHER : NAV[user.role] ?? [];
 
   function isActive(href: string) {
     if (href === "/checks") return pathname === "/checks";
