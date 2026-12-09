@@ -7,6 +7,7 @@ import { apiFetch, ApiError } from "@/lib/api";
 import { getUser, setAuth, type AuthUser } from "@/lib/auth";
 import { LangSwitch, useT } from "@/lib/i18n";
 import { deviceId } from "@/lib/public";
+import { DEMO } from "@/lib/demo";
 import { Icon, Logo, type IconName } from "../(app)/ui";
 
 export type AccountType = "individual" | "teacher" | "org" | "developer";
@@ -72,7 +73,8 @@ export function AuthFlow({
 
   useEffect(() => {
     const u = getUser();
-    if (u) router.replace(safeNext(next ?? null) ?? homeFor(u));
+    // В демо-режиме getUser() всегда кто-то — страницы входа показываем как есть
+    if (u && !DEMO) router.replace(safeNext(next ?? null) ?? homeFor(u));
     apiFetch<Providers>("/api/v1/auth/providers").then(setProviders).catch(() => setProviders(null));
   }, [router, next]);
 

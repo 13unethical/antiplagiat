@@ -7,6 +7,7 @@ import { getUser, type AuthUser } from "@/lib/auth";
 import { LangSwitch, useT } from "@/lib/i18n";
 import { Icon, Logo } from "../(app)/ui";
 import { homeFor } from "../login/auth-flow";
+import { DEMO } from "@/lib/demo";
 
 export function SiteHeader() {
   const { L } = useT();
@@ -14,7 +15,16 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
 
-  useEffect(() => setUser(getUser()), []);
+  useEffect(() => {
+    // В демо getUser() подставляет демо-учителя — шапка должна уметь показать «Войти»
+    if (!DEMO) return setUser(getUser());
+    try {
+      const raw = localStorage.getItem("user");
+      setUser(raw ? (JSON.parse(raw) as AuthUser) : null);
+    } catch {
+      setUser(null);
+    }
+  }, []);
   useEffect(() => setOpen(false), [pathname]);
 
   const nav = [

@@ -1,5 +1,6 @@
 // Публичный сайт: устройство, капча, демо-проверка ИИ, заявки
 import { ApiError } from "./api";
+import { DEMO, demoData } from "./demo";
 
 export const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -59,6 +60,7 @@ export const DEFAULT_CONFIG: PublicConfig = {
 };
 
 export async function getPublicConfig(): Promise<PublicConfig> {
+  if (DEMO) return { ...DEFAULT_CONFIG, ...(demoData("/api/v1/public/config") as PublicConfig) };
   try {
     const res = await fetch(`${BASE_URL}/api/v1/public/config`);
     if (!res.ok) return DEFAULT_CONFIG;
@@ -90,6 +92,7 @@ async function readError(res: Response): Promise<never> {
 }
 
 export async function demoQuota(): Promise<{ limit: number; remaining: number } | null> {
+  if (DEMO) return demoData("/api/v1/public/demo/quota") as { limit: number; remaining: number };
   try {
     const res = await fetch(`${BASE_URL}/api/v1/public/demo/quota?device_id=${deviceId()}`);
     return res.ok ? res.json() : null;
@@ -99,6 +102,10 @@ export async function demoQuota(): Promise<{ limit: number; remaining: number } 
 }
 
 export async function runDemo(input: { text?: string; file?: File | null; captcha: string; page: string }): Promise<DemoResult> {
+  if (DEMO) {
+    await new Promise((r) => setTimeout(r, 700));
+    return demoData("/api/v1/public/demo", "POST") as DemoResult;
+  }
   const fd = new FormData();
   fd.append("device_id", deviceId());
   fd.append("captcha_token", input.captcha);
@@ -111,6 +118,7 @@ export async function runDemo(input: { text?: string; file?: File | null; captch
 }
 
 export async function sendLead(data: Record<string, string>): Promise<void> {
+  if (DEMO) return;
   const res = await fetch(`${BASE_URL}/api/v1/public/leads`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

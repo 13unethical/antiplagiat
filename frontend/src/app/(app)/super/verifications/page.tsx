@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { DEMO } from "@/lib/demo";
 import { useT } from "@/lib/i18n";
 import { Notice, PageHeader, Status, Tabs } from "../../ui";
 
@@ -49,6 +50,11 @@ export default function VerificationsPage() {
     if (docUrl) URL.revokeObjectURL(docUrl.url);
     setDocUrl(null);
     if (!r.has_document) return;
+    if (DEMO) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" rx="16" fill="#f2f3fc" stroke="#5460cc" stroke-width="4"/><text x="40" y="80" font-family="sans-serif" font-size="24" fill="#17181b">Служебное удостоверение</text><text x="40" y="130" font-family="sans-serif" font-size="18" fill="#4b4d54">${r.full_name}</text><text x="40" y="170" font-family="sans-serif" font-size="16" fill="#62646c">демо-документ</text></svg>`;
+      setDocUrl({ url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, type: "image/svg+xml" });
+      return;
+    }
     const res = await fetch(`${BASE_URL}/api/v1/admin/verifications/${r.id}/document`, {
       headers: { Authorization: `Bearer ${localStorage.getItem("access_token")}` },
     });

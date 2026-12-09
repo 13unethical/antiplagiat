@@ -13,6 +13,17 @@
       "port": 3000
     },
     {
+      "name": "design",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "design"
+      ],
+      "port": 3000
+    },
+    {
       "name": "backend",
       "runtimeExecutable": "/Users/nazirov/Desktop/antiplagiat/backend/.venv/bin/python",
       "runtimeArgs": [

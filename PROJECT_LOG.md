@@ -350,3 +350,8 @@ UZ-only crawl **active** 20w: total **1.17M** pages; crawl **150k** (+~43k/6h, ~
 
 **Трогал:** ветка `feature/public-site-v2`; backend (`api/v1/{public,accounts,billing,teacher,developer,admin_growth}.py`, `services/{billing,payments,teachers,ai_sections,captcha}.py`, `checks.py`, `processor.py`, `deps.py`, модели, миграции 026–029, `seed_local.py`, `scripts/dev_server.py`); frontend `(public)/*`, `login`, `register`, `pay`, `(app)/{account,teacher,developer,super/*}`; `start.sh`, `stop.sh`, `ops/local/local.env`. Прод и index VM не трогали.
 
+
+### Фронтенд для дизайнера (2026-12-09)
+**Сделано:** фронт работает без бэкенда в демо-режиме (`npm run design` = `NEXT_PUBLIC_DEMO=1`): демо-данные для сайта, входа, оплаты, преподавателя, разработчика, суперадмин-продаж (`frontend/src/lib/demo-site.ts`); карта экранов по ролям `/design`; инструкция для дизайнера и его Claude Code — `frontend/CLAUDE.md` (что можно/нельзя, токены, 3 языка, сдача). Выгрузка `./ops/design/export.sh [папка]` (без node_modules/.next/.env, свой git, база в `.markly-base`), приём правок `./ops/design/import.sh <папка>` → смотреть `git diff -- frontend`. Проверено: 0 запросов к :8000 в демо, `next build` проходит.
+**Решения:** дизайнер правит только визуал; `lib/api.ts`, `auth.ts`, логика `billing.ts`/`public.ts`, пути API и поля — не трогать; изменения логики — в `DESIGN_NOTES.md`.
+**Трогал:** `frontend/{CLAUDE.md,package.json}`, `frontend/src/lib/{demo.ts,demo-site.ts,public.ts}`, `frontend/src/app/{design,login/auth-flow.tsx,(public)/site.tsx,(app)/layout.tsx,(app)/super/verifications}`, `ops/design/*`, `.claude/launch.json`.

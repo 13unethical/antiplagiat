@@ -140,6 +140,12 @@ function AccountMenu({ user }: { user: AuthUser }) {
             <Icon name="settings" className="text-gray-500" />
             {t("Настройки")}
           </Link>
+          {DEMO && (
+            <Link href="/design" className={row}>
+              <Icon name="grid" className="text-gray-500" />
+              {t("Карта экранов")}
+            </Link>
+          )}
 
           {isImpersonating && (
             <button type="button" onClick={stopImpersonation} className={row}>

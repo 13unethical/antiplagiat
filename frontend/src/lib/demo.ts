@@ -1,6 +1,7 @@
 // Демо-режим: включается переменной окружения NEXT_PUBLIC_DEMO=1.
 // Фронтенд работает без бэкенда — вход пропускается, API отдаёт примерные данные.
 import type { AuthUser } from "./auth";
+import { demoReportExtras, demoSite } from "./demo-site";
 
 export const DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
 
@@ -237,10 +238,18 @@ export function demoData(path: string, method = "GET", body?: string): unknown {
   const p = path.split("?")[0];
   let payload: Record<string, unknown> = {};
   try { payload = body ? (JSON.parse(body) as Record<string, unknown>) : {}; } catch { /* ignore */ }
+  const site = demoSite(p, method, payload, new URLSearchParams(path.split("?")[1]));
+  if (site !== undefined) return site;
 
   if (p === "/api/v1/auth/login") return { access_token: "demo-token", refresh_token: "demo-refresh" };
   if (p === "/api/v1/auth/refresh") return { access_token: "demo-token", refresh_token: "demo-refresh" };
-  if (p === "/api/v1/auth/me") return demoUser;
+  if (p === "/api/v1/auth/me") {
+    try {
+      const raw = typeof window !== "undefined" ? localStorage.getItem("user") : null;
+      if (raw) return JSON.parse(raw);
+    } catch { /* ignore */ }
+    return demoUser;
+  }
   if (p === "/api/v1/auth/me/stats")
     return { checks_this_month: 12, quota_limit: 1000, personal_quota: null, total_checks: 48 };
   if (p === "/api/v1/org/settings") return orgSettings;
@@ -290,7 +299,7 @@ export function demoData(path: string, method = "GET", body?: string): unknown {
   if (p === "/api/v1/checks" && method === "GET") return sampleChecks.map((c) => ({ ...c }));
   if (p.startsWith("/api/v1/checks/") && method === "GET") {
     const id = p.split("/").pop() || "demo-1";
-    return { ...sampleReport, ...(id === "demo-1" ? {} : sampleChecks.find((c) => c.id === id)), id };
+    return { ...sampleReport, ...(id === "demo-1" ? {} : sampleChecks.find((c) => c.id === id)), id, ...demoReportExtras() };
   }
 
   // Безопасные значения по умолчанию, чтобы страницы не падали
