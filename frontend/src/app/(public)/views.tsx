@@ -815,16 +815,7 @@ export function ApiView() {
 
   return (
     <>
-      <PageHero
-        title={L("API Markly", "Markly API", "Markly API")}
-        lead={L(
-          "Соберите нужные услуги, оцените объём в месяц — платите только за запросы. Узбекский, русский, английский.",
-          "Kerakli xizmatlarni yigʻing, oyiga hajmni baholang — faqat soʻrovlar uchun toʻlaysiz. Oʻzbek, rus, ingliz.",
-          "Pick the services you need, estimate monthly volume, and pay only for requests. Uzbek, Russian, English.",
-        )}
-      />
-
-      <Section id="pricing" className="!pt-8">
+      <Section id="pricing" className="!pt-12">
         <SectionHead
           title={L("Соберите запрос", "Soʻrovni yigʻing", "Build a request")}
           lead={L(
