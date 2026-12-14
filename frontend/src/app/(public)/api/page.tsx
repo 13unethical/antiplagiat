@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/page-meta";
 import { ApiView } from "../views";
 
-export const metadata: Metadata = { title: "API антиплагиата и детектора ИИ — Markly" };
+export function generateMetadata(): Metadata {
+  return pageMeta("/api");
+}
 
 export default function Page() {
   return <ApiView />;

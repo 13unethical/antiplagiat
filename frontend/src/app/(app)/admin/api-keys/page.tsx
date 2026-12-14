@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { Notice, PageHeader, Status } from "../../ui";
 import { useT } from "@/lib/i18n";
+import { BASE_URL } from "@/lib/public";
 
 interface ApiKeyInfo {
   id: string;
@@ -56,7 +57,7 @@ export default function ApiKeysPage() {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+  const apiBase = BASE_URL;
 
   return (
     <>

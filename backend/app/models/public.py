@@ -33,13 +33,17 @@ class Lead(Base):
     __tablename__ = "leads"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    # university | school | api | contact
+    # university | school | business | api | contact
     kind: Mapped[str] = mapped_column(String(20), nullable=False)
     org_name: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     contact_name: Mapped[str] = mapped_column(String(255), nullable=False)
     phone: Mapped[str] = mapped_column(String(50), nullable=False, default="")
     email: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     message: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    telegram: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    teachers_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    students_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    works_per_month: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     user_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("users.id"), nullable=True)
     # new | in_progress | done | rejected
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="new")

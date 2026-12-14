@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/page-meta";
 import { ContactsView } from "../views";
 
-export const metadata: Metadata = { title: "Контакты · Aloqa — Markly" };
+export function generateMetadata(): Metadata {
+  return pageMeta("/contacts");
+}
 
 export default function Page() {
   return <ContactsView />;

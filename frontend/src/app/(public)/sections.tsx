@@ -52,7 +52,7 @@ export function ReportSample() {
   return (
     <Section id="report">
       <SectionHead
-        title={L("Что внутри глубокого отчёта", "Chuqur hisobotda nima bor", "What’s in the full report")}
+        title={L("Что внутри полного отчёта", "Toʻliq hisobotda nima bor", "What’s in the full report")}
         lead={L(
           "Один отчёт — две проверки: откуда взят текст и где он похож на сгенерированный.",
           "Bitta hisobot — ikki tekshiruv: matn qayerdan olingan va qayerda generatsiyaga oʻxshaydi.",
@@ -172,29 +172,35 @@ export function ReportSample() {
         </Card>
 
         <Card className="p-2 flex flex-col">
-          <div className="bg-gray-50 rounded-[14px] p-5">
-            <div className="flex items-baseline justify-between text-xs text-gray-500">
-              <span>{L("Преподаватели", "Oʻqituvchilar", "Teachers")}</span>
-              <span className="tabular">7 / 10</span>
+          <div className="bg-gray-50 rounded-[14px] p-5 space-y-2.5">
+            <div className="flex items-baseline justify-between text-sm">
+              <span className="font-medium">{L("Вуз", "OTM", "University")}</span>
+              <span className="text-xs text-gray-500">{L("преподавателей — без лимита", "oʻqituvchilar — limitsiz", "unlimited teachers")}</span>
             </div>
-            <div className="mt-3 grid grid-cols-10 gap-1.5">
-              {Array.from({ length: 10 }, (_, i) => (
-                <span key={i} className={`h-7 rounded-[6px] ${i < 7 ? "bg-gray-900" : "bg-surface"}`} />
-              ))}
+            <div className="grid grid-cols-10 gap-1.5">
+              {Array.from({ length: 10 }, (_, i) => <span key={i} className="h-5 rounded-[6px] bg-gray-900" />)}
+            </div>
+            <div className="flex items-baseline justify-between text-sm pt-1">
+              <span className="font-medium">{L("Школа", "Maktab", "School")}</span>
+              <span className="text-xs text-gray-500">{L("до 10 учителей", "10 tagacha oʻqituvchi", "up to 10 teachers")}</span>
+            </div>
+            <div className="grid grid-cols-10 gap-1.5">
+              {Array.from({ length: 10 }, (_, i) => <span key={i} className={`h-5 rounded-[6px] ${i < 7 ? "bg-gray-900" : "bg-surface"}`} />)}
             </div>
           </div>
           <div className="p-4 md:p-6 flex flex-col flex-1">
             <h3 className={cardTitle}>{L("Для вузов и школ", "OTM va maktablar uchun", "For universities and schools")}</h3>
             <p className="mt-2 text-sm leading-6 text-gray-600 flex-1">
               {L(
-                "Кабинет администратора, до 10 преподавателей на организацию, собственный репозиторий работ, настройки проверок и отчёты с QR-подлинностью.",
-                "Administrator kabineti, tashkilotga 10 tagacha oʻqituvchi, oʻz ishlar repozitoriysi, tekshiruv sozlamalari va QR-haqiqiylikka ega hisobotlar.",
-                "An admin dashboard, up to 10 teachers per organisation, your own paper repository, check settings and reports with QR authenticity.",
+                "Кабинет администратора, собственный репозиторий работ, настройки проверок и отчёты с QR-подлинностью. Вуз — без лимита преподавателей, школа — до 10 учителей.",
+                "Administrator kabineti, oʻz ishlar repozitoriysi, tekshiruv sozlamalari va QR-haqiqiylikka ega hisobotlar. OTM — oʻqituvchilar limitisiz, maktab — 10 tagacha oʻqituvchi.",
+                "An admin dashboard, your own paper repository, check settings and reports with QR authenticity. Universities have unlimited teachers; schools get up to 10.",
               )}
             </p>
-            <Link href="/universities" className="btn btn-secondary self-start mt-6">
-              {L("Оставить заявку", "Ariza qoldirish", "Request access")}
-            </Link>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Link href="/universities" className="btn btn-secondary">{L("Для вузов", "OTMlar uchun", "Universities")}</Link>
+              <Link href="/schools" className="btn btn-secondary">{L("Для школ", "Maktablar uchun", "Schools")}</Link>
+            </div>
           </div>
         </Card>
 
@@ -229,8 +235,8 @@ export function Faq() {
     [
       L("Бесплатная проверка правда бесплатная?", "Bepul tekshiruv rostdan bepulmi?", "Is the free check really free?"),
       L(
-        "Да: без регистрации вы получаете общий процент ИИ для текста до 1000 слов, 3 раза в день. Глубокий отчёт с антиплагиатом — платный.",
-        "Ha: roʻyxatdan oʻtmasdan 1000 tagacha soʻzli matn uchun umumiy SI foizini kuniga 3 marta olasiz. Antiplagiatli chuqur hisobot — pullik.",
+        "Да: без регистрации вы получаете общий процент ИИ для текста до 1000 слов, 3 раза в день. Полный отчёт с антиплагиатом — платный.",
+        "Ha: roʻyxatdan oʻtmasdan 1000 tagacha soʻzli matn uchun umumiy SI foizini kuniga 3 marta olasiz. Antiplagiatli toʻliq hisobot — pullik.",
         "Yes. Without signing up you get the overall AI percentage for up to 1000 words, 3 times a day. The full report with the plagiarism check is paid.",
       ),
     ],

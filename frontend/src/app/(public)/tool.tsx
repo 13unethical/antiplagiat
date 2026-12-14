@@ -181,6 +181,7 @@ export function AiResultBody({ result }: { result: DemoResult }) {
 
 export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
   const { L, num, locale } = useT();
+  const [tab, setTab] = useState<"ai" | "antiplagiat">(mode);
   const router = useRouter();
   const [config, setConfig] = useState<PublicConfig>(DEFAULT_CONFIG);
   const [text, setText] = useState("");
@@ -215,8 +216,8 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
     switch (code) {
       case "demo_limit":
         return L(
-          "Бесплатные проверки на сегодня закончились. Завтра будет ещё 3 — или получите глубокий отчёт.",
-          "Bugungi bepul tekshiruvlar tugadi. Ertaga yana 3 ta boʻladi — yoki chuqur hisobot oling.",
+          "Бесплатные проверки на сегодня закончились. Завтра будет ещё 3 — или получите полный отчёт.",
+          "Bugungi bepul tekshiruvlar tugadi. Ertaga yana 3 ta boʻladi — yoki toʻliq hisobot oling.",
           "You’ve used today’s free checks. You get 3 more tomorrow, or you can order a full report.",
         );
       case "captcha_failed":
@@ -239,7 +240,7 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
     setError("");
     setBusy(true);
     try {
-      const r = await runDemo({ text, file, captcha, page: mode === "ai" ? "landing" : "antiplagiat" });
+      const r = await runDemo({ text, file, captcha, page: tab === "ai" ? "landing" : "antiplagiat" });
       setResult(r);
       setRemaining(r.remaining);
     } catch (e) {
@@ -262,8 +263,38 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
     setError("");
   }
 
+  const plag = tab === "antiplagiat";
+  const fullLabel = L(
+    `Полный отчёт — ${formatSum(single, locale)} сум`,
+    `Toʻliq hisobot — ${formatSum(single, locale)} soʻm`,
+    `Full report — ${formatSum(single, locale)} UZS`,
+  );
+  const tabs: [typeof tab, string][] = [
+    ["ai", L("ИИ-детектор", "SI detektori", "AI detector")],
+    ["antiplagiat", L("Антиплагиат", "Antiplagiat", "Plagiarism")],
+  ];
+
   return (
     <div className="grid gap-4 text-gray-900">
+      <div role="tablist" className="mx-auto inline-grid grid-cols-2 p-0.5 rounded-[12px] bg-gray-200 dark:bg-white/10 text-sm font-medium">
+        {tabs.map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => {
+              setTab(k);
+              setError("");
+            }}
+            className={`h-9 px-5 rounded-[10px] transition-colors ${
+              tab === k ? "bg-surface text-gray-900 dark:bg-white/20 dark:text-white" : "text-gray-600 hover:text-gray-900 dark:text-white/70 dark:hover:text-white"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <div
         className={`bg-surface rounded-[20px] shadow-[0_4px_32px_rgba(24,24,27,0.06)] transition-shadow ${drag ? "ring-2 ring-blue-300" : ""}`}
         onDragOver={(e) => {
@@ -284,11 +315,9 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
               <p className="text-base font-medium break-all">{file.name}</p>
               <p className="text-xs text-gray-500">
                 {num(Math.ceil(file.size / 1024))} KB ·{" "}
-                {L(
-                  `проверим первые ${max} слов`,
-                  `birinchi ${max} ta soʻz tekshiriladi`,
-                  `we’ll check the first ${max} words`,
-                )}
+                {plag
+                  ? L("проверим целиком", "toʻliq tekshiramiz", "we’ll check the whole file")
+                  : L(`проверим первые ${max} слов`, `birinchi ${max} ta soʻz tekshiriladi`, `we’ll check the first ${max} words`)}
               </p>
             </div>
             <button type="button" className="link" onClick={() => setFile(null)}>
@@ -332,14 +361,18 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
             <Icon name="plus" className="!w-[18px] !h-[18px]" />
           </button>
           {!file && (
-            <span className={`text-xs tabular ${words > max ? "text-amber-700" : "text-gray-500"}`}>
-              {words === 0
-                ? L(`Макс. ${num(max)} слов`, `Maks. ${num(max)} soʻz`, `Max ${num(max)} words`)
-                : `${num(words)} / ${num(max)} ${L("слов", "soʻz", "words")}`}
+            <span className={`text-xs tabular ${!plag && words > max ? "text-amber-700" : "text-gray-500"}`}>
+              {plag
+                ? words === 0
+                  ? L("Любой объём — до 25 000 слов", "Istalgan hajm — 25 000 soʻzgacha", "Any length, up to 25,000 words")
+                  : `${num(words)} ${L("слов", "soʻz", "words")}`
+                : words === 0
+                  ? L(`Макс. ${num(max)} слов`, `Maks. ${num(max)} soʻz`, `Max ${num(max)} words`)
+                  : `${num(words)} / ${num(max)} ${L("слов", "soʻz", "words")}`}
             </span>
           )}
           <div className="flex-1" />
-          {remaining !== null && remaining > 0 && remaining < config.demo.daily_limit && (
+          {!plag && remaining !== null && remaining > 0 && remaining < config.demo.daily_limit && (
             <span className="text-xs text-gray-500 tabular">
               {L(
                 `Осталось ${remaining} из ${config.demo.daily_limit} сегодня`,
@@ -348,20 +381,38 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
               )}
             </span>
           )}
-          {ready && <Captcha config={config.captcha} onToken={setCaptcha} />}
-          <button type="button" className="btn btn-primary h-9 px-4" disabled={!canRun} onClick={submit}>
-            {busy ? L("Проверяем…", "Tekshirilmoqda…", "Checking…") : L("Проверить на ИИ", "SI ga tekshirish", "Check for AI")}
-          </button>
+          {plag ? (
+            <button type="button" className="btn btn-primary h-9 px-4" disabled={!ready} onClick={getDeep}>
+              {fullLabel}
+            </button>
+          ) : (
+            <>
+              {ready && <Captcha config={config.captcha} onToken={setCaptcha} />}
+              <button type="button" className="btn btn-primary h-9 px-4" disabled={!canRun} onClick={submit}>
+                {busy ? L("Проверяем…", "Tekshirilmoqda…", "Checking…") : L("Проверить на ИИ", "SI ga tekshirish", "Check for AI")}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
 
-      {words > max && !file && !result && (
+      {!plag && words > max && !file && !result && (
         <p className="text-sm text-amber-800 bg-amber-50 rounded-[12px] px-3 py-2">
           {L(
-            `Бесплатно проверим первые ${max} слов. Вся работа целиком — в глубоком отчёте.`,
-            `Birinchi ${max} ta soʻzni bepul tekshiramiz. Butun ish — chuqur hisobotda.`,
+            `Бесплатно проверим первые ${max} слов. Вся работа целиком — в полном отчёте.`,
+            `Birinchi ${max} ta soʻzni bepul tekshiramiz. Butun ish — toʻliq hisobotda.`,
             `We’ll check the first ${max} words for free. The full report covers the whole text.`,
+          )}
+        </p>
+      )}
+
+      {plag && (
+        <p className="text-sm text-center text-gray-600 dark:text-white/70 max-w-2xl mx-auto">
+          {L(
+            "Бесплатного антиплагиата нет: проверка идёт по интернету, научным и узбекским источникам и стоит денег. Вы увидите источники совпадений, ИИ по разделам и PDF с QR. Работа не попадёт в базу сравнения.",
+            "Bepul antiplagiat yoʻq: tekshiruv internet, ilmiy va oʻzbek manbalari boʻyicha boradi va pullik. Moslik manbalari, boʻlimlar boʻyicha SI va QR bilan PDF olasiz. Ish solishtirish bazasiga tushmaydi.",
+            "There’s no free plagiarism check: it runs against the web, academic and Uzbek sources and costs money. You get match sources, AI by section and a PDF with a QR code. Your paper isn’t added to the comparison database.",
           )}
         </p>
       )}
@@ -372,7 +423,7 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
         </div>
       )}
 
-      {result && (
+      {!plag && result && (
         <div className="bg-surface rounded-[20px] shadow-[0_4px_32px_rgba(24,24,27,0.06)] overflow-hidden" aria-live="polite">
           <AiResultBody result={result} />
 
@@ -381,7 +432,7 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
               <Icon name="lock" className="text-blue-600 mt-0.5" />
               <div className="flex-1">
                 <p className="text-base font-semibold">
-                  {L("Глубокий отчёт", "Chuqur hisobot", "Full report")} — {formatSum(single, locale)} {L("сум", "soʻm", "UZS")}
+                  {L("Полный отчёт", "Toʻliq hisobot", "Full report")} — {formatSum(single, locale)} {L("сум", "soʻm", "UZS")}
                 </p>
                 <p className="mt-1 text-sm text-gray-600">
                   {L(

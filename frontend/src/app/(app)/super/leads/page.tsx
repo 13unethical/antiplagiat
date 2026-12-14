@@ -7,7 +7,11 @@ import { Notice, PageHeader, Status, Tabs } from "../../ui";
 
 interface Lead {
   id: string;
-  kind: "university" | "school" | "api" | "contact";
+  kind: "university" | "school" | "business" | "api" | "contact";
+  telegram: string;
+  teachers_count: number | null;
+  students_count: number | null;
+  works_per_month: number | null;
   org_name: string;
   contact_name: string;
   phone: string;
@@ -59,7 +63,7 @@ export default function LeadsPage() {
       done: kind === "api" ? L("Одобрена", "Tasdiqlangan", "Approved") : L("Закрыта", "Yopilgan", "Closed"),
       rejected: L("Отклонена", "Rad etilgan", "Rejected"),
     })[s];
-  const orgNew = (counts.university ?? 0) + (counts.school ?? 0);
+  const orgNew = (counts.university ?? 0) + (counts.school ?? 0) + (counts.business ?? 0);
   const badge = (n: number) => (n ? ` · ${n}` : "");
 
   return (
@@ -98,16 +102,31 @@ export default function LeadsPage() {
                     <span className="block font-medium">{l.org_name || "—"}</span>
                     {kind === "org" && (
                       <span className="block text-xs text-gray-500">
-                        {l.kind === "school" ? L("Школа", "Maktab", "School") : L("Вуз", "OTM", "University")}
+                        {l.kind === "school" ? L("Школа", "Maktab", "School") : l.kind === "business" ? L("Бизнес", "Biznes", "Business") : L("Вуз", "OTM", "University")}
                         {l.has_account ? ` · ${L("зарегистрирован", "roʻyxatdan oʻtgan", "has an account")}` : ""}
                       </span>
                     )}
                   </td>
                   <td>
                     <span className="block">{l.contact_name}</span>
-                    <span className="block text-xs text-gray-500">{[l.phone, l.email].filter(Boolean).join(" · ")}</span>
+                    <span className="block text-xs text-gray-500">{[l.phone, l.telegram ? `@${l.telegram}` : "", l.email].filter(Boolean).join(" · ")}</span>
                   </td>
-                  <td className="max-w-[320px] text-gray-600">{l.message || "—"}</td>
+                  <td className="max-w-[320px] text-gray-600">
+                    {[
+                      l.teachers_count != null ? `${L("преп.", "oʻq.", "teachers")}: ${l.teachers_count}` : "",
+                      l.students_count != null ? `${L("студ./учен.", "talaba/oʻq.", "students")}: ${l.students_count}` : "",
+                      l.works_per_month != null ? `${L("работ/мес", "ish/oy", "papers/mo")}: ${l.works_per_month}` : "",
+                    ].filter(Boolean).join(" · ") && (
+                      <span className="block text-xs text-gray-500 mb-0.5">
+                        {[
+                          l.teachers_count != null ? `${L("преп.", "oʻq.", "teachers")}: ${l.teachers_count}` : "",
+                          l.students_count != null ? `${L("студ./учен.", "talaba/oʻq.", "students")}: ${l.students_count}` : "",
+                          l.works_per_month != null ? `${L("работ/мес", "ish/oy", "papers/mo")}: ${l.works_per_month}` : "",
+                        ].filter(Boolean).join(" · ")}
+                      </span>
+                    )}
+                    {l.message || "—"}
+                  </td>
                   <td><Status tone={tone[l.status]}>{statusLabel(l.status)}</Status></td>
                   <td className="text-right whitespace-nowrap space-x-3">
                     {l.status === "new" && (

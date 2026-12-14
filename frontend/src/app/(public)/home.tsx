@@ -69,8 +69,8 @@ function ClosingCta() {
           </h2>
           <p className="mt-3 text-base leading-7 text-gray-300">
             {L(
-              "Бесплатно и без регистрации. Если нужны источники и разбор по разделам — закажите глубокий отчёт.",
-              "Bepul va roʻyxatdan oʻtmasdan. Manbalar va boʻlimlar boʻyicha tahlil kerak boʻlsa — chuqur hisobot buyurtma qiling.",
+              "Бесплатно и без регистрации. Если нужны источники и разбор по разделам — закажите полный отчёт.",
+              "Bepul va roʻyxatdan oʻtmasdan. Manbalar va boʻlimlar boʻyicha tahlil kerak boʻlsa — toʻliq hisobot buyurtma qiling.",
               "Free, no sign-up. Need sources and a section-by-section breakdown? Order the full report.",
             )}
           </p>
@@ -94,7 +94,7 @@ function PhoneMock() {
     <div aria-hidden className="hidden lg:block absolute right-8 -top-24 bottom-0 w-[440px] [clip-path:inset(-80px_-80px_0_-80px)] pointer-events-none select-none">
       <div className="absolute -right-3 top-[104px] w-[180px] h-[230px] rounded-[20px] bg-[#3a3b41] rotate-[9deg] p-4 pl-16 flex flex-col items-end text-right text-white shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
         <Logo className="h-4 invert" />
-        <p className="mt-auto text-[17px] leading-tight font-medium tracking-[-0.03em]">{L("Глубокий отчёт", "Chuqur hisobot", "Full report")}</p>
+        <p className="mt-auto text-[17px] leading-tight font-medium tracking-[-0.03em]">{L("Полный отчёт", "Toʻliq hisobot", "Full report")}</p>
         <div className="mt-3 w-full flex items-end justify-between gap-2">
           <span className="text-[9px] text-gray-400 leading-tight">PDF · QR<br />{L("подлинность", "haqiqiylik", "authenticity")}</span>
           <span className="grid grid-cols-5 gap-[2px]">

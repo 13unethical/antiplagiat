@@ -202,14 +202,14 @@ async def payments(
 
 @router.get("/leads")
 async def leads(
-    kind: Optional[str] = Query(None, pattern="^(university|school|api|contact|org)$"),
+    kind: Optional[str] = Query(None, pattern="^(university|school|business|api|contact|org)$"),
     status: Optional[str] = Query(None, pattern="^(new|in_progress|done|rejected)$"),
     db: AsyncSession = Depends(get_db),
     _: User = Depends(superadmin_only),
 ):
     q = select(Lead).order_by(Lead.created_at.desc()).limit(500)
     if kind == "org":
-        q = q.where(Lead.kind.in_(("university", "school")))
+        q = q.where(Lead.kind.in_(("university", "school", "business")))
     elif kind:
         q = q.where(Lead.kind == kind)
     if status:
@@ -229,6 +229,10 @@ async def leads(
                 "phone": l.phone,
                 "email": l.email,
                 "message": l.message,
+                "telegram": l.telegram,
+                "teachers_count": l.teachers_count,
+                "students_count": l.students_count,
+                "works_per_month": l.works_per_month,
                 "status": l.status,
                 "note": l.note,
                 "has_account": l.user_id is not None,

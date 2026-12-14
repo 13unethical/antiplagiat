@@ -7,6 +7,7 @@ import { getUser, type AuthUser } from "@/lib/auth";
 import { LangSwitch, useT } from "@/lib/i18n";
 import { Icon, Logo } from "../(app)/ui";
 import { homeFor } from "../login/auth-flow";
+import { CONTACTS, contactLinks } from "@/lib/contacts";
 import { DEMO } from "@/lib/demo";
 import type { Post } from "@/lib/blog";
 import { useTheme } from "@/lib/theme";
@@ -103,16 +104,36 @@ export function SiteHeader() {
   }, [pathname]);
   const dark = overDark && !open;
 
+  const solutions = [
+    { href: "/universities", label: L("Вузы", "OTMlar", "Universities") },
+    { href: "/schools", label: L("Школы", "Maktablar", "Schools") },
+    { href: "/teachers", label: L("Преподаватели", "Oʻqituvchilar", "Teachers") },
+    { href: "/business", label: L("Бизнес", "Biznes", "Business") },
+  ];
   const nav = [
     { href: "/", label: L("Проверка", "Tekshiruv", "Check") },
-    { href: "/teachers", label: L("Преподавателям", "Oʻqituvchilarga", "Teachers") },
-    { href: "/universities", label: L("Вузам", "OTMlarga", "Institutions") },
+    { href: "#solutions", label: L("Решения", "Yechimlar", "Solutions") },
+    { href: "/pricing", label: L("Цены", "Narxlar", "Pricing") },
     { href: "/api", label: "API" },
     { href: "/blog", label: L("Блог", "Blog", "Blog") },
-    { href: "/pricing", label: L("Цены", "Narxlar", "Pricing") },
   ];
 
-  const active = (href: string) => (href === "/" ? pathname === "/" || pathname === "/antiplagiat" || pathname === "/deep" : pathname.startsWith(href));
+  const active = (href: string) =>
+    href === "/"
+      ? pathname === "/" || pathname === "/antiplagiat" || pathname === "/deep"
+      : href === "#solutions"
+        ? solutions.some((x) => pathname.startsWith(x.href))
+        : pathname.startsWith(href);
+
+  const [solOpen, setSolOpen] = useState(false);
+  useEffect(() => setSolOpen(false), [pathname]);
+  const loginHref = pathname && pathname !== "/" && !pathname.startsWith("/login") ? `/login?next=${encodeURIComponent(pathname)}` : "/login";
+  const itemCls = (on: boolean) =>
+    `h-9 px-3 inline-flex items-center gap-1 rounded-[12px] text-sm font-medium transition-colors ${
+      dark
+        ? on ? "bg-white/15 text-white" : "text-white/70 hover:text-white hover:bg-white/10"
+        : on ? "bg-gray-200 text-gray-900" : "text-gray-600 hover:text-gray-900 hover:bg-gray-200/60"
+    }`;
 
   return (
     <header className={`sticky top-0 z-30 transition-colors duration-200 ${dark ? "bg-[#07080d]/25 backdrop-blur-xl" : "bg-canvas/90 backdrop-blur"}`}>
@@ -121,20 +142,42 @@ export function SiteHeader() {
           <Logo className={`h-7 transition-[filter] ${dark ? "brightness-0 invert" : ""}`} />
         </Link>
         <nav className="hidden lg:flex items-center gap-1">
-          {nav.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              aria-current={active(n.href) ? "page" : undefined}
-              className={`h-9 px-3 inline-flex items-center rounded-[12px] text-sm font-medium transition-colors ${
-                dark
-                  ? active(n.href) ? "bg-white/15 text-white" : "text-white/70 hover:text-white hover:bg-white/10"
-                  : active(n.href) ? "bg-gray-200 text-gray-900" : "text-gray-600 hover:text-gray-900 hover:bg-gray-200/60"
-              }`}
-            >
-              {n.label}
-            </Link>
-          ))}
+          {nav.map((n) =>
+            n.href === "#solutions" ? (
+              <div
+                key={n.href}
+                className="relative"
+                onMouseEnter={() => setSolOpen(true)}
+                onMouseLeave={() => setSolOpen(false)}
+                onKeyDown={(e) => e.key === "Escape" && setSolOpen(false)}
+              >
+                <button type="button" aria-expanded={solOpen} aria-haspopup="menu" onClick={() => setSolOpen(!solOpen)} className={itemCls(active(n.href))}>
+                  {n.label}
+                  <Icon name="chevron" className={`!w-3.5 !h-3.5 transition-transform ${solOpen ? "rotate-180" : ""}`} />
+                </button>
+                {solOpen && (
+                  <div role="menu" className="absolute left-0 top-full pt-1.5 z-40">
+                    <div className="min-w-[200px] p-1.5 bg-surface rounded-2xl shadow-[0_0_0_1px_rgba(24,24,27,0.05),0_8px_24px_rgba(24,24,27,0.10)]">
+                      {solutions.map((x) => (
+                        <Link
+                          key={x.href}
+                          href={x.href}
+                          role="menuitem"
+                          className={`flex h-9 items-center px-3 rounded-[10px] text-sm text-gray-800 hover:bg-gray-100 ${pathname.startsWith(x.href) ? "font-semibold" : ""}`}
+                        >
+                          {x.label}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={itemCls(active(n.href))}>
+                {n.label}
+              </Link>
+            ),
+          )}
         </nav>
         <div className="ml-auto justify-self-end flex items-center gap-2">
           <ThemeSwitch className="hidden sm:flex" dark={dark} />
@@ -144,9 +187,14 @@ export function SiteHeader() {
               {L("Кабинет", "Kabinet", "Dashboard")}
             </Link>
           ) : (
-            <Link href="/login" className="btn btn-primary">
-              {L("Войти", "Kirish", "Sign in")}
-            </Link>
+            <>
+              <Link href={loginHref} className={`btn ${dark ? "bg-white/10 text-white hover:bg-white/15" : "btn-secondary"}`}>
+                {L("Войти", "Kirish", "Sign in")}
+              </Link>
+              <Link href="/#check" className="btn btn-primary hidden sm:inline-flex">
+                {L("Проверить бесплатно", "Bepul tekshirish", "Check for free")}
+              </Link>
+            </>
           )}
           <button
             type="button"
@@ -162,15 +210,29 @@ export function SiteHeader() {
       {open && (
         <div className="lg:hidden border-t bg-canvas px-4 pb-4">
           <nav className="py-2 grid">
-            {nav.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                className={`h-10 flex items-center text-base ${active(n.href) ? "font-semibold" : "text-gray-700"}`}
-              >
-                {n.label}
+            {nav.map((n) =>
+              n.href === "#solutions" ? (
+                <div key={n.href}>
+                  <p className="h-10 flex items-center text-base text-gray-500">{n.label}</p>
+                  <div className="grid pl-3 border-l ml-1">
+                    {solutions.map((x) => (
+                      <Link key={x.href} href={x.href} className={`h-10 flex items-center text-base ${pathname.startsWith(x.href) ? "font-semibold" : "text-gray-700"}`}>
+                        {x.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <Link key={n.href} href={n.href} className={`h-10 flex items-center text-base ${active(n.href) ? "font-semibold" : "text-gray-700"}`}>
+                  {n.label}
+                </Link>
+              ),
+            )}
+            {!user && (
+              <Link href="/#check" className="btn btn-primary mt-2 h-10 justify-center">
+                {L("Проверить бесплатно", "Bepul tekshirish", "Check for free")}
               </Link>
-            ))}
+            )}
           </nav>
           <div className="sm:hidden flex gap-2">
             <ThemeSwitch />
@@ -189,7 +251,7 @@ export function SiteFooter() {
       title: L("Продукт", "Mahsulot", "Product"),
       links: [
         ["/", L("Детектор ИИ", "SI detektori", "AI detector")],
-        ["/register", L("Антиплагиат", "Antiplagiat", "Plagiarism check")],
+        ["/antiplagiat", L("Антиплагиат", "Antiplagiat", "Plagiarism check")],
         ["/pricing", L("Цены", "Narxlar", "Pricing")],
         ["/api", "API"],
       ],
@@ -197,9 +259,10 @@ export function SiteFooter() {
     {
       title: L("Для кого", "Kimlar uchun", "Who it’s for"),
       links: [
-        ["/teachers", L("Преподавателям", "Oʻqituvchilarga", "Teachers")],
-        ["/universities", L("Вузам и школам", "OTM va maktablarga", "Universities and schools")],
-        ["/register", L("Студентам", "Talabalarga", "Students")],
+        ["/universities", L("Вузы", "OTMlar", "Universities")],
+        ["/schools", L("Школы", "Maktablar", "Schools")],
+        ["/teachers", L("Преподаватели", "Oʻqituvchilar", "Teachers")],
+        ["/business", L("Бизнес", "Biznes", "Business")],
       ],
     },
     {
@@ -213,10 +276,16 @@ export function SiteFooter() {
     {
       title: L("Документы", "Hujjatlar", "Legal"),
       links: [
+        ["/terms", L("Оферта и условия", "Oferta va shartlar", "Terms of use")],
         ["/privacy", L("Конфиденциальность", "Maxfiylik", "Privacy")],
-        ["/terms", L("Условия использования", "Foydalanish shartlari", "Terms of use")],
       ],
     },
+  ];
+  const contacts: [string, string, string][] = [
+    ["Telegram", `@${CONTACTS.telegram}`, contactLinks.telegram],
+    ["Instagram", `@${CONTACTS.instagram}`, contactLinks.instagram],
+    [L("Телефон", "Telefon", "Phone"), CONTACTS.phone, contactLinks.phone],
+    ["Email", CONTACTS.email, contactLinks.email],
   ];
   return (
     <footer className="theme-light bg-[#17181b] text-gray-300 overflow-hidden">
@@ -233,8 +302,18 @@ export function SiteFooter() {
             )}
           </p>
           <p className="text-sm text-gray-400 max-w-xs">
-            {L("На узбекском и русском языках.", "Oʻzbek va rus tillarida.", "In Uzbek and Russian.")}
+            {L("На узбекском, русском и английском.", "Oʻzbek, rus va ingliz tillarida.", "In Uzbek, Russian and English.")}
           </p>
+          <ul className="space-y-1.5 pt-1">
+            {contacts.map(([label, value, href]) => (
+              <li key={label} className="text-sm">
+                <span className="text-gray-500 inline-block w-20">{label}</span>
+                <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="text-gray-300 hover:text-white transition-colors">
+                  {value}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
           {cols.map((c) => (

@@ -199,12 +199,16 @@ async def demo_check(
 
 
 class LeadIn(BaseModel):
-    kind: str = Field(pattern="^(university|school|api|contact)$")
+    kind: str = Field(pattern="^(university|school|business|api|contact)$")
     org_name: str = Field("", max_length=255)
     contact_name: str = Field(min_length=2, max_length=255)
     phone: str = Field("", max_length=50)
     email: str = Field("", max_length=255)
     message: str = Field("", max_length=4000)
+    telegram: str = Field("", max_length=100)
+    teachers_count: Optional[int] = Field(None, ge=0, le=1_000_000)
+    students_count: Optional[int] = Field(None, ge=0, le=10_000_000)
+    works_per_month: Optional[int] = Field(None, ge=0, le=10_000_000)
     captcha_token: str = ""
 
 
@@ -212,7 +216,7 @@ class LeadIn(BaseModel):
 async def create_lead(data: LeadIn, request: Request, db: AsyncSession = Depends(get_db)):
     if not await verify_captcha(data.captcha_token, client_ip(request)):
         raise HTTPException(status_code=400, detail="captcha_failed")
-    if not data.phone.strip() and not data.email.strip():
+    if not (data.phone.strip() or data.email.strip() or data.telegram.strip()):
         raise HTTPException(status_code=400, detail="contact_required")
     lead = Lead(
         kind=data.kind,
@@ -221,6 +225,10 @@ async def create_lead(data: LeadIn, request: Request, db: AsyncSession = Depends
         phone=data.phone.strip(),
         email=data.email.strip(),
         message=data.message.strip(),
+        telegram=data.telegram.strip().lstrip("@"),
+        teachers_count=data.teachers_count,
+        students_count=data.students_count,
+        works_per_month=data.works_per_month,
     )
     db.add(lead)
     await db.commit()

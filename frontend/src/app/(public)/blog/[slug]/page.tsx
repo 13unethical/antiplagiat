@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { POSTS, findPost } from "@/lib/blog";
+import { POSTS } from "@/lib/blog";
+import { pageMeta } from "@/lib/page-meta";
 import { BlogPostView } from "../../views";
 
 export function generateStaticParams() {
@@ -7,8 +8,7 @@ export function generateStaticParams() {
 }
 
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const post = findPost(params.slug);
-  return post ? { title: `${post.title.ru} — Markly`, description: post.excerpt.ru } : { title: "Markly" };
+  return pageMeta(`/blog/${params.slug}`);
 }
 
 export default function Page({ params }: { params: { slug: string } }) {

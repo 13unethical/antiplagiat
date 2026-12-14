@@ -52,7 +52,8 @@ export default function CheckPage() {
   const balance = summary?.balance ?? 0;
   const freeWeekly = !isOrg && !!summary?.teacher && weekLeft > 0;
   // Полный отчёт доступен, если: организация, бесплатная неделя преподавателя или есть купленные проверки
-  const fullAvailable = isOrg || freeWeekly || balance > 0 || DEMO;
+  const loading = !isOrg && !summary && !DEMO;
+  const fullAvailable = isOrg || freeWeekly || balance > 0 || DEMO || loading;
 
   function errorText(e: unknown) {
     const code = e instanceof ApiError ? e.message : "";
@@ -123,7 +124,9 @@ export default function CheckPage() {
     setError("");
   }
 
-  const fullLabel = !fullAvailable
+  const fullLabel = loading
+    ? L("Полный отчёт: ИИ + антиплагиат", "Toʻliq hisobot: SI + antiplagiat", "Full report: AI + plagiarism")
+    : !fullAvailable
     ? L("Купить проверки", "Tekshiruv sotib olish", "Buy checks")
     : isOrg
       ? L("Полный отчёт: ИИ + антиплагиат", "Toʻliq hisobot: SI + antiplagiat", "Full report: AI + plagiarism")
@@ -233,7 +236,7 @@ export default function CheckPage() {
             <button
               type="button"
               className="btn btn-primary min-h-11 h-auto py-2 px-4 justify-center text-center whitespace-normal"
-              disabled={!!busy || (fullAvailable && !fullReady)}
+              disabled={!!busy || loading || (fullAvailable && !fullReady)}
               onClick={full}
             >
               {busy === "full" ? L("Запускаем…", "Boshlanmoqda…", "Starting…") : fullLabel}

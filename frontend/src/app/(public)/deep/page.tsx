@@ -100,7 +100,7 @@ function DeepReport() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-12 md:py-16">
-      <h1 className="text-[28px] md:text-[36px] leading-tight font-semibold tracking-tight">{L("Глубокий отчёт", "Chuqur hisobot", "Full report")}</h1>
+      <h1 className="text-[28px] md:text-[36px] leading-tight font-semibold tracking-tight">{L("Полный отчёт", "Toʻliq hisobot", "Full report")}</h1>
       <p className="mt-3 text-base text-gray-600">
         {L(
           "ИИ-анализ по разделам работы и антиплагиат по интернету, научным и узбекским источникам. Работа не попадёт в базу сравнения.",

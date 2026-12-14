@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import {
   API_BUNDLES,
+  BASE_URL,
   API_SERVICES,
   API_VOLUME_OPTIONS,
   API_WORD_LIMITS,
@@ -24,6 +25,7 @@ import { Icon, type IconName } from "../(app)/ui";
 import { BlogCard, Card, PageHero, Prose, Section, SectionHead } from "./site";
 import { Captcha } from "./tool";
 import { Faq } from "./sections";
+import { CONTACTS, contactLinks } from "@/lib/contacts";
 
 function useConfig() {
   const [config, setConfig] = useState<PublicConfig>(DEFAULT_CONFIG);
@@ -165,7 +167,7 @@ export function PricingView() {
                         <p className="px-1 text-sm leading-5 text-gray-600 min-h-[40px]">
                           {p.credits > 1
                             ? L(`${formatSum(per, locale)} сум за проверку`, `Bitta tekshiruv ${formatSum(per, locale)} soʻm`, `${formatSum(per, locale)} UZS per check`)
-                            : L("Глубокий отчёт по одной работе", "Bitta ish boʻyicha chuqur hisobot", "A full report for one paper")}
+                            : L("Полный отчёт по одной работе", "Bitta ish boʻyicha toʻliq hisobot", "A full report for one paper")}
                           {save > 0 && (
                             <span className="ml-1.5 inline-flex h-5 px-1.5 items-center rounded-[6px] bg-green-100 text-green-800 text-xs font-medium tabular align-middle">
                               −{save}%
@@ -230,13 +232,13 @@ export function PricingView() {
               title={L("Вузы и школы", "OTM va maktablar", "Universities and schools")}
               price={L("По договору", "Shartnoma asosida", "By contract")}
               text={L(
-                "Цена зависит от числа проверок в год. Оставьте заявку — пришлём предложение и подключим пилот.",
-                "Narx yiliga tekshiruvlar soniga bogʻliq. Ariza qoldiring — taklif yuboramiz va pilotni ulaymiz.",
-                "The price depends on checks per year. Leave a request and we’ll send an offer and set up a pilot.",
+                "Цена зависит от числа студентов или учеников. Оставьте заявку — пришлём предложение и подключим пилот.",
+                "Narx talabalar yoki oʻquvchilar soniga bogʻliq. Ariza qoldiring — taklif yuboramiz va pilotni ulaymiz.",
+                "The price depends on the number of students or pupils. Leave a request and we’ll send an offer and set up a pilot.",
               )}
               points={[
-                L("Годовой лимит проверок", "Yillik tekshiruvlar limiti", "An annual check allowance"),
-                L("Кабинет администратора и преподаватели", "Administrator kabineti va oʻqituvchilar", "Admin dashboard and teacher seats"),
+                L("Вуз: цена за студента в год, преподавателей — без лимита", "OTM: talaba uchun yiliga, oʻqituvchilar — limitsiz", "University: priced per student per year, unlimited teachers"),
+                L("Школа: тариф до 10 учителей", "Maktab: 10 tagacha oʻqituvchi tarifi", "School: a plan for up to 10 teachers"),
                 L("Репозиторий работ вуза", "OTM ishlari repozitoriysi", "Your own paper repository"),
                 L("Интеграция с LMS", "LMS bilan integratsiya", "LMS integration"),
               ]}
@@ -315,10 +317,10 @@ export function TeachersView() {
   const steps = [
     [
       L("Зарегистрируйтесь", "Roʻyxatdan oʻting", "Sign up"),
-      L("Телефон, Telegram, Google или email — и выберите «Я преподаватель».", "Telefon, Telegram, Google yoki email — va «Men oʻqituvchiman» ni tanlang.", "Use your phone, Telegram, Google or email, then choose “I’m a teacher”."),
+      L("Телефон, Telegram, Google или email — за минуту, без анкет.", "Telefon, Telegram, Google yoki email — bir daqiqada, anketalarsiz.", "Use your phone, Telegram, Google or email. It takes a minute, no forms."),
     ],
     [
-      L("Подтвердите статус", "Maqomingizni tasdiqlang", "Verify your status"),
+      L("Подтвердите, что вы преподаватель", "Oʻqituvchi ekanligingizni tasdiqlang", "Verify you’re a teacher"),
       L(
         "Почта вуза — сразу. Фото удостоверения или справки — после ручной проверки. Приглашение от подтверждённого коллеги — сразу.",
         "OTM pochtasi — darhol. Guvohnoma yoki maʼlumotnoma surati — qoʻlda tekshirilgandan keyin. Tasdiqlangan hamkasb taklifi — darhol.",
@@ -390,26 +392,48 @@ export function TeachersView() {
   );
 }
 
-/* ── Вузы и школы ─────────────────────────────────────────────────────── */
+/* ── Вузы, школы, бизнес: заявка и страницы ───────────────────────────── */
 
-function LeadForm({ kind }: { kind: "university" | "api" | "contact" }) {
+type OrgType = "university" | "school" | "business";
+
+function LeadForm({ kind, initialType = "university" }: { kind: "org" | "contact"; initialType?: OrgType }) {
   const { L } = useT();
   const config = useConfig();
-  const [type, setType] = useState<"university" | "school">("university");
-  const [form, setForm] = useState({ org_name: "", contact_name: "", phone: "", email: "", message: "" });
+  const [type, setType] = useState<OrgType>(initialType);
+  const [form, setForm] = useState({
+    org_name: "", contact_name: "", phone: "", telegram: "", email: "", message: "",
+    teachers_count: "", students_count: "", works_per_month: "",
+  });
   const [captcha, setCaptcha] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState("");
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [k]: e.target.value });
+  const intOrNull = (v: string) => (v.trim() === "" ? null : Math.max(0, parseInt(v, 10) || 0));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setState("busy");
     try {
-      await sendLead({ ...form, kind: kind === "university" ? type : kind, captcha_token: captcha });
+      await sendLead({
+        kind: kind === "org" ? type : "contact",
+        org_name: form.org_name,
+        contact_name: form.contact_name,
+        phone: form.phone,
+        telegram: form.telegram,
+        email: form.email,
+        message: form.message,
+        ...(kind === "org"
+          ? {
+              teachers_count: type === "business" ? null : intOrNull(form.teachers_count),
+              students_count: type === "business" ? null : intOrNull(form.students_count),
+              works_per_month: intOrNull(form.works_per_month),
+            }
+          : {}),
+        captcha_token: captcha,
+      });
       setState("done");
     } catch (err) {
       setState("idle");
@@ -418,7 +442,7 @@ function LeadForm({ kind }: { kind: "university" | "api" | "contact" }) {
         code === "captcha_failed"
           ? L("Подтвердите, что вы не робот.", "Robot emasligingizni tasdiqlang.", "Please confirm you’re not a robot.")
           : code === "contact_required"
-            ? L("Укажите телефон или email.", "Telefon yoki emailni kiriting.", "Please enter a phone number or email.")
+            ? L("Укажите телефон, Telegram или email.", "Telefon, Telegram yoki emailni kiriting.", "Please enter a phone number, Telegram or email.")
             : L("Не удалось отправить. Попробуйте ещё раз.", "Yuborib boʻlmadi. Qayta urining.", "We couldn’t send this. Please try again."),
       );
     }
@@ -436,12 +460,24 @@ function LeadForm({ kind }: { kind: "university" | "api" | "contact" }) {
     );
   }
 
+  const typeLabel: Record<OrgType, string> = {
+    university: L("Вуз", "OTM", "University"),
+    school: L("Школа", "Maktab", "School"),
+    business: L("Бизнес", "Biznes", "Business"),
+  };
+  const num = (id: keyof typeof form, label: string) => (
+    <div>
+      <label className="field-label" htmlFor={id}>{label}</label>
+      <input id={id} className="field tabular" inputMode="numeric" pattern="[0-9]*" value={form[id]} onChange={set(id)} />
+    </div>
+  );
+
   return (
     <Card className="p-6 md:p-8">
       <form onSubmit={submit} className="grid gap-4">
-        {kind === "university" && (
-          <div className="grid grid-cols-2 p-0.5 rounded-[10px] bg-gray-200 text-sm font-medium max-w-xs">
-            {(["university", "school"] as const).map((k) => (
+        {kind === "org" && (
+          <div className="grid grid-cols-3 p-0.5 rounded-[10px] bg-gray-200 text-sm font-medium max-w-sm">
+            {(["university", "school", "business"] as const).map((k) => (
               <button
                 key={k}
                 type="button"
@@ -449,15 +485,15 @@ function LeadForm({ kind }: { kind: "university" | "api" | "contact" }) {
                 aria-pressed={type === k}
                 className={`h-8 rounded-lg ${type === k ? "bg-surface" : "text-gray-600"}`}
               >
-                {k === "university" ? L("Вуз", "OTM", "University") : L("Школа", "Maktab", "School")}
+                {typeLabel[k]}
               </button>
             ))}
           </div>
         )}
-        {kind !== "contact" && (
+        {kind === "org" && (
           <div>
             <label className="field-label" htmlFor="org_name">
-              {kind === "api" ? L("Компания", "Kompaniya", "Company") : L("Организация", "Tashkilot", "Organisation")}
+              {type === "business" ? L("Компания", "Kompaniya", "Company") : L("Организация", "Tashkilot", "Organisation")}
             </label>
             <input id="org_name" className="field" value={form.org_name} onChange={set("org_name")} required />
           </div>
@@ -466,21 +502,31 @@ function LeadForm({ kind }: { kind: "university" | "api" | "contact" }) {
           <label className="field-label" htmlFor="contact_name">{L("Ваше имя", "Ismingiz", "Your name")}</label>
           <input id="contact_name" className="field" value={form.contact_name} onChange={set("contact_name")} required minLength={2} />
         </div>
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="grid sm:grid-cols-3 gap-4">
           <div>
             <label className="field-label" htmlFor="phone">{L("Телефон", "Telefon", "Phone")}</label>
             <input id="phone" className="field" type="tel" placeholder="+998 90 123 45 67" value={form.phone} onChange={set("phone")} />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="telegram">Telegram</label>
+            <input id="telegram" className="field" placeholder="@username" value={form.telegram} onChange={set("telegram")} />
           </div>
           <div>
             <label className="field-label" htmlFor="email">Email</label>
             <input id="email" className="field" type="email" value={form.email} onChange={set("email")} />
           </div>
         </div>
+        {kind === "org" && (
+          <div className={`grid gap-4 ${type === "business" ? "sm:grid-cols-1" : "sm:grid-cols-3"}`}>
+            {type !== "business" && num("teachers_count", L("Преподавателей", "Oʻqituvchilar", "Teachers"))}
+            {type !== "business" &&
+              num("students_count", type === "school" ? L("Учеников", "Oʻquvchilar", "Pupils") : L("Студентов", "Talabalar", "Students"))}
+            {num("works_per_month", L("Работ в месяц", "Oyiga ishlar", "Papers per month"))}
+          </div>
+        )}
         <div>
           <label className="field-label" htmlFor="message">
-            {kind === "university"
-              ? L("Сколько преподавателей и работ в год (примерно)", "Taxminan nechta oʻqituvchi va yiliga nechta ish", "Roughly how many teachers and papers a year")
-              : L("Сообщение", "Xabar", "Message")}
+            {kind === "org" ? L("Комментарий (необязательно)", "Izoh (ixtiyoriy)", "Comment (optional)") : L("Сообщение", "Xabar", "Message")}
           </label>
           <textarea id="message" className="field min-h-24" value={form.message} onChange={set("message")} />
         </div>
@@ -496,12 +542,39 @@ function LeadForm({ kind }: { kind: "university" | "api" | "contact" }) {
   );
 }
 
+function LeadSection({ type, title, lead }: { type: OrgType; title: string; lead: string }) {
+  return (
+    <Section id="lead" className="!pt-0">
+      <div className="max-w-2xl mx-auto">
+        <SectionHead title={title} lead={lead} />
+        <LeadForm kind="org" initialType={type} />
+      </div>
+    </Section>
+  );
+}
+
+function FeatureCards({ items }: { items: [IconName, string, string][] }) {
+  return (
+    <Section>
+      <div className="grid md:grid-cols-3 gap-4">
+        {items.map(([icon, title, text]) => (
+          <Card key={title} className="p-6">
+            <Icon name={icon} className="text-blue-600" />
+            <p className="mt-4 text-lg font-semibold">{title}</p>
+            <p className="mt-2 text-sm text-gray-600">{text}</p>
+          </Card>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 export function UniversitiesView() {
   const { L } = useT();
   return (
     <>
       <PageHero
-        title={L("Markly для вузов и школ", "OTM va maktablar uchun Markly", "Markly for universities and schools")}
+        title={L("Markly для вузов", "OTMlar uchun Markly", "Markly for universities")}
         lead={L(
           "Единая система проверки письменных работ: администратор управляет преподавателями и лимитами, преподаватели проверяют работы, руководство видит статистику.",
           "Yozma ishlarni tekshirishning yagona tizimi: administrator oʻqituvchilar va limitlarni boshqaradi, oʻqituvchilar ishlarni tekshiradi, rahbariyat statistikani koʻradi.",
@@ -509,54 +582,160 @@ export function UniversitiesView() {
         )}
       >
         <a href="#lead" className="btn btn-primary h-10 px-5">{L("Оставить заявку", "Ariza qoldirish", "Request access")}</a>
+        <Link href="/schools" className="btn btn-secondary h-10 px-5">{L("Для школ →", "Maktablar uchun →", "For schools →")}</Link>
+      </PageHero>
+      <FeatureCards
+        items={[
+          ["users", L("Без лимита преподавателей", "Oʻqituvchilar limitisiz", "No teacher limit"), L("Подключайте всех преподавателей вуза: приглашения, лимиты, все проверки — в кабинете администратора.", "OTMning barcha oʻqituvchilarini ulang: takliflar, limitlar, barcha tekshiruvlar — administrator kabinetida.", "Add every teacher at your university: invitations, limits and all checks live in the admin dashboard.")],
+          ["library", L("Репозиторий работ", "Ishlar repozitoriysi", "Paper repository"), L("Собственная база работ вуза: новые работы сравниваются с прошлыми курсами. Только с согласия.", "OTMning oʻz ishlar bazasi: yangi ishlar oʻtgan kurslar bilan solishtiriladi. Faqat rozilik bilan.", "Your own database of past papers, so new work is compared with earlier years. Only with consent.")],
+          ["server", L("Интеграции", "Integratsiyalar", "Integrations"), L("Moodle и Canvas через LTI 1.3, REST API и вебхуки, импорт архивов.", "LTI 1.3 orqali Moodle va Canvas, REST API va vebxuklar, arxivlarni import qilish.", "Moodle and Canvas via LTI 1.3, a REST API with webhooks, and archive import.")],
+        ]}
+      />
+      <Section className="!pt-0">
+        <Card className="max-w-3xl mx-auto p-6 md:p-8 text-center">
+          <p className="text-xl font-semibold">{L("Цена — за студента в год", "Narx — talaba uchun yiliga", "Priced per student per year")}</p>
+          <p className="mt-2 text-sm text-gray-600 max-w-xl mx-auto">
+            {L(
+              "Чем больше студентов, тем ниже цена за каждого. Преподавателей можно подключать без ограничений. Оставьте заявку — пришлём предложение и подключим пилот.",
+              "Talabalar qancha koʻp boʻlsa, har biri uchun narx shuncha past. Oʻqituvchilarni cheklovsiz ulash mumkin. Ariza qoldiring — taklif yuboramiz va pilotni ulaymiz.",
+              "The more students, the lower the price for each. Teachers are unlimited. Leave a request and we’ll send an offer and set up a pilot.",
+            )}
+          </p>
+        </Card>
+      </Section>
+      <LeadSection
+        type="university"
+        title={L("Заявка на подключение", "Ulanish uchun ariza", "Request access")}
+        lead={L("Расскажите о вузе — подготовим предложение и тестовый доступ.", "OTM haqida aytib bering — taklif va test kirishini tayyorlaymiz.", "Tell us about your university and we’ll prepare an offer and trial access.")}
+      />
+    </>
+  );
+}
+
+export function SchoolsView() {
+  const { L } = useT();
+  return (
+    <>
+      <PageHero
+        title={L("Markly для школ", "Maktablar uchun Markly", "Markly for schools")}
+        lead={L(
+          "Простой тариф «Школа»: кабинет администратора и до 10 учителей, проверка рефератов и творческих работ на ИИ и плагиат.",
+          "Oddiy «Maktab» tarifi: administrator kabineti va 10 tagacha oʻqituvchi, referat va ijodiy ishlarni SI va plagiatga tekshirish.",
+          "A simple School plan: an admin dashboard with up to 10 teachers, and AI and plagiarism checks for essays and creative work.",
+        )}
+      >
+        <a href="#lead" className="btn btn-primary h-10 px-5">{L("Оставить заявку", "Ariza qoldirish", "Request access")}</a>
+        <Link href="/universities" className="btn btn-secondary h-10 px-5">{L("Для вузов →", "OTMlar uchun →", "For universities →")}</Link>
+      </PageHero>
+      <FeatureCards
+        items={[
+          ["users", L("До 10 учителей", "10 tagacha oʻqituvchi", "Up to 10 teachers"), L("Тариф «Школа» включает до 10 учителей. Администратор приглашает их и видит все проверки.", "«Maktab» tarifi 10 tagacha oʻqituvchini oʻz ichiga oladi. Administrator ularni taklif qiladi va barcha tekshiruvlarni koʻradi.", "The School plan includes up to 10 teachers. The admin invites them and sees every check.")],
+          ["school", L("Группы и классы", "Guruhlar va sinflar", "Groups and classes"), L("Раскладывайте работы по классам и ученикам, сохраняйте историю проверок.", "Ishlarni sinflar va oʻquvchilar boʻyicha ajrating, tekshiruvlar tarixini saqlang.", "Organise work by class and pupil and keep a history of checks.")],
+          ["shield", L("Понятно и безопасно", "Tushunarli va xavfsiz", "Clear and safe"), L("Отчёт с источниками и подсветкой. Работы учеников попадают в базу только с согласия.", "Manbalar va belgilangan joylar bilan hisobot. Oʻquvchilar ishlari bazaga faqat rozilik bilan tushadi.", "A report with sources and highlighting. Pupils’ work enters the database only with consent.")],
+        ]}
+      />
+      <LeadSection
+        type="school"
+        title={L("Заявка для школы", "Maktab uchun ariza", "Request for your school")}
+        lead={L("Оставьте контакты — подберём тариф и подключим пилот.", "Aloqa maʼlumotlarini qoldiring — tarifni tanlaymiz va pilotni ulaymiz.", "Leave your contacts and we’ll pick a plan and set up a pilot.")}
+      />
+    </>
+  );
+}
+
+export function BusinessView() {
+  const { L, locale, num } = useT();
+  const config = useConfig();
+  const limits = config.limits ?? DEFAULT_CONFIG.limits!;
+  const sum = L("сум", "soʻm", "UZS");
+  const problem = [
+    L("Нужно проверять много текстов — вручную это долго и дорого.", "Koʻp matnlarni tekshirish kerak — qoʻlda bu uzoq va qimmat.", "You have to check lots of texts, and doing it by hand is slow and expensive."),
+    L("Обычные детекторы плохо понимают узбекский: латиницу, кириллицу, смешанные тексты.", "Oddiy detektorlar oʻzbek tilini yaxshi tushunmaydi: lotin, kirill, aralash matnlar.", "Common detectors handle Uzbek badly: Latin, Cyrillic and mixed texts."),
+    L("Нужен результат в вашей системе, а не ещё один сайт.", "Natija sizning tizimingizda kerak, yana bir sayt emas.", "You need results inside your own system, not yet another website."),
+  ];
+  const solution = [
+    L("ИИ-детектор и антиплагиат, которые понимают узбекский, русский и английский.", "Oʻzbek, rus va ingliz tillarini tushunadigan SI detektori va antiplagiat.", "An AI detector and plagiarism check that understand Uzbek, Russian and English."),
+    L("Один API-запрос — готовый отчёт: проценты, источники, флаги обхода.", "Bitta API soʻrovi — tayyor hisobot: foizlar, manbalar, chetlab oʻtish belgilari.", "One API request returns a finished report: percentages, sources and bypass flags."),
+  ];
+  const features: [IconName, string, string][] = [
+    ["server", "REST API", L("Отправляйте текст или файл — получайте JSON с результатом.", "Matn yoki fayl yuboring — natija bilan JSON oling.", "Send text or a file and get JSON back.")],
+    ["upload", L("Пакетные проверки", "Paketli tekshiruvlar", "Batch checks"), L("Загружайте сотни работ подряд, отчёты собираются в очереди.", "Yuzlab ishni ketma-ket yuklang, hisobotlar navbatda tayyorlanadi.", "Upload hundreds of papers in a row; reports are built in a queue.")],
+    ["activity", L("Вебхуки", "Vebxuklar", "Webhooks"), L("Сообщим вашей системе, когда отчёт готов — не нужно опрашивать API.", "Hisobot tayyor boʻlganda tizimingizga xabar beramiz — API ni soʻrab turish shart emas.", "We notify your system when a report is ready, so there’s no polling.")],
+  ];
+  return (
+    <>
+      <PageHero
+        title={L("Markly для бизнеса", "Biznes uchun Markly", "Markly for business")}
+        lead={L(
+          "Проверка текстов на ИИ и плагиат через API — для образовательных платформ, HR, издательств и агентств.",
+          "Matnlarni SI va plagiatga API orqali tekshirish — taʼlim platformalari, HR, nashriyotlar va agentliklar uchun.",
+          "AI and plagiarism checks through an API, for education platforms, HR, publishers and agencies.",
+        )}
+      >
+        <Link href="/login?next=%2Fdeveloper" className="btn btn-primary h-10 px-5">{L("Получить тестовый ключ", "Test kalitini olish", "Get a test key")}</Link>
+        <a href="#lead" className="btn btn-secondary h-10 px-5">{L("Оставить заявку", "Ariza qoldirish", "Request access")}</a>
       </PageHero>
       <Section>
+        <div className="grid md:grid-cols-2 gap-4 max-w-5xl mx-auto">
+          <Card className="p-6">
+            <p className="font-pixel text-xs text-gray-500">{L("Проблема", "Muammo", "The problem")}</p>
+            <ul className="mt-4 space-y-3">{problem.map((x) => <Check key={x}>{x}</Check>)}</ul>
+          </Card>
+          <Card className="p-6">
+            <p className="font-pixel text-xs text-gray-500">{L("Решение", "Yechim", "The solution")}</p>
+            <ul className="mt-4 space-y-3">{solution.map((x) => <Check key={x}>{x}</Check>)}</ul>
+          </Card>
+        </div>
+      </Section>
+      <Section className="!pt-0">
+        <SectionHead title={L("Что получаете", "Nimalar olasiz", "What you get")} />
         <div className="grid md:grid-cols-3 gap-4">
-          {[
-            [
-              "users",
-              L("Кабинет администратора", "Administrator kabineti", "Admin dashboard"),
-              L("До 10 преподавателей на организацию, приглашения, лимиты, все проверки в одном месте.", "Tashkilotga 10 tagacha oʻqituvchi, takliflar, limitlar, barcha tekshiruvlar bir joyda.", "Up to 10 teachers per organisation, invitations, limits and every check in one place."),
-            ],
-            [
-              "library",
-              L("Репозиторий работ", "Ishlar repozitoriysi", "Paper repository"),
-              L("Собственная база работ вуза: новые работы сравниваются с прошлыми курсами. Только с согласия.", "OTMning oʻz ishlar bazasi: yangi ishlar oʻtgan kurslar bilan solishtiriladi. Faqat rozilik bilan.", "Your own database of past papers, so new work is compared with earlier years. Only with consent."),
-            ],
-            [
-              "server",
-              L("Интеграции", "Integratsiyalar", "Integrations"),
-              L("Moodle и Canvas через LTI 1.3, REST API и вебхуки, импорт архивов.", "LTI 1.3 orqali Moodle va Canvas, REST API va vebxuklar, arxivlarni import qilish.", "Moodle and Canvas via LTI 1.3, a REST API with webhooks, and archive import."),
-            ],
-          ].map(([icon, title, text]) => (
+          {features.map(([icon, title, text]) => (
             <Card key={title} className="p-6">
-              <Icon name={icon as "users"} className="text-blue-600" />
+              <Icon name={icon} className="text-blue-600" />
               <p className="mt-4 text-lg font-semibold">{title}</p>
               <p className="mt-2 text-sm text-gray-600">{text}</p>
             </Card>
           ))}
         </div>
       </Section>
-      <Section id="lead" className="!pt-0">
-        <div className="max-w-2xl mx-auto">
-          <SectionHead
-            title={L("Заявка на подключение", "Ulanish uchun ariza", "Request access")}
-            lead={L(
-              "Расскажите о вашей организации — подготовим предложение и тестовый доступ.",
-              "Tashkilotingiz haqida aytib bering — taklif va test kirishini tayyorlaymiz.",
-              "Tell us about your organisation and we’ll prepare an offer and trial access.",
-            )}
-          />
-          <LeadForm kind="university" />
+      <Section className="!pt-0">
+        <SectionHead
+          title={L("Цены", "Narxlar", "Pricing")}
+          lead={L(
+            `Платите только за запросы. Тестовый ключ — ${num(limits.api_test_free_checks)} запросов бесплатно.`,
+            `Faqat soʻrovlar uchun toʻlaysiz. Test kaliti — ${num(limits.api_test_free_checks)} ta soʻrov bepul.`,
+            `Pay only per request. A test key includes ${num(limits.api_test_free_checks)} free requests.`,
+          )}
+        />
+        <div className="grid sm:grid-cols-3 gap-3 max-w-4xl mx-auto">
+          {API_BUNDLES.map((b) => (
+            <Card key={b.code} className="p-5">
+              <p className="text-[15px] font-medium">{apiBundleName(b.code, L)}</p>
+              <p className="mt-2 text-sm text-gray-600 min-h-[40px]">{b.services.map((c) => apiServiceName(c, L)).join(" · ")}</p>
+              <p className="mt-3 flex items-baseline gap-1.5">
+                <span className="font-pixel text-[30px] leading-none tabular">{formatSum(b.price, locale)}</span>
+                <span className="text-sm text-gray-500">{sum} / {L("запрос", "soʻrov", "request")}</span>
+              </p>
+            </Card>
+          ))}
         </div>
+        <p className="mt-5 text-center text-sm">
+          <Link href="/api" className="link">{L("Собрать свой набор услуг на странице API →", "API sahifasida oʻz xizmatlar toʻplamingizni yigʻing →", "Build your own set on the API page →")}</Link>
+        </p>
       </Section>
+      <LeadSection
+        type="business"
+        title={L("Заявка или тестовый ключ", "Ariza yoki test kaliti", "Request or test key")}
+        lead={L("Опишите задачу — подберём набор услуг. Или сразу возьмите тестовый ключ.", "Vazifani yozing — xizmatlar toʻplamini tanlaymiz. Yoki darhol test kalitini oling.", "Describe your task and we’ll pick the services, or grab a test key right away.")}
+      />
     </>
   );
 }
 
 /* ── API ──────────────────────────────────────────────────────────────── */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE = BASE_URL;
 
 type LFn = (ru: string, uz: string, en: string) => string;
 
@@ -984,8 +1163,10 @@ export function AboutView() {
 export function ContactsView() {
   const { L } = useT();
   const items: [string, string, string | null][] = [
-    ["Email", "hello@markly.study", "mailto:hello@markly.study"],
-    ["Telegram", "@markly_support", "https://t.me/markly_support"],
+    ["Telegram", `@${CONTACTS.telegram}`, contactLinks.telegram],
+    ["Instagram", `@${CONTACTS.instagram}`, contactLinks.instagram],
+    [L("Телефон", "Telefon", "Phone"), CONTACTS.phone, contactLinks.phone],
+    ["Email", CONTACTS.email, contactLinks.email],
     [L("Адрес", "Manzil", "Address"), L("Ташкент, Узбекистан", "Toshkent, Oʻzbekiston", "Tashkent, Uzbekistan"), null],
   ];
   return (
@@ -1020,7 +1201,6 @@ export function ContactsView() {
                 <div key={label} className={cls}>{body}</div>
               );
             })}
-            <p className="px-3 py-2 text-xs text-gray-400">{L("Контакты — заглушка, уточните перед запуском.", "Aloqa maʼlumotlari — vaqtinchalik.", "Placeholder contacts; confirm before launch.")}</p>
           </Card>
           <LeadForm kind="contact" />
         </div>

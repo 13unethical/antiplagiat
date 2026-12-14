@@ -33,7 +33,7 @@ const AUTH: Screen[] = [
 
 const BY_ROLE: Record<string, Screen[]> = {
   user: [
-    ["/deep", "Глубокий отчёт (после демо)"],
+    ["/deep", "Полный отчёт (после демо)"],
     ["/account", "Баланс и оплаты"],
     ["/account/buy?package=pack3", "Покупка пакета"],
     ["/pay/pay-demo", "Тестовая касса Payme/Click"],

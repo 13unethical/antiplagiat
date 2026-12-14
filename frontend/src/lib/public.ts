@@ -2,7 +2,9 @@
 import { ApiError, apiFetch } from "./api";
 import { DEMO, demoData } from "./demo";
 
-export const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// Базовый URL API: из окружения; в продакшен-сборке без переменной — боевой домен
+export const BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === "production" ? "https://api.markly.study" : "http://localhost:8000");
 
 export function deviceId(): string {
   try {
@@ -220,7 +222,7 @@ export async function runQuickAi(input: { text?: string; file?: File | null }): 
   return apiFetch<DemoResult>("/api/v1/quick/ai", { method: "POST", body: fd });
 }
 
-export async function sendLead(data: Record<string, string>): Promise<void> {
+export async function sendLead(data: Record<string, string | number | null>): Promise<void> {
   if (DEMO) return;
   const res = await fetch(`${BASE_URL}/api/v1/public/leads`, {
     method: "POST",
@@ -230,7 +232,7 @@ export async function sendLead(data: Record<string, string>): Promise<void> {
   if (!res.ok) return readError(res);
 }
 
-// Текст/файл для глубокого отчёта переживает переход на вход и оплату
+// Текст/файл для полного отчёта переживает переход на вход и оплату
 const PENDING_KEY = "markly_pending_deep";
 
 export interface PendingDeep {

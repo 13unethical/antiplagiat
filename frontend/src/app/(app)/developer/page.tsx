@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
+import { BASE_URL } from "@/lib/public";
 import { Notice, PageHeader, Status } from "../ui";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE = BASE_URL;
 
 interface KeyStatus {
   request: { status: "new" | "in_progress" | "done" | "rejected"; note: string; created_at: string } | null;

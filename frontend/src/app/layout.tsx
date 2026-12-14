@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import { LangProvider, type Lang } from "@/lib/i18n";
+import { TitleSync } from "./title-sync";
 import "./globals.css";
 
 const medeo = localFont({
@@ -14,10 +15,16 @@ const medeo = localFont({
 });
 const medeoPixel = localFont({ src: "./fonts/MedeoPixelVariable.woff", variable: "--font-pixel", display: "swap", preload: false });
 
-export const metadata: Metadata = {
-  title: "Markly",
-  description: "Проверка работ на плагиат и ИИ · Plagiat va SI tekshiruvi · Plagiarism and AI checks",
-};
+export function generateMetadata(): Metadata {
+  const saved = cookies().get("lang")?.value;
+  const description =
+    saved === "uz"
+      ? "Ishlarni plagiat va SI ga tekshirish"
+      : saved === "en"
+        ? "Plagiarism and AI checks for student work"
+        : "Проверка работ на плагиат и ИИ";
+  return { title: "Markly", description };
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const saved = cookies().get("lang")?.value;
@@ -26,7 +33,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang={lang} className={`${medeo.variable} ${medeoPixel.variable}${dark ? " dark" : ""}`}>
       <body className="bg-canvas text-gray-900 font-sans antialiased">
-        <LangProvider initial={lang}>{children}</LangProvider>
+        <LangProvider initial={lang}>
+          <TitleSync />
+          {children}
+        </LangProvider>
       </body>
     </html>
   );
