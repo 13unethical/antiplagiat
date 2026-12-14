@@ -35,7 +35,7 @@ const BY_ROLE: Record<string, Screen[]> = {
   user: [
     ["/deep", "Полный отчёт (после демо)"],
     ["/account", "Баланс и оплаты"],
-    ["/account/buy?package=pack3", "Покупка пакета"],
+    ["/account/buy?package=pack10", "Покупка пакета"],
     ["/pay/pay-demo", "Тестовая касса Payme/Click"],
     ["/account/payments/pay-1", "Чек"],
     ["/check", "Проверить (две кнопки)"],

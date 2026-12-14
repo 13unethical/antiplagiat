@@ -112,8 +112,8 @@ export function PricingView() {
   };
   const names: Record<string, string> = {
     single: L("1 проверка", "1 ta tekshiruv", "1 check"),
-    pack3: L("3 проверки", "3 ta tekshiruv", "3 checks"),
     pack10: L("10 проверок", "10 ta tekshiruv", "10 checks"),
+    pack100: L("100 проверок", "100 ta tekshiruv", "100 checks"),
   };
   return (
     <>

@@ -201,7 +201,7 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
 
   const words = countWords(text);
   const max = config.demo.max_words;
-  const single = config.packages?.find((p) => p.code === "single")?.price ?? 20000;
+  const single = config.packages?.find((p) => p.code === "single")?.price ?? 5000;
   const limitReached = remaining === 0;
   const ready = file ? true : words >= 40;
   const canRun = !busy && !limitReached && !!captcha && ready;

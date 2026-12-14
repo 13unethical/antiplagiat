@@ -259,9 +259,9 @@ export function Faq() {
     [
       L("Сколько стоит проверка?", "Tekshiruv qancha turadi?", "How much does a check cost?"),
       L(
-        "Одна проверка — 20 000 сум, пакеты дешевле. Работа до 25 000 слов — одна проверка, больше — две. Проверки действуют 12 месяцев.",
-        "Bitta tekshiruv — 20 000 soʻm, paketlar arzonroq. 25 000 soʻzgacha ish — bitta tekshiruv, undan koʻp — ikkita. Tekshiruvlar 12 oy amal qiladi.",
-        "One check is 20,000 UZS, and packages cost less per check. A paper up to 25,000 words uses one check; anything longer uses two. Checks are valid for 12 months.",
+        "Одна проверка — 5 000 сум, пакеты дешевле. Работа до 25 000 слов — одна проверка, больше — две. Проверки действуют 12 месяцев.",
+        "Bitta tekshiruv — 5 000 soʻm, paketlar arzonroq. 25 000 soʻzgacha ish — bitta tekshiruv, undan koʻp — ikkita. Tekshiruvlar 12 oy amal qiladi.",
+        "One check is 5,000 UZS, and packages cost less per check. A paper up to 25,000 words uses one check; anything longer uses two. Checks are valid for 12 months.",
       ),
     ],
     [

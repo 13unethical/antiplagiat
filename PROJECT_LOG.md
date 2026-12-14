@@ -423,3 +423,8 @@ UZ-only crawl **active** 20w: total **1.17M** pages; crawl **150k** (+~43k/6h, ~
 **Сделано:** `frontend/src/lib/public.ts` — услуги: `ai` 50, `bypass` 20 (включает признаки машинного перевода), `plagiarism` 4 930, `pdf` +5 сум; комбо: Эссе (ai+bypass) 70, Антиплагиат (plagiarism+bypass) 4 950, Полный отчёт (ai+bypass+plagiarism) 5 000. `mt` и `web` убраны как отдельные услуги; со страницы `/api` убраны заголовок и подзаголовок.
 **Не доделано:** это только витрина/калькулятор — бэкенд API по-прежнему списывает кредиты (`API_PRICE_PER_CHECK_SUM=3000`, см. `checks.py`), услуг/комбо в `POST /checks` нет; `reports/business_model_2026-12-08.md` содержит старые цены.
 **Трогал:** `frontend/src/lib/public.ts`, `frontend/src/app/(public)/views.tsx`.
+
+### Пакеты проверок: новые цены (2026-12-15)
+**Сделано:** пакеты вместо 1/3/10 = 20 000/50 000/140 000 теперь `single` 1 = **5 000**, `pack10` 10 = **45 000**, `pack100` 100 = **400 000** сум (`backend/app/config.py` `PACKAGES`, фронт `lib/public.ts`, `lib/demo-site.ts`, тексты FAQ, суперадмин: платежи/аналитика). Код `pack3` удалён (старые платежи показываются по credits).
+**Нужно:** перезапустить API, чтобы подхватить `PACKAGES`; в `reports/business_model_2026-12-08.md` старые цены.
+**Трогал:** `backend/app/config.py`, `frontend/src/{lib,app/(public),app/(app)/super}/*`, `app/design/page.tsx`.

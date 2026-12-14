@@ -181,7 +181,7 @@ class Settings(BaseSettings):
 
     # Баланс проверок (самопроверка)
     # Пакеты: code:credits:price_sum через запятую
-    PACKAGES: str = "single:1:20000,pack3:3:50000,pack10:10:140000"
+    PACKAGES: str = "single:1:5000,pack10:10:45000,pack100:100:400000"
     CREDITS_VALID_DAYS: int = 365
     WORDS_PER_CREDIT: int = 25000
     MAX_CREDITS_PER_CHECK: int = 2

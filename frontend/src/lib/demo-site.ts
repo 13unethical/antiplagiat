@@ -63,9 +63,9 @@ export const DEMO_PRESETS: { key: string; label: string; home: string; user: Aut
 ];
 
 const packages = [
-  { code: "single", credits: 1, price: 20000 },
-  { code: "pack3", credits: 3, price: 50000 },
-  { code: "pack10", credits: 10, price: 140000 },
+  { code: "single", credits: 1, price: 5000 },
+  { code: "pack10", credits: 10, price: 45000 },
+  { code: "pack100", credits: 100, price: 400000 },
 ];
 
 const limits = {
@@ -79,9 +79,9 @@ const limits = {
 };
 
 const payments = [
-  { id: "pay-1", package_code: "pack3", credits: 3, amount: 50000, currency: "UZS", provider: "payme", status: "paid", receipt_no: "MK-20261205-A1B2C3D4", created_at: ago(4), paid_at: ago(4) },
-  { id: "pay-2", package_code: "single", credits: 1, amount: 20000, currency: "UZS", provider: "click", status: "paid", receipt_no: "MK-20261201-E5F6A7B8", created_at: ago(8), paid_at: ago(8) },
-  { id: "pay-3", package_code: "pack10", credits: 10, amount: 140000, currency: "UZS", provider: "payme", status: "pending", receipt_no: null, created_at: ago(0, 2), paid_at: null },
+  { id: "pay-1", package_code: "pack10", credits: 10, amount: 45000, currency: "UZS", provider: "payme", status: "paid", receipt_no: "MK-20261205-A1B2C3D4", created_at: ago(4), paid_at: ago(4) },
+  { id: "pay-2", package_code: "single", credits: 1, amount: 5000, currency: "UZS", provider: "click", status: "paid", receipt_no: "MK-20261201-E5F6A7B8", created_at: ago(8), paid_at: ago(8) },
+  { id: "pay-3", package_code: "pack100", credits: 100, amount: 400000, currency: "UZS", provider: "payme", status: "pending", receipt_no: null, created_at: ago(0, 2), paid_at: null },
 ];
 
 const aiSections = [
@@ -189,7 +189,7 @@ export function demoSite(p: string, method: string, payload: Record<string, unkn
     const found = payments.find((x) => x.id === id);
     return found
       ? { ...found, payer: "Дилноза Рахимова", payments_mode: "mock" }
-      : { id, package_code: "single", credits: 1, amount: 20000, currency: "UZS", provider: "payme", status: "pending", receipt_no: null, created_at: new Date().toISOString(), paid_at: null, payer: "Дилноза Рахимова", payments_mode: "mock" };
+      : { id, package_code: "single", credits: 1, amount: 5000, currency: "UZS", provider: "payme", status: "pending", receipt_no: null, created_at: new Date().toISOString(), paid_at: null, payer: "Дилноза Рахимова", payments_mode: "mock" };
   }
 
   // Преподаватель
@@ -222,8 +222,8 @@ export function demoSite(p: string, method: string, payload: Record<string, unkn
       totals: { paid_count: 41, revenue: 1_270_000 },
       by_package: [
         { package_code: "single", count: 22, revenue: 440000 },
-        { package_code: "pack3", count: 13, revenue: 650000 },
-        { package_code: "pack10", count: 6, revenue: 840000 },
+        { package_code: "pack10", count: 13, revenue: 585000 },
+        { package_code: "pack100", count: 6, revenue: 2400000 },
       ],
       by_provider: [
         { provider: "payme", count: 27, revenue: 830000 },
@@ -255,8 +255,8 @@ export function demoSite(p: string, method: string, payload: Record<string, unkn
       teachers: { verified_total: 71, verified_in_period: 38, pending: 2, by_method: { email: 41, invite: 19, document: 11 } },
       purchases: [
         { package_code: "single", count: 22, revenue: 440000 },
-        { package_code: "pack3", count: 13, revenue: 650000 },
-        { package_code: "pack10", count: 6, revenue: 840000 },
+        { package_code: "pack10", count: 13, revenue: 585000 },
+        { package_code: "pack100", count: 6, revenue: 2400000 },
       ],
       conversion: { demo_devices: 1215, registered_devices: 183, paid_devices: 39, demo_to_registration: 15.1, demo_to_payment: 3.2 },
       teacher_retention: { week2: { cohort: 54, retained: 31, rate: 57.4 }, week4: { cohort: 32, retained: 14, rate: 43.8 } },

@@ -116,7 +116,7 @@ export default function AnalyticsPage() {
                   {a.purchases.map((p) => (
                     <Bar
                       key={p.package_code}
-                      label={packageName(p.package_code, p.package_code === "single" ? 1 : p.package_code === "pack3" ? 3 : 10, L)}
+                      label={packageName(p.package_code, p.package_code === "single" ? 1 : p.package_code === "pack10" ? 10 : 100, L)}
                       value={p.count}
                       max={Math.max(...a.purchases.map((x) => x.count))}
                       note={`${num(p.count)} · ${formatSum(p.revenue, locale)} ${L("сум", "soʻm", "UZS")}`}
