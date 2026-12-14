@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
-import { getUser, clearAuth } from "@/lib/auth";
+import { getUser, clearAuth, refreshMe } from "@/lib/auth";
+import { getSummary, type BillingSummary } from "@/lib/billing";
 import { DEMO } from "@/lib/demo";
 import { DEMO_PRESETS } from "@/lib/demo-site";
 import { LangSwitch, useT } from "@/lib/i18n";
@@ -250,9 +251,17 @@ function AccountMenu({ user }: { user: AuthUser }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium truncate">{user.full_name || user.email || user.phone}</span>
-          <span className="block text-xs text-gray-500">{t(ROLE_LABELS[user.role])}</span>
+          <span className="block text-xs text-gray-500">{roleLine(user, t)}</span>
         </span>
         <Icon name="updown" className="text-gray-500" />
+      </button>
+      <button
+        type="button"
+        onClick={() => { clearAuth(); router.replace("/login"); }}
+        className="mt-1 w-full flex items-center gap-2.5 h-9 px-3 rounded-xl text-sm text-gray-600 hover:bg-gray-200/60 hover:text-red-700 transition-colors"
+      >
+        <Icon name="logout" />
+        {t("Выйти / сменить аккаунт")}
       </button>
     </div>
   );
@@ -262,27 +271,25 @@ type NavItem = { href: string; label: string; icon: IconName; soon?: boolean };
 
 const NAV: Record<AuthUser["role"], NavItem[]> = {
   user: [
-    { href: "/home", label: "Главная", icon: "home" },
-    { href: "/checks/quick", label: "Быстрая проверка ИИ", icon: "activity" },
-    { href: "/checks/new", label: "Новая проверка", icon: "plus" },
-    { href: "/checks", label: "История проверок", icon: "clock" },
-    { href: "/account", label: "Баланс и оплаты", icon: "plans" },
+    { href: "/check", label: "Проверить", icon: "plus" },
+    { href: "/checks", label: "Мои проверки", icon: "clock" },
+    { href: "/account", label: "Баланс", icon: "plans" },
+    { href: "/settings", label: "Профиль", icon: "user" },
   ],
   teacher: [
-    { href: "/home", label: "Главная", icon: "home" },
-    { href: "/checks/quick", label: "Быстрая проверка ИИ", icon: "activity" },
-    { href: "/checks/new", label: "Новая проверка", icon: "plus" },
-    { href: "/checks", label: "История проверок", icon: "clock" },
-    { href: "/groups", label: "Группы и классы", icon: "users" },
-    { href: "/settings", label: "Настройки", icon: "settings" },
+    { href: "/check", label: "Проверить", icon: "plus" },
+    { href: "/checks", label: "Мои проверки", icon: "clock" },
+    { href: "/groups", label: "Группы", icon: "users" },
+    { href: "/settings", label: "Профиль", icon: "user" },
   ],
   school_admin: [
-    { href: "/admin", label: "Обзор школы", icon: "grid" },
-    { href: "/admin/teachers", label: "Учителя", icon: "users" },
-    { href: "/admin/checks", label: "Все проверки школы", icon: "clock" },
+    { href: "/check", label: "Проверить", icon: "plus" },
+    { href: "/admin/teachers", label: "Преподаватели", icon: "users" },
+    { href: "/admin", label: "Статистика", icon: "grid" },
+    { href: "/admin/checks", label: "Все проверки", icon: "clock" },
     { href: "/admin/repository", label: "Репозиторий работ", icon: "library" },
     { href: "/admin/archive", label: "Архив работ вуза", icon: "library" },
-    { href: "/admin/api-keys", label: "API-ключи", icon: "key" },
+    { href: "/admin/invoices", label: "Счета", icon: "plans" },
     { href: "/settings", label: "Настройки", icon: "settings" },
   ],
   superadmin: [
@@ -306,23 +313,24 @@ const NAV: Record<AuthUser["role"], NavItem[]> = {
   ],
 };
 
-// Преподаватель без вуза (Free Teacher): статус, квота недели, баланс
+// Преподаватель без вуза (Free Teacher)
 const NAV_FREE_TEACHER: NavItem[] = [
-  { href: "/home", label: "Главная", icon: "home" },
-  { href: "/checks/quick", label: "Быстрая проверка ИИ", icon: "activity" },
-  { href: "/checks/new", label: "Новая проверка", icon: "plus" },
-  { href: "/checks", label: "История проверок", icon: "clock" },
-  { href: "/teacher", label: "Мой статус", icon: "shield" },
-  { href: "/groups", label: "Группы и классы", icon: "users" },
-  { href: "/account", label: "Баланс и оплаты", icon: "plans" },
+  { href: "/check", label: "Проверить", icon: "plus" },
+  { href: "/checks", label: "Мои проверки", icon: "clock" },
+  { href: "/groups", label: "Группы", icon: "users" },
+  { href: "/teacher", label: "Коллеги", icon: "shield" },
+  { href: "/account", label: "Баланс", icon: "plans" },
+  { href: "/settings", label: "Профиль", icon: "user" },
 ];
 
-const ROLE_LABELS: Record<string, string> = {
-  user: "Пользователь",
-  superadmin: "Суперадмин",
-  school_admin: "Администратор",
-  teacher: "Учитель",
-};
+function roleLine(user: AuthUser, t: (s: string) => string) {
+  if (user.role === "superadmin") return t("Суперадмин");
+  if (user.role === "school_admin") return `${t("Админ")}: ${user.org_name ?? t("организация")}`;
+  if (user.role === "teacher") {
+    return user.org_id && user.org_name ? `${t("Преподаватель")}: ${user.org_name}` : user.verification_status === "verified" ? `${t("Преподаватель")} ✓` : t("Преподаватель");
+  }
+  return t("Пользователь");
+}
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { t } = useT();
@@ -330,6 +338,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [summary, setSummary] = useState<BillingSummary | null>(null);
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
@@ -340,16 +349,23 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       return;
     }
     setUser(u);
+    refreshMe().then((me) => me && setUser(me));
   }, [router]);
+
+  useEffect(() => {
+    if (!user || user.role === "superadmin") return;
+    getSummary().then(setSummary).catch(() => {});
+  }, [user?.id, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!user) return null;
 
-  const nav =
-    user.role === "teacher" && !user.org_id
-      ? NAV_FREE_TEACHER
-      : user.role === "user" && user.account_type === "developer"
-        ? [...NAV.user, { href: "/developer", label: "API-ключ", icon: "key" as IconName }]
-        : NAV[user.role] ?? [];
+  let nav: NavItem[] =
+    user.role === "teacher" && !user.org_id ? NAV_FREE_TEACHER : NAV[user.role] ?? [];
+  if (user.role === "teacher" && user.org_id) nav = [...nav.slice(0, -1), { href: "/account", label: "Баланс", icon: "plans" as IconName }, nav[nav.length - 1]];
+  if (user.has_api_key && user.role !== "superadmin") {
+    const href = user.role === "school_admin" ? "/admin/api-keys" : "/developer";
+    if (!nav.some((n) => n.href === href)) nav = [...nav.slice(0, -1), { href, label: "API", icon: "key" as IconName }, nav[nav.length - 1]];
+  }
 
   function isActive(href: string) {
     if (href === "/checks") return pathname === "/checks";
@@ -414,6 +430,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           )}
         </nav>
 
+        {summary?.teacher && user.role === "teacher" && !user.org_id && (
+          <Link href="/teacher" className="mx-2 mb-1 block rounded-xl bg-gray-100 hover:bg-gray-200/70 px-3 py-2 text-xs">
+            <span className="flex items-center justify-between gap-2">
+              <span className="font-medium text-gray-800">
+                {t("Осталось")} {Math.max(0, summary.teacher.week_limit - summary.teacher.week_used)} {t("из")} {summary.teacher.week_limit} {t("на неделе")}
+              </span>
+              {user.verification_status === "verified" ? (
+                <span className="text-green-700 font-medium">✓</span>
+              ) : (
+                <span className="text-amber-700">{t("не подтверждён")}</span>
+              )}
+            </span>
+          </Link>
+        )}
         <div className="px-4 pt-2">
           <LangSwitch className="w-full" up />
         </div>

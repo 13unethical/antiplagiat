@@ -149,6 +149,7 @@ export interface DemoResult {
   text?: string;
   /** Диапазоны [start, end) в `text`, похожие на ИИ. */
   ai_spans?: [number, number][];
+  highlight?: boolean;
 }
 
 async function readError(res: Response): Promise<never> {

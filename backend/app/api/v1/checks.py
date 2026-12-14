@@ -156,7 +156,12 @@ async def create_check(
         if len(text_stripped) > 500_000:
             raise HTTPException(status_code=400, detail="Text is too long (max 500,000 characters)")
         content = text_stripped.encode("utf-8")
-        filename = work_title.strip()[:60] + ".txt" if work_title else "text_input.txt"
+        if not (work_title and work_title.strip()):
+            # Название из первых слов вставленного текста, а не «text_input.txt»
+            words = text_stripped.split()[:7]
+            title = " ".join(words).strip(" ,.;:—-")[:60]
+            work_title = (title + "…") if len(text_stripped.split()) > 7 else title
+        filename = work_title.strip()[:60] + ".txt"
 
     # ── Проверяем лимиты ─────────────────────────────────────────────────────
     month_start = datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)

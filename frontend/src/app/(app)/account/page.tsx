@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
-import { getSummary, packageName, paymentStatus, type BillingSummary, type Payment } from "@/lib/billing";
+import { getSummary, packageName, paymentStatus, ruChecks, type BillingSummary, type Payment } from "@/lib/billing";
 import { useT } from "@/lib/i18n";
 import { formatSum } from "@/lib/public";
 import { Notice, PageHeader, Status } from "../ui";
@@ -25,15 +25,23 @@ export default function AccountPage() {
 
   return (
     <>
-      <PageHeader title={L("Баланс и оплаты", "Balans va toʻlovlar", "Balance and payments")}>
-        <Link href="/checks/new" className="btn btn-primary">{L("Новая проверка", "Yangi tekshiruv", "New check")}</Link>
+      <PageHeader title={L("Баланс", "Balans", "Balance")}>
+        <Link href="/check" className="btn btn-primary">{L("Проверить", "Tekshirish", "Check")}</Link>
       </PageHeader>
       {error && <Notice kind="err">{error}</Notice>}
 
       <div className="px-4 md:px-6 py-6 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6 border-b">
         <div>
-          <p className="text-xs text-gray-500">{L("Доступно проверок", "Mavjud tekshiruvlar", "Checks available")}</p>
-          <p className="mt-1 text-[40px] leading-none font-semibold tracking-tight tabular">{summary ? num(summary.balance) : "—"}</p>
+          <p className="text-xs text-gray-500">{L("Баланс", "Balans", "Balance")}</p>
+          <p className="mt-1 text-[32px] leading-tight font-semibold tracking-tight">
+            {summary
+              ? L(
+                  `${summary.balance % 10 === 1 && summary.balance % 100 !== 11 ? "Осталась" : "Осталось"} ${num(summary.balance)} ${ruChecks(summary.balance)}`,
+                  `${num(summary.balance)} ta tekshiruv qoldi`,
+                  `${num(summary.balance)} ${summary.balance === 1 ? "check" : "checks"} left`,
+                )
+              : "—"}
+          </p>
           {summary && (
             <p className="mt-3 text-sm text-gray-600 max-w-sm">
               {L(
@@ -44,13 +52,26 @@ export default function AccountPage() {
             </p>
           )}
           {activeLots.length > 0 && (
-            <ul className="mt-4 space-y-1 text-xs text-gray-500">
-              {activeLots.map((l) => (
-                <li key={l.id}>
-                  {L(`${l.credits_left} из ${l.credits_total} — до`, `${l.credits_total} tadan ${l.credits_left} — muddati`, `${l.credits_left} of ${l.credits_total} — valid until`)}{" "}
-                  {date(l.expires_at, { day: "numeric", month: "long", year: "numeric" })}
-                </li>
-              ))}
+            <ul className="mt-4 space-y-1.5 text-sm text-gray-700">
+              {activeLots.map((l) => {
+                const until = date(l.expires_at, { day: "numeric", month: "short", year: "numeric" });
+                const bought = date(l.created_at, { day: "numeric", month: "short" });
+                return (
+                  <li key={l.id}>
+                    {l.source === "purchase"
+                      ? L(
+                          `Пакет ${l.credits_total} ${ruChecks(l.credits_total)} (куплен ${bought}) — осталось ${l.credits_left}, до ${until}`,
+                          `${l.credits_total} tekshiruv paketi (${bought} da sotib olingan) — ${l.credits_left} ta qoldi, ${until} gacha`,
+                          `Package of ${l.credits_total} (bought ${bought}) — ${l.credits_left} left, until ${until}`,
+                        )
+                      : L(
+                          `Бонус ${l.credits_total} ${ruChecks(l.credits_total)} (${bought}) — осталось ${l.credits_left}, до ${until}`,
+                          `Bonus ${l.credits_total} ta tekshiruv (${bought}) — ${l.credits_left} ta qoldi, ${until} gacha`,
+                          `Bonus ${l.credits_total} (${bought}) — ${l.credits_left} left, until ${until}`,
+                        )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

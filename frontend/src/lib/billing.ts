@@ -6,6 +6,7 @@ export interface Lot {
   source: "purchase" | "bonus";
   credits_total: number;
   credits_left: number;
+  created_at: string;
   expires_at: string;
   expired: boolean;
 }

@@ -28,5 +28,7 @@ class UserOut(BaseModel):
     org_id: uuid.UUID | None
     status: str
     personal_quota: int | None = None
+    org_name: str | None = None
+    has_api_key: bool = False
 
     model_config = {"from_attributes": True}

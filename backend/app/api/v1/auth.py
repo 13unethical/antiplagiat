@@ -65,8 +65,20 @@ async def refresh_tokens(data: RefreshRequest, db: AsyncSession = Depends(get_db
 
 
 @router.get("/me", response_model=UserOut)
-async def get_me(current_user: User = Depends(get_current_user)):
-    return current_user
+async def get_me(db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    out = UserOut.model_validate(current_user)
+    if current_user.org_id:
+        org = await db.get(Organization, current_user.org_id)
+        out.org_name = org.name if org else None
+    from app.models.api_key import ApiKey
+
+    cond = ApiKey.user_id == current_user.id
+    if current_user.role == "school_admin" and current_user.org_id:
+        cond = cond | (ApiKey.org_id == current_user.org_id)
+    out.has_api_key = bool((await db.execute(
+        select(func.count()).where(cond, ApiKey.is_active.is_(True))
+    )).scalar() or 0)
+    return out
 
 
 class ProfileUpdate(BaseModel):

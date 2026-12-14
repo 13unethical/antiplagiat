@@ -359,6 +359,14 @@ export default function CheckDetailPage() {
       );
   }, [id]);
 
+  useEffect(() => {
+    if (!id || !check || (check.status !== "pending" && check.status !== "processing")) return;
+    const timer = setTimeout(() => {
+      apiFetch<CheckDetail>(`/api/v1/checks/${id}`).then(setCheck).catch(() => {});
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [id, check]);
+
   function handleMatchClick(idx: number) {
     setActiveMatch(idx === activeMatch ? null : idx);
     matchRefs.current[idx]?.scrollIntoView({ behavior: "smooth", block: "nearest" });

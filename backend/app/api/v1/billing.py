@@ -58,6 +58,7 @@ async def summary(db: AsyncSession = Depends(get_db), user: User = Depends(any_a
                 "source": l.source,
                 "credits_total": l.credits_total,
                 "credits_left": l.credits_left,
+                "created_at": l.created_at.isoformat() if l.created_at else None,
                 "expires_at": l.expires_at.isoformat(),
                 "expired": l.expires_at <= now,
             }

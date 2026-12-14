@@ -97,7 +97,7 @@ export default function TeacherPage() {
     <>
       <PageHeader title={L("Мой статус", "Mening maqomim", "My status")}>
         {v?.status === "verified" && (
-          <Link href="/checks/new" className="btn btn-primary">{L("Новая проверка", "Yangi tekshiruv", "New check")}</Link>
+          <Link href="/check" className="btn btn-primary">{L("Проверить", "Tekshirish", "Check")}</Link>
         )}
       </PageHeader>
       {error && <Notice kind="err" onClose={() => setError("")}>{error}</Notice>}

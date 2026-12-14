@@ -9,6 +9,8 @@ export interface AuthUser {
   // none | pending | verified | rejected
   verification_status?: string;
   org_id: string | null;
+  org_name?: string | null;
+  has_api_key?: boolean;
   status: string;
 }
 
@@ -39,4 +41,16 @@ export function clearAuth(): void {
 
 export function isAuthenticated(): boolean {
   return getUser() !== null;
+}
+
+export async function refreshMe(): Promise<AuthUser | null> {
+  if (DEMO || !localStorage.getItem("access_token")) return getUser();
+  try {
+    const { apiFetch } = await import("./api");
+    const me = await apiFetch<AuthUser>("/api/v1/auth/me");
+    localStorage.setItem("user", JSON.stringify(me));
+    return me;
+  } catch {
+    return getUser();
+  }
 }
