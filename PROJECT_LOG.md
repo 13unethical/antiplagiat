@@ -418,3 +418,8 @@ UZ-only crawl **active** 20w: total **1.17M** pages; crawl **150k** (+~43k/6h, ~
 **Не доделано:** 2 старых падающих теста (`test_archive_ingest::test_zip_20_files_and_dedup`, `test_match_rules_p0_5::...exclude_quotes`); реальные Telegram/Google/SMS/Payme/Click без ключей не проверены; ветка не смержена и не задеплоена (нужны live-ключи и OK); подсветка по предложениям у учителя проверена тестами, не глазами на мобильном.
 
 **Трогал:** ветка `feature/public-site-v2`; backend (`config.py`, `services/teachers.py`, `api/v1/{quick,public,checks,auth,billing,accounts,teacher,developer,admin_growth}.py`, миграция 030, тесты); frontend `(app)/{layout,home,check,account,checks/[id],super/leads,admin/*,developer}`, `login/*`, `(public)/*`, `lib/{auth,billing,public,dict,titles,page-meta,contacts}.ts`, `app/{layout,title-sync}.tsx`. Прод и index VM не трогали.
+
+### Прайс API: новые цены (2026-12-15)
+**Сделано:** `frontend/src/lib/public.ts` — услуги: `ai` 50, `bypass` 20 (включает признаки машинного перевода), `plagiarism` 4 930, `pdf` +5 сум; комбо: Эссе (ai+bypass) 70, Антиплагиат (plagiarism+bypass) 4 950, Полный отчёт (ai+bypass+plagiarism) 5 000. `mt` и `web` убраны как отдельные услуги; со страницы `/api` убраны заголовок и подзаголовок.
+**Не доделано:** это только витрина/калькулятор — бэкенд API по-прежнему списывает кредиты (`API_PRICE_PER_CHECK_SUM=3000`, см. `checks.py`), услуг/комбо в `POST /checks` нет; `reports/business_model_2026-12-08.md` содержит старые цены.
+**Трогал:** `frontend/src/lib/public.ts`, `frontend/src/app/(public)/views.tsx`.

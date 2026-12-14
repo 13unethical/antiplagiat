@@ -743,9 +743,7 @@ function apiServiceName(code: ApiServiceCode, L: LFn) {
   const map: Record<ApiServiceCode, string> = {
     ai: L("ИИ-детектор", "SI detektori", "AI detector"),
     bypass: L("Попытки обхода", "Chetlab oʻtish", "Bypass flags"),
-    mt: L("Машинный перевод", "Mashina tarjimasi", "Machine translation"),
     plagiarism: L("Антиплагиат (база + индекс)", "Antiplagiat (baza + indeks)", "Plagiarism (corpus + index)"),
-    web: L("Живой веб-поиск", "Jonli veb-qidiruv", "Live web search"),
     pdf: L("PDF-отчёт", "PDF hisobot", "PDF report"),
   };
   return map[code];
@@ -754,10 +752,8 @@ function apiServiceName(code: ApiServiceCode, L: LFn) {
 function apiServiceDesc(code: ApiServiceCode, L: LFn) {
   const map: Record<ApiServiceCode, string> = {
     ai: L("% и разбор по разделам", "% va boʻlimlar boʻyicha tahlil", "% and section breakdown"),
-    bypass: L("Подмена букв, скрытый текст, разрядка", "Harf almashtirish, yashirin matn, siyraklash", "Homoglyphs, hidden text, letter spacing"),
-    mt: L("Признаки машинного перевода", "Mashina tarjimasi belgilari", "Signs of machine translation"),
+    bypass: L("Подмена букв, скрытый текст, разрядка, машинный перевод", "Harf almashtirish, yashirin matn, siyraklash, mashina tarjimasi", "Homoglyphs, hidden text, letter spacing, machine translation"),
     plagiarism: L("Собственный индекс, семантика, база", "Oʻz indeksi, semantika, baza", "Own index, semantics, corpus"),
-    web: L("Дополнение к plagiarism (Serper/Brave)", "plagiarism ga qoʻshimcha (Serper/Brave)", "Add-on to plagiarism (Serper/Brave)"),
     pdf: L("Скачиваемый отчёт с QR", "QR bilan yuklab olinadigan hisobot", "Downloadable report with QR"),
   };
   return map[code];
@@ -784,13 +780,13 @@ export function ApiView() {
   const limits = config.limits ?? DEFAULT_CONFIG.limits!;
   const sum = L("сум", "soʻm", "UZS");
 
-  const [picked, setPicked] = useState<ApiServiceCode[]>(["ai", "bypass", "mt"]);
+  const [picked, setPicked] = useState<ApiServiceCode[]>(["ai", "bypass"]);
   const [volume, setVolume] = useState<(typeof API_VOLUME_OPTIONS)[number]>(1000);
 
   const active = matchBundle(picked);
   const perCheck = priceForServices(picked);
   const monthly = perCheck * volume;
-  const needsAsync = picked.some((c) => c === "plagiarism" || c === "web");
+  const needsAsync = picked.includes("plagiarism");
   const param = active
     ? `bundle=${active.code}`
     : `services=${picked.length ? picked.join(",") : "ai"}`;
@@ -806,9 +802,7 @@ export function ApiView() {
   function toggle(code: ApiServiceCode) {
     setPicked((prev) => {
       const on = prev.includes(code);
-      let next = on ? prev.filter((c) => c !== code) : [...prev, code];
-      if (code === "web" && !on && !next.includes("plagiarism")) next = [...next, "plagiarism"];
-      if (code === "plagiarism" && on) next = next.filter((c) => c !== "web");
+      const next = on ? prev.filter((c) => c !== code) : [...prev, code];
       return next;
     });
   }
@@ -860,16 +854,14 @@ export function ApiView() {
               <ul className="grid sm:grid-cols-2 gap-2">
                 {API_SERVICES.map((s) => {
                   const on = picked.includes(s.code);
-                  const disabled = s.code === "web" && !picked.includes("plagiarism") && !on;
                   return (
                     <li key={s.code}>
                       <button
                         type="button"
-                        disabled={disabled}
                         onClick={() => toggle(s.code)}
                         className={`w-full text-left rounded-[14px] p-3 transition-colors ${
                           on ? "bg-blue-50 ring-2 ring-blue-600" : "bg-gray-50 hover:bg-gray-100"
-                        } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
+                        }`}
                       >
                         <span className="flex items-start justify-between gap-2">
                           <span>
@@ -892,9 +884,9 @@ export function ApiView() {
               </ul>
               <p className="mt-3 text-xs text-gray-500">
                 {L(
-                  `Лимит: ИИ / обход / перевод — ${num(API_WORD_LIMITS.fast)} слов; антиплагиат — ${num(API_WORD_LIMITS.plagiarism)}. web только вместе с plagiarism.`,
-                  `Limit: SI / chetlab oʻtish / tarjima — ${num(API_WORD_LIMITS.fast)} soʻz; antiplagiat — ${num(API_WORD_LIMITS.plagiarism)}. web faqat plagiarism bilan.`,
-                  `Limits: AI / bypass / MT — ${num(API_WORD_LIMITS.fast)} words; plagiarism — ${num(API_WORD_LIMITS.plagiarism)}. web only with plagiarism.`,
+                  `Лимит: ИИ / обход — ${num(API_WORD_LIMITS.fast)} слов; антиплагиат — ${num(API_WORD_LIMITS.plagiarism)}.`,
+                  `Limit: SI / chetlab oʻtish — ${num(API_WORD_LIMITS.fast)} soʻz; antiplagiat — ${num(API_WORD_LIMITS.plagiarism)}.`,
+                  `Limits: AI / bypass — ${num(API_WORD_LIMITS.fast)} words; plagiarism — ${num(API_WORD_LIMITS.plagiarism)}.`,
                 )}
               </p>
             </div>

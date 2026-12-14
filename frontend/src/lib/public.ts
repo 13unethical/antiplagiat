@@ -44,13 +44,13 @@ export interface Limits {
 }
 
 /** Прайс API (черновик из business_model): услуги и комбо. */
-export type ApiServiceCode = "ai" | "bypass" | "mt" | "plagiarism" | "web" | "pdf";
+export type ApiServiceCode = "ai" | "bypass" | "plagiarism" | "pdf";
 export type ApiBundleCode = "essay" | "antiplagiat" | "full";
 
 export interface ApiService {
   code: ApiServiceCode;
   price: number;
-  /** Доп. к другой услуге (web → plagiarism). */
+  /** Доп. к другой услуге (PDF к отчёту). */
   addon?: boolean;
   mode: "sync" | "async" | "file";
 }
@@ -65,18 +65,16 @@ export interface ApiBundle {
 export const API_WORD_LIMITS = { fast: 5000, plagiarism: 25000 } as const;
 
 export const API_SERVICES: ApiService[] = [
-  { code: "ai", price: 1000, mode: "sync" },
-  { code: "bypass", price: 300, mode: "sync" },
-  { code: "mt", price: 700, mode: "sync" },
-  { code: "plagiarism", price: 3000, mode: "async" },
-  { code: "web", price: 2000, addon: true, mode: "async" },
-  { code: "pdf", price: 500, mode: "file" },
+  { code: "ai", price: 50, mode: "sync" },
+  { code: "bypass", price: 20, mode: "sync" },
+  { code: "plagiarism", price: 4930, mode: "async" },
+  { code: "pdf", price: 5, addon: true, mode: "file" },
 ];
 
 export const API_BUNDLES: ApiBundle[] = [
-  { code: "essay", price: 1500, services: ["ai", "bypass", "mt"] },
-  { code: "antiplagiat", price: 4800, services: ["plagiarism", "web", "bypass"], featured: true },
-  { code: "full", price: 7000, services: ["ai", "bypass", "mt", "plagiarism", "web", "pdf"] },
+  { code: "essay", price: 70, services: ["ai", "bypass"] },
+  { code: "antiplagiat", price: 4950, services: ["plagiarism", "bypass"] },
+  { code: "full", price: 5000, services: ["ai", "bypass", "plagiarism"], featured: true },
 ];
 
 /** Оценка объёма для калькулятора на /api (запросов в месяц). */
@@ -87,10 +85,9 @@ const SERVICE_PRICE = Object.fromEntries(API_SERVICES.map((s) => [s.code, s.pric
   number
 >;
 
-/** Цена запроса: комбо, если набор совпал; иначе сумма услуг (web без plagiarism не считается). */
+/** Цена запроса: комбо, если набор совпал; иначе сумма услуг. */
 export function priceForServices(codes: ApiServiceCode[]): number {
   const set = new Set(codes);
-  if (set.has("web") && !set.has("plagiarism")) set.delete("web");
   const sorted = [...set].sort();
   for (const b of API_BUNDLES) {
     const bs = [...b.services].sort();
