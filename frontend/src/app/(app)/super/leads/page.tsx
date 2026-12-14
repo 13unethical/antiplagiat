@@ -9,6 +9,8 @@ interface Lead {
   id: string;
   kind: "university" | "school" | "business" | "api" | "contact";
   telegram: string;
+  inn: string;
+  user_id: string | null;
   teachers_count: number | null;
   students_count: number | null;
   works_per_month: number | null;
@@ -52,6 +54,21 @@ export default function LeadsPage() {
       await load();
     } catch {
       setMsg({ kind: "err", text: L("Не удалось сохранить", "Saqlab boʻlmadi", "Couldn’t save") });
+    }
+  }
+
+  async function topup(l: Lead) {
+    const raw = window.prompt(L("Сумма пополнения API-баланса, сум", "API balansini toʻldirish summasi, soʻm", "API balance top-up, UZS"), "100000");
+    const amount = Number((raw ?? "").replace(/\s/g, ""));
+    if (!l.user_id || !raw || !Number.isFinite(amount) || amount === 0) return;
+    try {
+      const r = await apiFetch<{ api_balance_sum: number }>(`/api/v1/admin/developers/${l.user_id}/api-balance`, {
+        method: "POST",
+        body: JSON.stringify({ amount_sum: Math.round(amount), note: "invoice" }),
+      });
+      setMsg({ kind: "ok", text: `${L("Баланс", "Balans", "Balance")}: ${r.api_balance_sum.toLocaleString("ru-RU")} ${L("сум", "soʻm", "UZS")}` });
+    } catch {
+      setMsg({ kind: "err", text: L("Не удалось пополнить", "Toʻldirib boʻlmadi", "Couldn’t top up") });
     }
   }
 
@@ -100,6 +117,7 @@ export default function LeadsPage() {
                   <td className="whitespace-nowrap">{dateTime(l.created_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
                   <td>
                     <span className="block font-medium">{l.org_name || "—"}</span>
+                    {l.inn && <span className="block text-xs text-gray-500">{L("ИНН", "STIR", "INN")} {l.inn}</span>}
                     {kind === "org" && (
                       <span className="block text-xs text-gray-500">
                         {l.kind === "school" ? L("Школа", "Maktab", "School") : l.kind === "business" ? L("Бизнес", "Biznes", "Business") : L("Вуз", "OTM", "University")}
@@ -136,6 +154,9 @@ export default function LeadsPage() {
                       <button type="button" className="link" onClick={() => setStatus(l, "done")}>
                         {kind === "api" ? L("Одобрить ключ", "Kalitni tasdiqlash", "Approve key") : L("Закрыть", "Yopish", "Close")}
                       </button>
+                    )}
+                    {kind === "api" && l.status === "done" && l.user_id && (
+                      <button type="button" className="link" onClick={() => topup(l)}>{L("Пополнить баланс", "Balansni toʻldirish", "Top up balance")}</button>
                     )}
                     {l.status !== "rejected" && l.status !== "done" && (
                       <button type="button" className="link-danger" onClick={() => setStatus(l, "rejected")}>{L("Отклонить", "Rad etish", "Reject")}</button>

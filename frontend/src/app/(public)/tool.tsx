@@ -118,7 +118,18 @@ function Gauge({ value }: { value: number }) {
 }
 
 /** Результат ИИ-проверки: процент, вердикт и текст с подсветкой — общий для демо и кабинета. */
-export function AiResultBody({ result }: { result: DemoResult }) {
+export function AiResultBody({
+  result,
+  preview,
+  buyLabel,
+  onBuy,
+}: {
+  result: DemoResult;
+  /** Текст автора для размытого превью (без подсветки — её видят только купившие). */
+  preview?: string;
+  buyLabel?: string;
+  onBuy?: () => void;
+}) {
   const { L, num } = useT();
   const t = tone(result.ai_percent);
   const verdict =
@@ -173,8 +184,36 @@ export function AiResultBody({ result }: { result: DemoResult }) {
                 <AiHighlightedText text={result.text} spans={result.ai_spans ?? []} />
               </div>
             </div>
+          ) : onBuy ? (
+            <div className="border-t border-gray-100 px-5 md:px-6 py-5">
+              <div className="relative rounded-[12px] bg-gray-50 overflow-hidden">
+                <div aria-hidden className="p-4 max-h-[220px] overflow-hidden select-none blur-[6px] pointer-events-none text-sm leading-7 text-gray-800">
+                  {preview?.trim() ? (
+                    preview.slice(0, 900)
+                  ) : (
+                    <div className="space-y-2.5">
+                      {[96, 88, 100, 72, 94, 60, 90, 80].map((w, i) => (
+                        <div key={i} className="h-3 rounded bg-gray-300" style={{ width: `${w}%` }} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/40 px-4 text-center">
+                  <Icon name="lock" className="!w-6 !h-6 text-blue-600" />
+                  <p className="text-sm font-medium text-gray-800 max-w-xs">
+                    {L(
+                      "Где именно в тексте ИИ — доступно в полном отчёте",
+                      "Matnning qayerida SI borligi — toʻliq hisobotda",
+                      "See exactly where the AI is in the full report",
+                    )}
+                  </p>
+                  <button type="button" onClick={onBuy} className="btn btn-primary h-9 px-4">
+                    {buyLabel}
+                  </button>
+                </div>
+              </div>
+            </div>
           ) : null}
-
     </>
   );
 }
@@ -431,7 +470,16 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
 
       {!plag && result && (
         <div className="bg-surface rounded-[20px] shadow-[0_4px_32px_rgba(24,24,27,0.06)] overflow-hidden" aria-live="polite">
-          <AiResultBody result={result} />
+          <AiResultBody
+            result={result}
+            preview={text}
+            buyLabel={L(
+              `Купить за ${formatSum(single, locale)} сум`,
+              `${formatSum(single, locale)} soʻmga sotib olish`,
+              `Buy for ${formatSum(single, locale)} UZS`,
+            )}
+            onBuy={getDeep}
+          />
 
           <div className="border-t border-gray-100 px-5 md:px-6 py-5 bg-gray-50">
             <div className="flex items-start gap-3">
@@ -448,7 +496,11 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
                   )}
                 </p>
                 <button type="button" onClick={getDeep} className="btn btn-primary h-9 px-4 mt-4">
-                  {L("Получить", "Olish", "Get it")}
+                  {L(
+                    `Купить за ${formatSum(single, locale)} сум`,
+                    `${formatSum(single, locale)} soʻmga sotib olish`,
+                    `Buy for ${formatSum(single, locale)} UZS`,
+                  )}
                 </button>
               </div>
             </div>

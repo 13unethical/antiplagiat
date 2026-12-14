@@ -22,7 +22,6 @@ export function ReportSample() {
   ] as const;
   const langs = [
     ["Oʻzbek (lotin)", L("основной язык, ИИ и антиплагиат", "asosiy til, SI va antiplagiat", "primary language, AI and plagiarism")],
-    ["Ўзбек (кирилл)", L("ИИ и антиплагиат", "SI va antiplagiat", "AI and plagiarism")],
     ["Русский", L("ИИ и антиплагиат", "SI va antiplagiat", "AI and plagiarism")],
     ["English", L("ИИ и антиплагиат, отдельная модель", "SI va antiplagiat, alohida model", "AI and plagiarism, separate model")],
   ];

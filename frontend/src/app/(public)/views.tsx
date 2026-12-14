@@ -650,7 +650,7 @@ export function BusinessView() {
   const sum = L("сум", "soʻm", "UZS");
   const problem = [
     L("Нужно проверять много текстов — вручную это долго и дорого.", "Koʻp matnlarni tekshirish kerak — qoʻlda bu uzoq va qimmat.", "You have to check lots of texts, and doing it by hand is slow and expensive."),
-    L("Обычные детекторы плохо понимают узбекский: латиницу, кириллицу, смешанные тексты.", "Oddiy detektorlar oʻzbek tilini yaxshi tushunmaydi: lotin, kirill, aralash matnlar.", "Common detectors handle Uzbek badly: Latin, Cyrillic and mixed texts."),
+    L("Обычные детекторы плохо понимают узбекский язык, особенно латиницу.", "Oddiy detektorlar oʻzbek tilini, ayniqsa lotin yozuvini yaxshi tushunmaydi.", "Common detectors handle Uzbek badly, especially Latin script."),
     L("Нужен результат в вашей системе, а не ещё один сайт.", "Natija sizning tizimingizda kerak, yana bir sayt emas.", "You need results inside your own system, not yet another website."),
   ];
   const solution = [
@@ -792,7 +792,7 @@ export function ApiView() {
     : `services=${picked.length ? picked.join(",") : "ai"}`;
   const curl = needsAsync
     ? `curl -X POST ${API_BASE}/api/v1/checks \\\n  -H "X-API-Key: mk_…" \\\n  -F "file=@work.docx" \\\n  -F "${param}" \\\n  -F "webhook_url=https://example.uz/hook"`
-    : `curl -X POST ${API_BASE}/api/v1/checks \\\n  -H "X-API-Key: mk_…" \\\n  -F "text=…" \\\n  -F "${param}"`;
+    : `curl -X POST ${API_BASE}/api/v1/checks \\\n  -H "X-API-Key: mk_…" \\\n  -F "text_content=…" \\\n  -F "${param}"`;
 
   function applyBundle(code: ApiBundleCode) {
     const b = API_BUNDLES.find((x) => x.code === code);
@@ -1067,9 +1067,9 @@ export function AboutView() {
       "library",
       L("Понимаем узбекский", "Oʻzbek tilini tushunamiz", "We understand Uzbek"),
       L(
-        "Латиница и кириллица, разные апострофы в «oʻ» и «gʻ», смешанные тексты — всё приводим к одному виду перед сравнением.",
-        "Lotin va kirill, «oʻ» va «gʻ» dagi turli apostroflar, aralash matnlar — solishtirishdan oldin hammasini bir koʻrinishga keltiramiz.",
-        "Latin and Cyrillic, the different apostrophes in “oʻ” and “gʻ”, mixed texts: we normalise it all before comparing.",
+        "Узбекская латиница, разные апострофы в «oʻ» и «gʻ», русские вставки — всё приводим к одному виду перед сравнением.",
+        "Oʻzbek lotin yozuvi, «oʻ» va «gʻ» dagi turli apostroflar, ruscha qoʻshimchalar — solishtirishdan oldin hammasini bir koʻrinishga keltiramiz.",
+        "Uzbek Latin script, the different apostrophes in “oʻ” and “gʻ”, Russian inserts: we normalise it all before comparing.",
       ),
     ],
     [
@@ -1100,9 +1100,9 @@ export function AboutView() {
             <div className="p-4 md:p-8">
               <p className="text-[22px] md:text-[28px] leading-[1.2] font-medium tracking-[-0.03em]">
                 {L(
-                  "Markly — сервис проверки письменных работ для Узбекистана. Мы делаем антиплагиат и детектор ИИ, которые по-настоящему понимают узбекский язык в латинице и кириллице, а также русский.",
-                  "Markly — Oʻzbekiston uchun yozma ishlarni tekshirish xizmati. Biz lotin va kirill alifbosidagi oʻzbek tilini, shuningdek rus tilini chinakam tushunadigan antiplagiat va SI detektorini yaratamiz.",
-                  "Markly checks written work for Uzbekistan. We build a plagiarism checker and an AI detector that genuinely understand Uzbek in both Latin and Cyrillic script, as well as Russian.",
+                  "Markly — сервис проверки письменных работ для Узбекистана. Мы делаем антиплагиат и детектор ИИ, которые по-настоящему понимают узбекский язык (латиница) и русский.",
+                  "Markly — Oʻzbekiston uchun yozma ishlarni tekshirish xizmati. Biz oʻzbek (lotin) va rus tillarini chinakam tushunadigan antiplagiat va SI detektorini yaratamiz.",
+                  "Markly checks written work for Uzbekistan. We build a plagiarism checker and an AI detector that genuinely understand Uzbek (Latin script) and Russian.",
                 )}
               </p>
               <p className="mt-5 text-base leading-7 text-gray-600">
@@ -1117,7 +1117,6 @@ export function AboutView() {
               <p className="text-sm text-gray-400">{L("Языки проверки", "Tekshiruv tillari", "Languages we check")}</p>
               <ul className="font-pixel text-[26px] md:text-[30px] leading-[1.25]">
                 <li>Oʻzbek</li>
-                <li>Ўзбек</li>
                 <li>Русский</li>
                 <li className="text-gray-500">English</li>
               </ul>

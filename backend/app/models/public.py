@@ -41,6 +41,8 @@ class Lead(Base):
     email: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     message: Mapped[str] = mapped_column(Text, nullable=False, default="")
     telegram: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    # ИНН организации (9 цифр) — обязателен для заявки на API-ключ
+    inn: Mapped[str] = mapped_column(String(14), nullable=False, default="")
     teachers_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     students_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     works_per_month: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)

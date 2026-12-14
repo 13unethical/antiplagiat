@@ -5,6 +5,7 @@
   GET  /api/v1/checks/{id}                 — детали проверки
   GET  /api/v1/checks/{id}/report          — отчёт (format=html|json|text)
 """
+import asyncio
 import csv
 import html as html_lib
 import io
@@ -87,12 +88,16 @@ async def create_check(
     exclude_bibliography: bool = Form(True),
     min_match_words: int = Form(8),
     language: Optional[str] = Form("auto"),
+    services: Optional[str] = Form(None),
+    bundle: Optional[str] = Form(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(any_authenticated),
 ):
     """Загрузить файл (.docx или .pdf) ИЛИ вставить текст и запустить обработку в фоне.
 
     language: auto | ru | uz | en — подсказка для детектора (по умолчанию авто).
+    services / bundle — только для API-ключа: `services=ai,bypass,plagiarism,pdf`
+    или `bundle=essay|antiplagiat|full`; цена — сумма услуг, списывается с баланса в сумах.
     """
     from app.services import billing as bl
 
@@ -162,6 +167,26 @@ async def create_check(
             title = " ".join(words).strip(" ,.;:—-")[:60]
             work_title = (title + "…") if len(text_stripped.split()) > 7 else title
         filename = work_title.strip()[:60] + ".txt"
+
+    api_codes: list[str] = []
+    if origin == "api":
+        from app.services import api_pricing as ap
+
+        try:
+            api_codes = ap.resolve(services, bundle)
+        except ap.BadServices as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        import tempfile
+
+        with tempfile.NamedTemporaryFile(suffix=Path(filename).suffix) as tmp:
+            tmp.write(content)
+            tmp.flush()
+            words_est = await asyncio.to_thread(bl.estimate_words, tmp.name, filename)
+        if words_est > ap.word_limit(api_codes):
+            raise HTTPException(
+                status_code=413,
+                detail=f"too_many_words:{words_est}:{ap.word_limit(api_codes)}",
+            )
 
     # ── Проверяем лимиты ─────────────────────────────────────────────────────
     month_start = datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
@@ -235,6 +260,7 @@ async def create_check(
         exclude_quotes=exclude_quotes,
         exclude_bibliography=exclude_bibliography,
         min_match_words=max(1, min(50, min_match_words)),
+        api_services=",".join(api_codes) if api_codes else None,
     )
     db.add(check)
     await db.flush()
@@ -250,7 +276,21 @@ async def create_check(
                 key.free_checks_left -= 1
                 check.billing = "api_test"
             else:
-                await _charge_credits(db, check, current_user, file_path)
+                from app.services import api_pricing as ap
+
+                cost = ap.price(api_codes)
+                paid = await db.execute(
+                    update(User)
+                    .where(User.id == current_user.id, User.api_balance_sum >= cost)
+                    .values(api_balance_sum=User.api_balance_sum - cost)
+                )
+                if paid.rowcount == 0:
+                    have = (await db.execute(
+                        select(User.api_balance_sum).where(User.id == current_user.id)
+                    )).scalar() or 0
+                    raise HTTPException(status_code=402, detail=f"insufficient_balance:{cost}:{have}")
+                check.billing = "api_balance"
+                check.api_cost_sum = cost
         elif origin == "teacher" and not current_user.org_id:
             from app.services.teachers import charge_teacher_check
 
@@ -1651,6 +1691,13 @@ def _assert_ai_highlight(check: Check, kind: str) -> None:
 
     if kind in ("ai", "full") and not ai_highlight_allowed(check):
         raise HTTPException(status_code=403, detail="ai_highlight_not_available")
+    # API: PDF — отдельная услуга (+5 сум); тестовые проверки бесплатны целиком
+    if (
+        check.origin == "api"
+        and check.billing != "api_test"
+        and "pdf" not in (check.api_services or "").split(",")
+    ):
+        raise HTTPException(status_code=402, detail="pdf_not_ordered")
 
 
 @router.get("/{check_id}/pdf-ticket")

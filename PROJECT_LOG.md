@@ -69,10 +69,10 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 ### Публичный сайт v2 (до прода)
 - Реальные ключи: Payme/Click (`PAYMENTS_MODE=live` + проверка на песочницах), SMS (Eskiz), Telegram-бот логина, Google Client ID, Turnstile.
 - PDF ИИ «по разделам» для самопроверки (сейчас PDF ИИ для origin=self/api закрыт, разделы — только на экране).
-- Прогон миграций 026–029 на копии прод-БД; `account_type='staff'` у старых пользователей.
+- Прогон миграций 026–031 на копии прод-БД; `account_type='staff'` у старых пользователей.
 
 ### P2–P3
-8. S3/MinIO, Nginx+TLS, rate limit, Tesseract uz
+8. S3/MinIO, Nginx+TLS, rate limit, Tesseract uz (только `uzb`, кириллицу не делаем)
 9. UI: rotate key, dispute, side-by-side, PDF highlight
 10. Тесты, Sentry/Prometheus
 
@@ -85,7 +85,9 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 - Диск index: `markly-index-data` **2 TB** pd-standard (`/mnt/markly-data`); региональная квота `DISKS_TOTAL_GB=2048` — автозапрос 8 TB не принят. Полный FineWeb `rus_Cyrl` (~6 TB текста) без поднятия квоты / другого облака не влезет.
 - Int8 ONNX: `AI_BATCH_SIZE>1` меняет логиты — для паритета держать `1`.
 - Самопроверка (`origin=self`) и API-разработчики (`origin=api`) **никогда** не пишутся в базу сравнения (guard в `create_check` и `processor`). Преподаватель/вуз — только при `save_to_repository` (по умолчанию выкл).
-- Самопроверка: ИИ только по разделам, без подсветки предложений (`REPORT_AI_SENTENCE_HIGHLIGHT_PUBLIC=false`).
+- Самопроверка: ИИ только по разделам, без подсветки предложений (`REPORT_AI_SENTENCE_HIGHLIGHT_PUBLIC=false`). Быстрая проверка гостю/пользователю: только %, текст размыт + замок + «Купить за 5 000 сум».
+- **Кириллица (uz-Cyrl) не поддерживается** (2026-12-15): не индексируем, не учим, на сайте не обещаем. Определение uz-Cyrl в детекторе остаётся как experimental.
+- API: цена = сумма услуг (ai 50 · bypass 20 [включая MT] · plagiarism 4 930 · pdf +5; комбо essay 70 / antiplagiat 4 950 / full 5 000), списание с `users.api_balance_sum` (пополняет суперадмин), ключ только организациям с ИНН (9 цифр).
 
 ---
 
@@ -117,6 +119,13 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 ---
 
 ## 7. Записи чатов
+
+### 2026-12-15 — Тесты, API по услугам, ИНН, размытый paywall, без кириллицы
+**Сделано:** (1) оба падающих теста починены — `archive_ingest._ingest_one` коммитит `CorpusDocument` до `index_document` (FK шинглов, это был реальный баг ZIP-архива); `plagiarism.detect_plagiarism` берёт кандидатов одним `search_candidates(top_k*3)` вместо запроса на каждое окно; `test_plagiarism_hits_archive` — уникальный seed (корпус локальной БД копится). 55 тестов зелёные. (2) Бэкенд API: миграция **031** (`users.api_balance_sum`, `leads.inn`, `checks.api_services/api_cost_sum`), `services/api_pricing.py`, `POST /checks` принимает `services`/`bundle` (origin=api), лимиты 5 000 / 25 000 слов, списание в сумах (402 `insufficient_balance:need:have`), возврат при сбое, процессор запускает только оплаченные этапы (остальные поля = null), PDF без услуги `pdf` → 402, `API_PRICE_PER_CHECK_SUM` удалён. Пополнение: `POST /admin/developers/{user_id}/api-balance` + кнопка в «Заявки → API-ключи». Тесты `tests/test_api_pricing.py`. (3) ИНН: заявка на API-ключ требует 9 цифр (`inn_required`), ключ выдаётся только при заявке с ИНН; поле в `/developer`. (4) Быстрая проверка: гость/пользователь видят только %, под ним размытый текст + замок + «Купить за 5 000 сум» → `/deep?go=1`; формулировки про подсветку на сайте перепроверены (обещаем её только преподавателям/вузам). (5) Кириллицу из обещаний сайта/блога/README/CLAUDE убрали. (6) `reports/business_model_2026-12-08.md` обновлён под новые цены.
+**Решения:** комбо — алиасы суммы услуг; кириллица не поддерживается; быстрые услуги идут через общую очередь (синхронного ответа нет, ждать вебхук/опрос).
+**Не доделано:** документация `/docs` по `services`; миграция 031 на прод не накатана; деплой — ждёт уточнения объёма (ai-onnx-batch vs public-site-v2).
+**Трогал:** backend (checks, processor, plagiarism, archive_ingest, developer, admin_growth, models, config, billing, alembic 031, tests), frontend (tool.tsx, views/sections/home, blog, developer, super/leads, public.ts, demo-site), reports, README/CLAUDE. Прод/Index VM не трогал.
+
 
 
 ### Сверка после паузы: сбор корпуса (2026-12-14)

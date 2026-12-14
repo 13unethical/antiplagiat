@@ -309,7 +309,9 @@ async def _ingest_one(
             archive_batch_id=batch_id,
         )
     )
-    await db.flush()
+    # Шинглы пишутся отдельной сессией и ссылаются на corpus_documents по FK —
+    # строка документа должна быть закоммичена до индексации.
+    await db.commit()
 
     # shingles + embeddings (sync, in thread would be better — keep simple)
     import asyncio

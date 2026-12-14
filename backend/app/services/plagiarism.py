@@ -17,7 +17,7 @@ from app.services.match_rules import (
     should_exclude_sentence,
     similarity_percent_by_words,
 )
-from app.services.shingles import split_sentences, get_query_windows
+from app.services.shingles import split_sentences
 
 
 @dataclass
@@ -54,15 +54,10 @@ def detect_plagiarism(
     if not normalized_text or len(normalized_text.split()) < 10:
         return PlagiarismResult(similarity_percent=0.0, sources_count=0)
 
-    windows = get_query_windows(normalized_text, window_words=30, step_words=15)
-    candidate_map: dict[str, dict] = {}
-
-    for window in windows:
-        hits = corpus_service.search_similar(window, language=language, top_k=top_k)
-        for hit in hits:
-            doc_id = hit["doc_id"]
-            if doc_id not in candidate_map or hit["score"] > candidate_map[doc_id]["score"]:
-                candidate_map[doc_id] = hit
+    candidate_map: dict[str, dict] = {
+        hit["doc_id"]: hit
+        for hit in corpus_service.search_candidates(normalized_text, top_k=top_k * 3)
+    }
 
     if not candidate_map:
         return PlagiarismResult(similarity_percent=0.0, sources_count=0)

@@ -36,9 +36,12 @@ class Check(Base):
     stylometry_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     # self — самопроверка (никогда не в базу) | teacher | org | api
     origin: Mapped[str] = mapped_column(String(20), nullable=False, default="org")
-    # credits | teacher_free | org | api_test — чем оплачена проверка
+    # credits | teacher_free | org | api_test | api_balance — чем оплачена проверка
     billing: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     credits_charged: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # API: заказанные услуги ("ai,bypass,plagiarism,pdf") и списанная сумма в сумах
+    api_services: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    api_cost_sum: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # Check options
     save_to_repository: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     excluded_sources: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)

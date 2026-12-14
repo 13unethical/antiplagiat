@@ -20,6 +20,7 @@ import asyncio
 import logging
 import time
 import uuid
+from types import SimpleNamespace
 from datetime import datetime, timezone
 
 from sqlalchemy import select
@@ -121,10 +122,19 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
             t_parse = time.perf_counter()
             parse_result = await asyncio.to_thread(parse_file, check.file_path, check.filename)
 
+            # API: оплачены только выбранные услуги (None = все, как у обычных проверок)
+            svc = set(check.api_services.split(",")) if check.api_services else None
+            use_ai = svc is None or "ai" in svc
+            use_plag = svc is None or "plagiarism" in svc
+            use_bypass = svc is None or "bypass" in svc
+
             # 2. Flagged-проверки на СЫРОМ тексте
-            flags = await asyncio.to_thread(
-                run_flagged_checks, parse_result.raw_text, parse_result
-            )
+            if use_bypass:
+                flags = await asyncio.to_thread(
+                    run_flagged_checks, parse_result.raw_text, parse_result
+                )
+            else:
+                flags = []
 
             # 3. Нормализация
             normalized = await asyncio.to_thread(normalize_text, parse_result.raw_text)
@@ -166,6 +176,8 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
             # 6–8. ИИ-детектор ∥ поиск (корпус → семантика ∥ веб): ИИ — CPU (ONNX),
             # веб — в основном сеть; последовательно 20k слов шли > 10 мин.
             def _ai_detect_and_spans():
+                if not use_ai:
+                    return SimpleNamespace(model_version="", docmaxxing_windows=0, spans=[]), [], 0
                 t0_ai = time.perf_counter()
                 # Шапка % ИИ = доля текста в предложениях выше порога (как до 5 дек / как Turnitin).
                 # score_document=False — не тратим ~2 мин на среднее окон; % берём из подсветки.
@@ -178,6 +190,13 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
 
             def _search_chain():
                 from concurrent.futures import ThreadPoolExecutor
+
+                if not use_plag:
+                    from app.services.plagiarism import PlagiarismResult
+                    from app.services.web_search import WebSearchResult
+
+                    zero = {"plagiarism_ms": 0, "semantic_ms": 0, "web_ms": 0, "own_index_ms": 0}
+                    return PlagiarismResult(0.0, 0), [], WebSearchResult(), [], zero, 0
 
                 t0_chain = time.perf_counter()
                 plag = detect_plagiarism(normalized, language, 10, match_opts)
@@ -413,7 +432,10 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                 combined_sources = sources_count_for_report(normalized, kept_matches)
 
             # 9. Детектор машинного перевода
-            mt_result = await asyncio.to_thread(detect_mt, normalized, language)
+            if use_bypass:
+                mt_result = await asyncio.to_thread(detect_mt, normalized, language)
+            else:
+                mt_result = SimpleNamespace(segments=[], mt_percent=0.0, wash_score=0.0)
 
             # 10. Стилометрия — сравниваем с предыдущими работами того же автора
             prev_texts_q = await db.execute(
@@ -428,7 +450,10 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                 .limit(5)
             )
             prev_texts = list(prev_texts_q.scalars().all())
-            stylometry_result = await asyncio.to_thread(compute_stylometry, normalized, prev_texts)
+            if use_bypass:
+                stylometry_result = await asyncio.to_thread(compute_stylometry, normalized, prev_texts)
+            else:
+                stylometry_result = SimpleNamespace(score=None)
 
             # Лог веб-поиска (всегда — в т.ч. disabled/unavailable)
             db.add(WebSearchLog(
@@ -465,13 +490,13 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
             check.status = "done"
             check.word_count = word_count
             check.language = language
-            check.similarity_percent = combined_sim
-            check.similarity_sources_count = combined_sources
-            check.ai_percent = ai_pct
-            check.ai_model_version = ai_version
-            check.flagged_percent = flagged_pct
-            check.mt_flag = mt_pct >= 15.0 or wash >= 0.40
-            check.mt_percent = mt_pct
+            check.similarity_percent = combined_sim if use_plag else None
+            check.similarity_sources_count = combined_sources if use_plag else None
+            check.ai_percent = ai_pct if use_ai else None
+            check.ai_model_version = ai_version if use_ai else None
+            check.flagged_percent = flagged_pct if use_bypass else None
+            check.mt_flag = (mt_pct >= 15.0 or wash >= 0.40) if use_bypass else None
+            check.mt_percent = mt_pct if use_bypass else None
             check.stylometry_score = stylometry_result.score
             check.completed_at = datetime.now(timezone.utc)
 
@@ -585,6 +610,13 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
 
                 await refund(db, check.id)
                 check.credits_charged = 0
+            if check.api_cost_sum and check.billing == "api_balance":
+                from app.models.user import User
+
+                dev = await db.get(User, check.submitted_by)
+                if dev:
+                    dev.api_balance_sum += check.api_cost_sum
+                check.api_cost_sum = 0
             await db.commit()
             after = check
 

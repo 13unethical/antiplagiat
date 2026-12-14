@@ -39,8 +39,6 @@ export interface Limits {
   teacher_free_weekly: number;
   teacher_invites_limit: number;
   api_test_free_checks: number;
-  /** @deprecated одна «проверка» — переход на API_SERVICES / API_BUNDLES */
-  api_price_per_check: number;
 }
 
 /** Прайс API (черновик из business_model): услуги и комбо. */
@@ -121,7 +119,6 @@ export const DEFAULT_CONFIG: PublicConfig = {
     teacher_free_weekly: 10,
     teacher_invites_limit: 10,
     api_test_free_checks: 100,
-    api_price_per_check: 3000,
   },
 };
 

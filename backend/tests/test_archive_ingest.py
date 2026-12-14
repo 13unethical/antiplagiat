@@ -83,8 +83,8 @@ async def test_zip_20_files_and_dedup(two_orgs, db):
 
 async def test_plagiarism_hits_archive(two_orgs, db):
     org = two_orgs["org_a"]
-    seed = 4242
-    body = unique_essay(seed, "УНИКАЛЬНЫЙ_МАРКЕР_ПЛАГИАТА_XYZ_4242")
+    seed = uuid.uuid4().int % 10**9  # корпус локальной БД копится между прогонами
+    body = unique_essay(seed, f"УНИКАЛЬНЫЙ_МАРКЕР_ПЛАГИАТА_XYZ_{seed}")
     doc_id = uuid.uuid4()
     h = hashlib.sha256(body.encode()).hexdigest()
     db.add(

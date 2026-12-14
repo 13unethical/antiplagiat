@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import String, Integer, ForeignKey, DateTime
+from sqlalchemy import BigInteger, String, Integer, ForeignKey, DateTime
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -41,6 +41,8 @@ class User(Base):
     # active | inactive
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="active")
     personal_quota: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # Денежный баланс API-разработчика (сум); пополняет суперадмин по счёту
+    api_balance_sum: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

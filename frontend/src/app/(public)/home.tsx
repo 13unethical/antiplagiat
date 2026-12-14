@@ -36,7 +36,7 @@ export function HomeView({ mode }: { mode: "ai" | "antiplagiat" }) {
         <div id="check" className="relative w-full max-w-4xl mx-auto px-4 pt-10 md:pt-14 pb-12 md:pb-16 dark:pt-14 md:dark:pt-20 dark:pb-14 md:dark:pb-20 scroll-mt-20">
           <p className="mx-auto w-fit flex items-center gap-2 h-8 px-3.5 rounded-full bg-surface font-pixel text-sm text-gray-700 dark:bg-white/10 dark:backdrop-blur dark:text-white/90">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-[#ff8a3d]" />
-            Oʻzbek · Ўзбек · Русский · English
+            Oʻzbek · Русский · English
           </p>
           <h1
             className={`mt-5 text-[32px] md:text-[42px] lg:text-[46px] leading-[1.08] font-medium tracking-[-0.04em] text-center dark:text-[34px] dark:leading-[1.04] ${

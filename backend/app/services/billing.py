@@ -42,7 +42,6 @@ def limits_public() -> dict:
         "teacher_free_weekly": settings.TEACHER_FREE_WEEKLY,
         "teacher_invites_limit": settings.TEACHER_INVITES_LIMIT,
         "api_test_free_checks": settings.API_TEST_FREE_CHECKS,
-        "api_price_per_check": settings.API_PRICE_PER_CHECK_SUM,
     }
 
 

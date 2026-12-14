@@ -12,13 +12,14 @@ interface KeyStatus {
   request: { status: "new" | "in_progress" | "done" | "rejected"; note: string; created_at: string } | null;
   keys: { id: string; prefix: string; active: boolean; free_checks_left: number; created_at: string; last_used_at: string | null }[];
   test_checks: number;
-  price_per_check: number;
+  api_balance_sum: number;
 }
 
 export default function DeveloperPage() {
   const { L, num, date } = useT();
   const [s, setS] = useState<KeyStatus | null>(null);
   const [company, setCompany] = useState("");
+  const [inn, setInn] = useState("");
   const [message, setMessage] = useState("");
   const [newKey, setNewKey] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -35,10 +36,16 @@ export default function DeveloperPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      await apiFetch("/api/v1/developer/api-key/request", { method: "POST", body: JSON.stringify({ company, message }) });
+      await apiFetch("/api/v1/developer/api-key/request", { method: "POST", body: JSON.stringify({ company, inn, message }) });
       await load();
     } catch (err) {
-      setError(err instanceof ApiError && err.message === "request_exists" ? L("Заявка уже отправлена", "Ariza allaqachon yuborilgan", "Request already sent") : L("Не удалось отправить", "Yuborib boʻlmadi", "Couldn’t send"));
+      setError(
+        err instanceof ApiError && err.message === "request_exists"
+          ? L("Заявка уже отправлена", "Ariza allaqachon yuborilgan", "Request already sent")
+          : err instanceof ApiError && err.message === "inn_required"
+            ? L("Укажите ИНН организации — 9 цифр", "Tashkilot STIRini kiriting — 9 ta raqam", "Enter your organization’s tax ID (INN) — 9 digits")
+            : L("Не удалось отправить", "Yuborib boʻlmadi", "Couldn’t send"),
+      );
     } finally {
       setBusy(false);
     }
@@ -100,6 +107,11 @@ export default function DeveloperPage() {
                 <p className="text-xs text-gray-500">{L("тестовых проверок осталось", "test tekshiruvlari qoldi", "test checks left")}</p>
               </div>
               <button type="button" className="btn btn-secondary" disabled={busy} onClick={issue}>{L("Перевыпустить", "Qayta chiqarish", "Rotate key")}</button>
+              <div className="w-full border-t pt-3 text-sm flex flex-wrap items-center justify-between gap-2">
+                <span className="text-gray-600">{L("Баланс API", "API balansi", "API balance")}</span>
+                <span className="font-semibold tabular">{num(s.api_balance_sum)} {L("сум", "soʻm", "UZS")}</span>
+                <span className="text-xs text-gray-500 w-full">{L("Пополнение — по счёту, напишите нам в Telegram или на почту.", "Toʻldirish — hisob-faktura boʻyicha, Telegram yoki pochta orqali yozing.", "Top-ups are by invoice — message us on Telegram or email.")}</span>
+              </div>
             </div>
           ) : req?.status === "done" ? (
             <div className="border rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
@@ -119,6 +131,11 @@ export default function DeveloperPage() {
               <div>
                 <label className="field-label" htmlFor="company">{L("Компания / проект", "Kompaniya / loyiha", "Company or project")}</label>
                 <input id="company" className="field" value={company} onChange={(e) => setCompany(e.target.value)} required />
+              </div>
+              <div>
+                <label className="field-label" htmlFor="inn">{L("ИНН организации (9 цифр)", "Tashkilot STIRi (9 ta raqam)", "Organization tax ID (INN, 9 digits)")}</label>
+                <input id="inn" className="field" inputMode="numeric" pattern="[0-9 ]{9,11}" maxLength={11} value={inn} onChange={(e) => setInn(e.target.value)} required />
+                <p className="text-xs text-gray-500 mt-1">{L("API-ключи выдаём только юридическим лицам и ИП — физлицам доступна проверка в кабинете.", "API kalitlarini faqat yuridik shaxslar va YaTTlarga beramiz — jismoniy shaxslar kabinetdan foydalanadi.", "API keys are issued to registered businesses only; individuals can use the web cabinet.")}</p>
               </div>
               <div>
                 <label className="field-label" htmlFor="msg">{L("Как будете использовать API", "API dan qanday foydalanasiz", "How you’ll use the API")}</label>

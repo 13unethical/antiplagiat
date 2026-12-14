@@ -210,7 +210,6 @@ class Settings(BaseSettings):
 
     # API для разработчиков
     API_TEST_FREE_CHECKS: int = 100
-    API_PRICE_PER_CHECK_SUM: int = 3000
 
     # Monitoring — пустой DSN → Sentry выключен
     SENTRY_DSN: str = ""

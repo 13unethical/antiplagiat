@@ -1,11 +1,12 @@
 """
 Разработчик API (account_type=developer):
   GET  /api/v1/developer/api-key           — статус заявки и ключи
-  POST /api/v1/developer/api-key/request   — заявка на тестовый ключ (суперадмин одобряет)
+  POST /api/v1/developer/api-key/request   — заявка на тестовый ключ (нужен ИНН организации; суперадмин одобряет)
   POST /api/v1/developer/api-key           — выпустить ключ после одобрения (показывается один раз)
 """
 from __future__ import annotations
 
+import re
 import secrets
 from hashlib import sha256
 from typing import Optional
@@ -21,6 +22,7 @@ from app.database import get_db
 from app.models.api_key import ApiKey
 from app.models.public import Lead
 from app.models.user import User
+from app.services import api_pricing
 from app.services.billing import system_org
 
 router = APIRouter(prefix="/developer", tags=["developer"])
@@ -54,7 +56,8 @@ async def api_key_status(db: AsyncSession = Depends(get_db), user: User = Depend
             for k in keys
         ],
         "test_checks": settings.API_TEST_FREE_CHECKS,
-        "price_per_check": settings.API_PRICE_PER_CHECK_SUM,
+        "api_balance_sum": user.api_balance_sum,
+        "pricing": api_pricing.public(),
     }
 
 
@@ -62,16 +65,22 @@ class KeyRequestIn(BaseModel):
     company: str = Field("", max_length=255)
     message: str = Field("", max_length=4000)
     phone: Optional[str] = Field(None, max_length=50)
+    inn: str = Field("", max_length=14)
 
 
 @router.post("/api-key/request", status_code=201)
 async def request_key(data: KeyRequestIn, db: AsyncSession = Depends(get_db), user: User = Depends(user_only)):
+    # Анти-арбитраж: ключ только организациям с ИНН (9 цифр), не физлицам
+    inn = re.sub(r"\s+", "", data.inn)
+    if not re.fullmatch(r"\d{9}", inn):
+        raise HTTPException(status_code=422, detail="inn_required")
     lead = await _request(db, user)
     if lead and lead.status in ("new", "in_progress", "done"):
         raise HTTPException(status_code=409, detail="request_exists")
     db.add(Lead(
         kind="api",
         org_name=data.company.strip(),
+        inn=inn,
         contact_name=user.full_name,
         phone=(data.phone or user.phone or "").strip(),
         email=user.email or "",
@@ -85,7 +94,7 @@ async def request_key(data: KeyRequestIn, db: AsyncSession = Depends(get_db), us
 @router.post("/api-key", status_code=201)
 async def issue_key(db: AsyncSession = Depends(get_db), user: User = Depends(user_only)):
     lead = await _request(db, user)
-    if not lead or lead.status != "done":
+    if not lead or lead.status != "done" or not lead.inn:
         raise HTTPException(status_code=403, detail="request_not_approved")
     active = (await db.execute(
         select(ApiKey).where(ApiKey.user_id == user.id, ApiKey.is_active == True)  # noqa: E712

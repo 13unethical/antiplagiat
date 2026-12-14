@@ -75,7 +75,6 @@ const limits = {
   teacher_free_weekly: 10,
   teacher_invites_limit: 10,
   api_test_free_checks: 100,
-  api_price_per_check: 3000,
 };
 
 const payments = [
@@ -205,7 +204,7 @@ export function demoSite(p: string, method: string, payload: Record<string, unkn
       request: { status: "done", note: "", created_at: ago(6) },
       keys: [{ id: "k1", prefix: "mk_test_Dt8xQ", active: true, free_checks_left: 87, created_at: ago(5), last_used_at: ago(0, 1) }],
       test_checks: 100,
-      price_per_check: 3000,
+      api_balance_sum: 125000,
     };
   if (p === "/api/v1/developer/api-key" && method === "POST") return { key: "mk_test_demo_key_not_real", prefix: "mk_test_demo_", free_checks_left: 87 };
   if (p === "/api/v1/developer/api-key/request") return { status: "new" };

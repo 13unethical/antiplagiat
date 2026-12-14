@@ -230,6 +230,8 @@ async def leads(
                 "email": l.email,
                 "message": l.message,
                 "telegram": l.telegram,
+                "inn": l.inn,
+                "user_id": str(l.user_id) if l.user_id else None,
                 "teachers_count": l.teachers_count,
                 "students_count": l.students_count,
                 "works_per_month": l.works_per_month,
@@ -269,6 +271,26 @@ async def patch_lead(lead_id: uuid.UUID, data: LeadPatch, db: AsyncSession = Dep
                                      f"Первые {settings.API_TEST_FREE_CHECKS} проверок бесплатно."],
                                     f"{settings.FRONTEND_URL}/developer")
     return {"id": str(lead.id), "status": lead.status, "note": lead.note}
+
+
+class ApiTopup(BaseModel):
+    amount_sum: int = Field(ge=-100_000_000, le=1_000_000_000)
+    note: str = Field("", max_length=500)
+
+
+@router.post("/developers/{user_id}/api-balance")
+async def api_topup(user_id: uuid.UUID, data: ApiTopup, db: AsyncSession = Depends(get_db), admin: User = Depends(superadmin_only)):
+    """Пополнение (или корректировка) денежного баланса API-разработчика по счёту, сум."""
+    dev = await db.get(User, user_id)
+    if not dev:
+        raise HTTPException(status_code=404, detail="User not found")
+    if dev.api_balance_sum + data.amount_sum < 0:
+        raise HTTPException(status_code=400, detail="balance_negative")
+    dev.api_balance_sum += data.amount_sum
+    db.add(AuditLog(user_id=admin.id, action="api_balance_topup", resource_type="user", resource_id=dev.id,
+                    details={"amount_sum": data.amount_sum, "note": data.note, "balance": dev.api_balance_sum}))
+    await db.commit()
+    return {"user_id": str(dev.id), "api_balance_sum": dev.api_balance_sum}
 
 
 # ── Аналитика ────────────────────────────────────────────────────────────────
