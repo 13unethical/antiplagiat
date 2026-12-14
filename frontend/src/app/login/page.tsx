@@ -6,7 +6,7 @@ import { AuthFlow } from "./auth-flow";
 
 function Login() {
   const params = useSearchParams();
-  return <AuthFlow mode="login" next={params.get("next")} />;
+  return <AuthFlow next={params.get("next")} invite={params.get("invite")} />;
 }
 
 export default function LoginPage() {

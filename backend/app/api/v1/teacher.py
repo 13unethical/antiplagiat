@@ -30,7 +30,7 @@ from app.services.email import send_notice_email
 
 router = APIRouter(prefix="/teacher", tags=["teacher"])
 
-teacher_only = require_role("teacher")
+teacher_only = require_role("teacher", "user")
 
 DOC_EXTENSIONS = {".jpg", ".jpeg", ".png", ".pdf", ".heic", ".webp"}
 
@@ -150,6 +150,8 @@ async def verify_document(
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{datetime.now(timezone.utc):%Y%m%d%H%M%S}{suffix}"
     path.write_bytes(content)
+    if user.role == "user":
+        user.account_type = "teacher"
     user.verification_status = "pending"
     user.verification_method = "document"
     user.verification_doc_path = str(path)

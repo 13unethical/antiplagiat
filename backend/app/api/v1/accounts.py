@@ -7,7 +7,8 @@
   POST /api/v1/auth/google         — Google Identity (ID token)
   POST /api/v1/auth/mock-social    — локальный мок Telegram/Google (AUTH_MOCK_PROVIDERS=true)
 
-Новый пользователь без account_type → 409 need_account_type (фронт спрашивает «кто вы»).
+Роль при регистрации не спрашиваем: без account_type → individual (с invite_code → teacher).
+Преподаватель становится teacher после подтверждения статуса (teachers.mark_verified).
 """
 from __future__ import annotations
 
@@ -69,8 +70,10 @@ def _session(user: User, is_new: bool) -> SessionOut:
 
 
 async def _create_user(db: AsyncSession, profile: Profile, **ident) -> User:
-    if not profile.account_type:
-        raise HTTPException(status_code=409, detail="need_account_type")
+    if profile.invite_code:
+        profile.account_type = "teacher"
+    elif not profile.account_type:
+        profile.account_type = "individual"
     name = (profile.full_name or "").strip() or ident.get("email") or ident.get("phone") or "Markly"
     role = "teacher" if profile.account_type == "teacher" else "user"
     user = User(
@@ -119,8 +122,6 @@ async def register(data: RegisterIn, db: AsyncSession = Depends(get_db)):
     exists = (await db.execute(select(User).where(func.lower(User.email) == email))).scalar_one_or_none()
     if exists:
         raise HTTPException(status_code=409, detail="email_taken")
-    if not data.account_type:
-        raise HTTPException(status_code=400, detail="need_account_type")
     user = await _create_user(db, data, email=email, hashed_password=hash_password(data.password))
     await db.commit()
     await db.refresh(user)
@@ -201,7 +202,7 @@ async def otp_verify(data: OtpVerifyIn, db: AsyncSession = Depends(get_db)):
     user = (await db.execute(select(User).where(User.phone == phone))).scalar_one_or_none()
     is_new = user is None
     if is_new:
-        user = await _create_user(db, data, phone=phone)  # 409 need_account_type — код не тратим
+        user = await _create_user(db, data, phone=phone)
     otp.used = True
     await db.commit()
     await db.refresh(user)

@@ -252,7 +252,7 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
 
   async function getDeep() {
     await savePendingDeep(text, file);
-    router.push("/deep");
+    router.push("/deep?go=1");
   }
 
   function pickFile(f: File | null | undefined) {
@@ -401,7 +401,7 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
 
       <p className="text-sm px-1 text-center text-gray-700 dark:text-white/70">
         {L("Вы преподаватель?", "Siz oʻqituvchimisiz?", "Are you a teacher?")}{" "}
-        <Link href="/register?type=teacher" className="link dark:text-white dark:underline dark:underline-offset-4 dark:decoration-white/40 dark:hover:decoration-white">
+        <Link href="/login?next=%2Fteacher" className="link dark:text-white dark:underline dark:underline-offset-4 dark:decoration-white/40 dark:hover:decoration-white">
           {L("Проверки бесплатно", "Tekshiruvlar bepul", "Checks are free")}
         </Link>
       </p>

@@ -26,8 +26,8 @@ const PUBLIC: Screen[] = [
 
 const AUTH: Screen[] = [
   ["/login", "Вход"],
-  ["/register", "Регистрация — выбор «кто вы»"],
-  ["/register?type=teacher", "Регистрация преподавателя"],
+  ["/login", "Вход и регистрация (один экран)"],
+  ["/login?next=%2Fteacher", "Вход → подтверждение преподавателя"],
   ["/register?invite=demo1", "Регистрация по приглашению коллеги"],
 ];
 

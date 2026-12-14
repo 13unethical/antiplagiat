@@ -123,7 +123,7 @@ export default function DeveloperPage() {
                 <label className="field-label" htmlFor="msg">{L("Как будете использовать API", "API dan qanday foydalanasiz", "How you’ll use the API")}</label>
                 <textarea id="msg" className="field min-h-20" value={message} onChange={(e) => setMessage(e.target.value)} />
               </div>
-              <button type="submit" className="btn btn-primary" disabled={busy}>{L("Запросить тестовый ключ", "Test kalitini soʻrash", "Request a test key")}</button>
+              <button type="submit" className="btn btn-primary" disabled={busy}>{L("Получить тестовый ключ", "Test kalitini olish", "Get a test key")}</button>
             </form>
           )}
         </div>

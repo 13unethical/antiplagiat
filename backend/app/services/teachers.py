@@ -96,6 +96,9 @@ def mark_verified(user: User, method: str) -> None:
     user.verification_method = method
     user.verification_note = None
     user.verified_at = datetime.now(timezone.utc)
+    if user.role == "user":
+        user.role = "teacher"
+        user.account_type = "teacher"
 
 
 async def apply_invite(db: AsyncSession, user: User, code: str) -> None:

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { apiFetch, ApiError } from "@/lib/api";
-import { getUser, type AuthUser } from "@/lib/auth";
+import { getUser, refreshMe, type AuthUser } from "@/lib/auth";
 import type { TeacherUsage } from "@/lib/billing";
 import { useT } from "@/lib/i18n";
 import { Notice, PageHeader, Status } from "../ui";
@@ -47,6 +47,7 @@ export default function TeacherPage() {
       const next = { ...u, verification_status: s.verification.status };
       localStorage.setItem("user", JSON.stringify(next));
       setMe(next);
+      refreshMe().then((m) => m && setMe(m));
     }
   }
 
@@ -319,7 +320,7 @@ export default function TeacherPage() {
           )}
         </>
       )}
-      {me && me.role !== "teacher" && <Notice kind="err">{L("Страница только для преподавателей", "Sahifa faqat oʻqituvchilar uchun", "This page is for teachers only")}</Notice>}
+      {me && me.role !== "teacher" && me.role !== "user" && <Notice kind="err">{L("Страница только для преподавателей", "Sahifa faqat oʻqituvchilar uchun", "This page is for teachers only")}</Notice>}
     </>
   );
 }

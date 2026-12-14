@@ -220,7 +220,7 @@ export function PricingView() {
                 L("Группы и классы, PDF-отчёты", "Guruhlar va sinflar, PDF hisobotlar", "Groups and classes, PDF reports"),
                 L("Подтверждение по почте вуза — сразу", "OTM pochtasi orqali tasdiqlash — darhol", "Instant verification with a university email"),
               ]}
-              cta={{ href: "/register?type=teacher", label: L("Получить бесплатный доступ", "Bepul kirish olish", "Get free access") }}
+              cta={{ href: "/login?next=%2Fteacher", label: L("Получить бесплатный доступ", "Bepul kirish olish", "Get free access") }}
               more={{ href: "/teachers", label: L("Как это работает", "Qanday ishlaydi", "How it works") }}
             />
           )}
@@ -282,7 +282,7 @@ export function PricingView() {
                           <span className="text-sm text-gray-500">{sum}</span>
                         </p>
                         <Link
-                          href="/register?type=developer"
+                          href="/login?next=%2Fdeveloper"
                           className={`btn w-full mt-3 h-10 ${b.featured ? "bg-gray-900 text-canvas hover:bg-gray-800" : "btn-secondary"}`}
                         >
                           {L("Получить ключ", "Kalit olish", "Get a key")}
@@ -352,7 +352,7 @@ export function TeachersView() {
           "A full report for every paper: match sources, sentence-level AI and bypass flags. No contracts, no payment.",
         )}
       >
-        <Link href="/register?type=teacher" className="btn btn-primary h-10 px-5">
+        <Link href="/login?next=%2Fteacher" className="btn btn-primary h-10 px-5">
           {L("Получить бесплатный доступ", "Bepul kirish olish", "Get free access")}
         </Link>
         <Link href="/login" className="btn btn-secondary h-10 px-5">
@@ -782,7 +782,7 @@ export function ApiView() {
                 </p>
               )}
               <Link
-                href="/register?type=developer"
+                href="/login?next=%2Fdeveloper"
                 className="btn btn-primary w-full h-10 mt-5"
               >
                 {L("Получить ключ", "Kalit olish", "Get a key")}

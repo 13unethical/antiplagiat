@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { getSummary, packageName, parseInsufficient, ruChecks, startCheckout, type BillingSummary } from "@/lib/billing";
@@ -11,9 +11,11 @@ import { clearPendingDeep, formatSum, loadPendingDeep, pendingToFile, type Pendi
 import { Icon } from "../../(app)/ui";
 import { Card } from "../site";
 
-export default function DeepReportPage() {
+function DeepReport() {
   const { L, num, locale } = useT();
   const router = useRouter();
+  const go = useSearchParams().get("go") === "1";
+  const started = useRef(false);
   const [pending, setPending] = useState<PendingDeep | null | undefined>(undefined);
   const [summary, setSummary] = useState<BillingSummary | null>(null);
   const [code, setCode] = useState("single");
@@ -26,10 +28,10 @@ export default function DeepReportPage() {
     setPending(p);
     const user = getUser();
     if (!user) {
-      router.replace(`/register?type=individual&next=${encodeURIComponent("/deep")}`);
+      router.replace(`/login?next=${encodeURIComponent("/deep?go=1")}`);
       return;
     }
-    if (user.role !== "user") {
+    if (user.role === "superadmin" || user.role === "school_admin") {
       router.replace("/check");
       return;
     }
@@ -39,7 +41,8 @@ export default function DeepReportPage() {
   const words = pending?.text ? (pending.text.trim().match(/\S+/g) ?? []).length : null;
   const limits = summary?.limits;
   const need = words != null && limits ? (words > limits.words_per_credit ? limits.max_credits_per_check : 1) : 1;
-  const enough = summary ? summary.balance >= need : false;
+  const weekLeft = summary?.teacher ? Math.max(0, summary.teacher.week_limit - summary.teacher.week_used) : 0;
+  const enough = summary ? !!getUser()?.org_id || weekLeft > 0 || summary.balance >= need : false;
   const sum = L("сум", "soʻm", "UZS");
 
   async function run() {
@@ -73,10 +76,18 @@ export default function DeepReportPage() {
     }
   }
 
+  useEffect(() => {
+    if (go && pending && summary && enough && !started.current) {
+      started.current = true;
+      run();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [go, pending, summary, enough]);
+
   async function buy() {
     setBusy(true);
     try {
-      await startCheckout(code, provider, "/deep");
+      await startCheckout(code, provider, "/deep?go=1");
     } catch {
       setError(L("Не удалось создать платёж.", "Toʻlovni yaratib boʻlmadi.", "Couldn’t create the payment."));
       setBusy(false);
@@ -160,5 +171,13 @@ export default function DeepReportPage() {
       )}
       {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
     </div>
+  );
+}
+
+export default function DeepReportPage() {
+  return (
+    <Suspense>
+      <DeepReport />
+    </Suspense>
   );
 }

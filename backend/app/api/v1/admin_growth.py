@@ -114,7 +114,7 @@ async def _decide(db: AsyncSession, admin: User, user_id: uuid.UUID, approve: bo
                 to, "Статус преподавателя подтверждён",
                 [f"Здравствуйте, {u.full_name}!",
                  f"Ваш статус преподавателя в Markly подтверждён. Доступно {settings.TEACHER_FREE_WEEKLY} полных проверок в неделю."],
-                f"{settings.FRONTEND_URL}/checks/new",
+                f"{settings.FRONTEND_URL}/check",
             )
         else:
             await send_notice_email(

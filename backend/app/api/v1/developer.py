@@ -25,7 +25,7 @@ from app.services.billing import system_org
 
 router = APIRouter(prefix="/developer", tags=["developer"])
 
-user_only = require_role("user")
+user_only = require_role("user", "teacher")
 
 
 async def _request(db: AsyncSession, user: User) -> Lead | None:

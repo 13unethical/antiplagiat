@@ -89,14 +89,20 @@ export default function HomePage() {
         </dl>
       )}
 
-      {user?.role === "user" && (
+      {user && !user.org_id && user.verification_status !== "verified" && (user.role === "user" || user.role === "teacher") && (
         <div className="mx-4 md:mx-6 mt-6 rounded-[16px] bg-blue-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-blue-900">
-            <span className="font-medium">{L("Вы преподаватель?", "Siz oʻqituvchimisiz?", "Are you a teacher?")}</span>{" "}
-            {L("Получите 10 бесплатных проверок в неделю.", "Haftasiga 10 ta bepul tekshiruv oling.", "Get 10 free checks a week.")}
+            {user.verification_status === "pending" ? (
+              <span className="font-medium">{L("Документ на проверке — ответим в течение 1–2 дней.", "Hujjat tekshirilmoqda — 1–2 kun ichida javob beramiz.", "Your document is under review. We’ll reply within 1–2 days.")}</span>
+            ) : (
+              <>
+                <span className="font-medium">{L("Вы преподаватель?", "Siz oʻqituvchimisiz?", "Are you a teacher?")}</span>{" "}
+                {L("Получите 10 бесплатных проверок в неделю.", "Haftasiga 10 ta bepul tekshiruv oling.", "Get 10 free checks a week.")}
+              </>
+            )}
           </p>
           <Link href="/teacher" className="btn btn-primary h-9 px-4">
-            {L("Подтвердить статус", "Maqomni tasdiqlash", "Verify status")}
+            {user.verification_status === "pending" ? L("Статус заявки", "Ariza holati", "Request status") : L("Подтвердить статус", "Maqomni tasdiqlash", "Verify status")}
           </Link>
         </div>
       )}

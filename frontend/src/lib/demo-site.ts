@@ -158,9 +158,7 @@ export function demoSite(p: string, method: string, payload: Record<string, unkn
   if (p === "/api/v1/auth/providers") return { mock: true, telegram_bot: "", google_client_id: "", sms: "mock" };
   if (p === "/api/v1/auth/otp/request") return { phone: payload.phone, ttl: 300, exists: false, dev_code: "123456" };
   if (["/api/v1/auth/otp/verify", "/api/v1/auth/register", "/api/v1/auth/mock-social", "/api/v1/auth/telegram", "/api/v1/auth/google"].includes(p)) {
-    // Как на бэкенде: новый человек без типа аккаунта — сначала «Кто вы?»
-    if (!payload.account_type && !payload.invite_code) throw new ApiError(400, "need_account_type");
-    return session(payload.account_type as string | undefined);
+    return session(payload.invite_code ? "teacher" : undefined);
   }
 
   // Баланс и оплата
