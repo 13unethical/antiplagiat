@@ -115,7 +115,7 @@ export default function TeachersPage() {
 
   return (
     <>
-      <PageHeader title={t("Преподаватели")}>
+      <PageHeader title={t("Учителя")}>
         {stats && (
           <span className="hidden sm:block text-xs text-gray-500 mr-2">
             {t("Занято {n} из {total} мест", { n: stats.used, total: stats.seats_limit })}

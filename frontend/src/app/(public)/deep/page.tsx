@@ -32,7 +32,7 @@ function DeepReport() {
       return;
     }
     if (user.role === "superadmin" || user.role === "school_admin") {
-      router.replace("/check");
+      router.replace("/checks/new");
       return;
     }
     getSummary().then(setSummary).catch(() => {});
@@ -124,7 +124,7 @@ function DeepReport() {
         ) : (
           <p className="text-sm text-gray-600">
             {L("Работа для проверки не найдена.", "Tekshiriladigan ish topilmadi.", "No paper found to check.")}{" "}
-            <Link href="/check" className="link">{L("Загрузить работу", "Ishni yuklash", "Upload a paper")}</Link>
+            <Link href="/checks/new" className="link">{L("Загрузить работу", "Ishni yuklash", "Upload a paper")}</Link>
           </p>
         )}
         <div className="mt-4 pt-4 border-t flex items-center justify-between text-sm">

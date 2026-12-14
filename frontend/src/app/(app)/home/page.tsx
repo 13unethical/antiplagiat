@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { getUser } from "@/lib/auth";
-import { getSummary, ruChecks, type BillingSummary } from "@/lib/billing";
+import { getSummary, type BillingSummary } from "@/lib/billing";
 import { useT } from "@/lib/i18n";
 import { PageHeader, Ring } from "../ui";
+import { QuickAiCheck } from "../quick-ai";
 
 interface RecentCheck {
   id: string;
@@ -40,25 +41,10 @@ export default function HomePage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const items: { label: string; value: React.ReactNode; note?: React.ReactNode }[] = [];
-  if (summary && !user?.org_id) {
-    items.push({
-      label: L("Баланс", "Balans", "Balance"),
-      value: L(
-        `${num(summary.balance)} ${ruChecks(summary.balance)}`,
-        `${num(summary.balance)} ta tekshiruv`,
-        `${num(summary.balance)} ${summary.balance === 1 ? "check" : "checks"}`,
-      ),
-      note: <Link href="/account" className="link">{L("Пополнить", "Toʻldirish", "Top up")}</Link>,
-    });
-  }
   if (summary?.teacher) {
     items.push({
       label: L("Бесплатно на этой неделе", "Shu hafta bepul", "Free this week"),
-      value: L(
-        `осталось ${Math.max(0, summary.teacher.week_limit - summary.teacher.week_used)} из ${summary.teacher.week_limit}`,
-        `${summary.teacher.week_limit} tadan ${Math.max(0, summary.teacher.week_limit - summary.teacher.week_used)} ta qoldi`,
-        `${Math.max(0, summary.teacher.week_limit - summary.teacher.week_used)} of ${summary.teacher.week_limit} left`,
-      ),
+      value: `${summary.teacher.week_used} / ${summary.teacher.week_limit}`,
       note: L("обновляется в понедельник", "dushanba kuni yangilanadi", "resets on Monday"),
     });
   }
@@ -68,12 +54,19 @@ export default function HomePage() {
       value: stats.quota_limit ? `${stats.checks_this_month} / ${stats.quota_limit}` : stats.checks_this_month,
     });
   }
+  if (summary && !user?.org_id) {
+    items.push({
+      label: L("Баланс проверок", "Tekshiruvlar balansi", "Check balance"),
+      value: num(summary.balance),
+      note: <Link href="/account" className="link">{L("Пополнить", "Toʻldirish", "Top up")}</Link>,
+    });
+  }
 
   return (
     <>
       <PageHeader title={L("Главная", "Bosh sahifa", "Home")}>
-        <Link href="/check" className="btn btn-primary">
-          {L("Проверить", "Tekshirish", "Check")}
+        <Link href="/checks/new" className="btn btn-primary">
+          {L("Новая проверка", "Yangi tekshiruv", "New check")}
         </Link>
       </PageHeader>
 
@@ -107,6 +100,20 @@ export default function HomePage() {
         </div>
       )}
 
+      <div className="px-4 md:px-6 py-6 border-b grid gap-3 max-w-4xl">
+        <div>
+          <h2 className="text-base font-semibold">{L("Быстрая проверка ИИ", "Tezkor SI tekshiruvi", "Quick AI check")}</h2>
+          <p className="text-sm text-gray-600 mt-0.5">
+            {L(
+              "Вставьте текст — сразу увидите процент ИИ и подсветку. Кредиты не списываются.",
+              "Matnni joylashtiring — SI foizi va belgilangan joylar darhol koʻrinadi. Kreditlar yechilmaydi.",
+              "Paste text to see the AI percentage and highlights instantly. No credits are spent.",
+            )}
+          </p>
+        </div>
+        <QuickAiCheck />
+      </div>
+
       <div className="px-4 md:px-6 py-6">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-base font-semibold">{L("Последние проверки", "Soʻnggi tekshiruvlar", "Recent checks")}</h2>
@@ -115,7 +122,7 @@ export default function HomePage() {
         {recent.length === 0 ? (
           <p className="text-sm text-gray-500">
             {L("Пока нет проверок.", "Hozircha tekshiruvlar yoʻq.", "No checks yet.")}{" "}
-            <Link href="/check" className="link">{L("Проверить первую работу", "Birinchi ishni tekshirish", "Check your first paper")}</Link>
+            <Link href="/checks/new" className="link">{L("Создать первую", "Birinchisini yaratish", "Create the first one")}</Link>
           </p>
         ) : (
           <ul className="border rounded-xl divide-y">

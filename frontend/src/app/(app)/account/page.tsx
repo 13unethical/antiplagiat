@@ -26,7 +26,7 @@ export default function AccountPage() {
   return (
     <>
       <PageHeader title={L("Баланс", "Balans", "Balance")}>
-        <Link href="/check" className="btn btn-primary">{L("Проверить", "Tekshirish", "Check")}</Link>
+        <Link href="/checks/new" className="btn btn-primary">{L("Новая проверка", "Yangi tekshiruv", "New check")}</Link>
       </PageHeader>
       {error && <Notice kind="err">{error}</Notice>}
 

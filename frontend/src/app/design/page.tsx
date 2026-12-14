@@ -38,7 +38,6 @@ const BY_ROLE: Record<string, Screen[]> = {
     ["/account/buy?package=pack10", "Покупка пакета"],
     ["/pay/pay-demo", "Тестовая касса Payme/Click"],
     ["/account/payments/pay-1", "Чек"],
-    ["/check", "Проверить (две кнопки)"],
     ["/checks/new", "Несколько работ (с балансом)"],
     ["/checks", "История проверок"],
     ["/checks/demo-1", "Отчёт: ИИ по разделам, без подсветки"],
