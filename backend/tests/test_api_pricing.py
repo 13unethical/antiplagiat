@@ -105,3 +105,18 @@ async def test_developer_request_needs_inn(client, db):
     assert r.status_code == 422
     r = await client.post("/api/v1/developer/api-key/request", json={"company": "X", "inn": "123 456 789"}, headers=h)
     assert r.status_code == 201
+
+
+async def test_mocks_closed_without_allow_mocks(client, db, monkeypatch):
+    """Прод без боевых ключей: код SMS не отдаётся в ответе, мок-оплата закрыта."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "ALLOW_MOCKS", False)
+    r = await client.post("/api/v1/auth/otp/request", json={"phone": "+998901234567"})
+    assert r.status_code == 503 and r.json()["detail"] == "sms_unavailable"
+
+    dev, _ = await _developer(db, balance=0)
+    r = await client.post(
+        "/api/v1/billing/checkout", json={"package_code": "single", "provider": "payme"}, headers=auth_header(dev)
+    )
+    assert r.status_code == 503 and r.json()["detail"] == "payments_unavailable"

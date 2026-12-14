@@ -150,6 +150,8 @@ class OtpRequestIn(BaseModel):
 @router.post("/otp/request")
 async def otp_request(data: OtpRequestIn, db: AsyncSession = Depends(get_db)):
     phone = normalize_phone(data.phone)
+    if settings.SMS_PROVIDER == "mock" and not settings.ALLOW_MOCKS:
+        raise HTTPException(status_code=503, detail="sms_unavailable")
     recent = (await db.execute(
         select(func.count()).where(
             OtpCode.target == phone,

@@ -171,6 +171,9 @@ class Settings(BaseSettings):
     # Аккаунты: вход по телефону (SMS-код), Telegram, Google, email
     # true — Telegram/Google/SMS работают как мок (локально, без ключей)
     AUTH_MOCK_PROVIDERS: bool = False
+    # Моки (код SMS в ответе API, «оплата» без денег) работают только при ALLOW_MOCKS=true — локально.
+    # На проде без боевых ключей эти функции закрыты (503), а не открыты по умолчанию.
+    ALLOW_MOCKS: bool = False
     OTP_TTL_SEC: int = 300
     OTP_MAX_ATTEMPTS: int = 5
     # SMS-провайдер: mock (код в ответе и в консоли) | eskiz (TODO ключи)
