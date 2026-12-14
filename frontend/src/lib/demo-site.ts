@@ -39,13 +39,13 @@ export const DEMO_PRESETS: { key: string; label: string; home: string; user: Aut
   {
     key: "teacher-verified",
     label: "Преподаватель — подтверждён (Free Teacher)",
-    home: "/teacher",
+    home: "/home",
     user: { id: "demo-t-ok", email: "karimov@nuu.uz", full_name: "Анвар Каримов", role: "teacher", account_type: "teacher", verification_status: "verified", org_id: null, status: "active" },
   },
   {
     key: "teacher-org",
     label: "Учитель школы (из вуза/школы)",
-    home: "/checks/new",
+    home: "/home",
     user: { id: "demo-teacher", email: "demo@antiplagiat.uz", full_name: "Демо Учитель", role: "teacher", account_type: "staff", verification_status: "none", org_id: "demo-org", status: "active" },
   },
   {

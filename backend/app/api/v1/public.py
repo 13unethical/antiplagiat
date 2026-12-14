@@ -108,6 +108,48 @@ def _score_ai(text: str, language: str) -> tuple[float, str, list[list[int]]]:
     return round(span_coverage_percent(text, spans), 1), str(result.model_version or ""), packed
 
 
+async def prepare_input(
+    file: Optional[UploadFile], text: Optional[str], max_words: int
+) -> tuple[str, int, bool, str]:
+    """Файл или текст → (нормализованный текст ≤ max_words, всего слов, обрезан ли, язык)."""
+    if file and file.filename:
+        suffix = Path(file.filename).suffix.lower()
+        if suffix not in DEMO_EXTENSIONS:
+            raise HTTPException(status_code=400, detail="unsupported_file")
+        content = await file.read()
+        if not content:
+            raise HTTPException(status_code=400, detail="empty_file")
+        if len(content) > DEMO_MAX_FILE:
+            raise HTTPException(status_code=400, detail="file_too_large")
+        try:
+            raw = await asyncio.to_thread(_extract_text, content, file.filename)
+        except Exception:
+            raise HTTPException(status_code=400, detail="parse_failed")
+    else:
+        raw = text or ""
+
+    from app.services.language import detect_language
+    from app.services.normalizer import normalize_text
+
+    normalized = await asyncio.to_thread(normalize_text, raw)
+    total_words = len(normalized.split())
+    if total_words < 40:
+        raise HTTPException(status_code=400, detail="too_short")
+
+    truncated = total_words > max_words
+    if truncated:
+        count, cut = 0, len(normalized)
+        for i, ch in enumerate(normalized):
+            if not ch.isspace() and (i == 0 or normalized[i - 1].isspace()):
+                count += 1
+                if count > max_words:
+                    cut = i
+                    break
+        normalized = normalized[:cut].rstrip()
+
+    return normalized, total_words, truncated, detect_language(normalized)
+
+
 @router.post("/demo")
 async def demo_check(
     request: Request,
@@ -129,44 +171,9 @@ async def demo_check(
     if used >= settings.DEMO_DAILY_LIMIT:
         raise HTTPException(status_code=429, detail="demo_limit")
 
-    if file and file.filename:
-        suffix = Path(file.filename).suffix.lower()
-        if suffix not in DEMO_EXTENSIONS:
-            raise HTTPException(status_code=400, detail="unsupported_file")
-        content = await file.read()
-        if not content:
-            raise HTTPException(status_code=400, detail="empty_file")
-        if len(content) > DEMO_MAX_FILE:
-            raise HTTPException(status_code=400, detail="file_too_large")
-        try:
-            raw = await asyncio.to_thread(_extract_text, content, file.filename)
-        except Exception:
-            raise HTTPException(status_code=400, detail="parse_failed")
-    else:
-        raw = text or ""
-
-    from app.services.language import detect_language
-    from app.services.normalizer import normalize_text
-
-    normalized = await asyncio.to_thread(normalize_text, raw)
-    words = normalized.split()
-    total_words = len(words)
-    if total_words < 40:
-        raise HTTPException(status_code=400, detail="too_short")
-
-    truncated = total_words > settings.DEMO_MAX_WORDS
-    if truncated:
-        # Берём первые N слов, сохраняя переносы абзацев
-        count, cut = 0, len(normalized)
-        for i, ch in enumerate(normalized):
-            if not ch.isspace() and (i == 0 or normalized[i - 1].isspace()):
-                count += 1
-                if count > settings.DEMO_MAX_WORDS:
-                    cut = i
-                    break
-        normalized = normalized[:cut].rstrip()
-
-    language = detect_language(normalized)
+    normalized, total_words, truncated, language = await prepare_input(
+        file, text, settings.DEMO_MAX_WORDS
+    )
     ai_percent, _version, ai_spans = await asyncio.to_thread(_score_ai, normalized, language)
 
     db.add(DemoCheck(

@@ -154,6 +154,9 @@ class Settings(BaseSettings):
     # Публичный сайт: бесплатный демо-детектор ИИ (без входа)
     DEMO_MAX_WORDS: int = 1000
     DEMO_DAILY_LIMIT: int = 3
+    # Быстрая проверка ИИ в кабинете (вошедшие): без капчи, кредиты не списываются
+    QUICK_AI_MAX_WORDS: int = 5000
+    QUICK_AI_DAILY_LIMIT: int = 100
     # Сутки демо-лимита считаются в этой таймзоне
     DEMO_TZ: str = "Asia/Tashkent"
     # mock — галочка «Я не робот» (локально); turnstile — Cloudflare Turnstile

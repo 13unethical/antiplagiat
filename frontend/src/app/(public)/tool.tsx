@@ -61,7 +61,7 @@ function tone(p: number) {
 }
 
 /** Подсветка фрагментов, похожих на ИИ (как в PDF-отчёте, цвет AI_HL). */
-function AiHighlightedText({ text, spans }: { text: string; spans: [number, number][] }) {
+export function AiHighlightedText({ text, spans }: { text: string; spans: [number, number][] }) {
   const ranges = spans
     .map(([s, e]) => [Math.max(0, s), Math.min(text.length, e)] as const)
     .filter(([s, e]) => e > s)
@@ -114,6 +114,68 @@ function Gauge({ value }: { value: number }) {
         strokeDasharray={`${(Math.min(100, value) / 100) * c} ${c}`}
       />
     </svg>
+  );
+}
+
+/** Результат ИИ-проверки: процент, вердикт и текст с подсветкой — общий для демо и кабинета. */
+export function AiResultBody({ result }: { result: DemoResult }) {
+  const { L, num } = useT();
+  const t = tone(result.ai_percent);
+  const verdict =
+    result.ai_percent >= 50
+      ? L("Много признаков ИИ-генерации", "SI belgilari koʻp", "Strong signs of AI generation")
+      : result.ai_percent >= 20
+        ? L("Есть признаки ИИ-генерации", "SI belgilari bor", "Some signs of AI generation")
+        : L("Признаков ИИ-генерации мало", "SI belgilari kam", "Few signs of AI generation");
+  return (
+    <>
+          <div className="p-5 md:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
+            <div className="relative w-[132px] h-[132px] shrink-0">
+              <Gauge value={result.ai_percent} />
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className={`text-[34px] leading-none font-semibold tracking-tight tabular ${t.text}`}>
+                  {Math.round(result.ai_percent)}%
+                </span>
+                <span className="text-xs text-gray-500 mt-1">{L("ИИ", "SI", "AI")}</span>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-xl font-semibold">{verdict}</p>
+              <p className="text-sm text-gray-600">
+                {L("Язык текста", "Matn tili", "Language")}: {langLabel(result.language, L)} ·{" "}
+                {L("проверено слов", "tekshirilgan soʻzlar", "words checked")}: {num(result.analyzed_words)}
+                {result.truncated && (
+                  <> {L(`из ${num(result.total_words)}`, `${num(result.total_words)} tadan`, `of ${num(result.total_words)}`)}</>
+                )}
+              </p>
+              <p className="text-xs text-gray-500 max-w-md">
+                {L(
+                  "Это вероятностная оценка, а не доказательство. Решение о работе принимает человек.",
+                  "Bu ehtimoliy baho, isbot emas. Ish boʻyicha qarorni inson qabul qiladi.",
+                  "This is a probability estimate, not proof. A person makes the final call.",
+                )}
+              </p>
+            </div>
+          </div>
+
+          {result.text ? (
+            <div className="border-t border-gray-100 px-5 md:px-6 py-5">
+              <div className="flex flex-wrap items-center gap-3 mb-3 text-xs text-gray-500">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-3 rounded-[3px] bg-[#D6E4FF] border border-[#b6c8f0]" />
+                  {L("Похоже на ИИ", "SI ga o‘xshaydi", "Looks like AI")}
+                </span>
+                <span>
+                  {L("Остальной текст без подсветки", "Qolgan matn belgilarsiz", "Unmarked text has no highlight")}
+                </span>
+              </div>
+              <div className="max-h-[420px] overflow-y-auto rounded-[12px] bg-gray-50 p-4">
+                <AiHighlightedText text={result.text} spans={result.ai_spans ?? []} />
+              </div>
+            </div>
+          ) : null}
+
+    </>
   );
 }
 
@@ -199,15 +261,6 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
     setResult(null);
     setError("");
   }
-
-  const t = result ? tone(result.ai_percent) : null;
-  const verdict = result
-    ? result.ai_percent >= 50
-      ? L("Много признаков ИИ-генерации", "SI belgilari koʻp", "Strong signs of AI generation")
-      : result.ai_percent >= 20
-        ? L("Есть признаки ИИ-генерации", "SI belgilari bor", "Some signs of AI generation")
-        : L("Признаков ИИ-генерации мало", "SI belgilari kam", "Few signs of AI generation")
-    : "";
 
   return (
     <div className="grid gap-4 text-gray-900">
@@ -319,53 +372,9 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
         </div>
       )}
 
-      {result && t && (
+      {result && (
         <div className="bg-surface rounded-[20px] shadow-[0_4px_32px_rgba(24,24,27,0.06)] overflow-hidden" aria-live="polite">
-          <div className="p-5 md:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
-            <div className="relative w-[132px] h-[132px] shrink-0">
-              <Gauge value={result.ai_percent} />
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className={`text-[34px] leading-none font-semibold tracking-tight tabular ${t.text}`}>
-                  {Math.round(result.ai_percent)}%
-                </span>
-                <span className="text-xs text-gray-500 mt-1">{L("ИИ", "SI", "AI")}</span>
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <p className="text-xl font-semibold">{verdict}</p>
-              <p className="text-sm text-gray-600">
-                {L("Язык текста", "Matn tili", "Language")}: {langLabel(result.language, L)} ·{" "}
-                {L("проверено слов", "tekshirilgan soʻzlar", "words checked")}: {num(result.analyzed_words)}
-                {result.truncated && (
-                  <> {L(`из ${num(result.total_words)}`, `${num(result.total_words)} tadan`, `of ${num(result.total_words)}`)}</>
-                )}
-              </p>
-              <p className="text-xs text-gray-500 max-w-md">
-                {L(
-                  "Это вероятностная оценка, а не доказательство. Решение о работе принимает человек.",
-                  "Bu ehtimoliy baho, isbot emas. Ish boʻyicha qarorni inson qabul qiladi.",
-                  "This is a probability estimate, not proof. A person makes the final call.",
-                )}
-              </p>
-            </div>
-          </div>
-
-          {result.text ? (
-            <div className="border-t border-gray-100 px-5 md:px-6 py-5">
-              <div className="flex flex-wrap items-center gap-3 mb-3 text-xs text-gray-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded-[3px] bg-[#D6E4FF] border border-[#b6c8f0]" />
-                  {L("Похоже на ИИ", "SI ga o‘xshaydi", "Looks like AI")}
-                </span>
-                <span>
-                  {L("Остальной текст без подсветки", "Qolgan matn belgilarsiz", "Unmarked text has no highlight")}
-                </span>
-              </div>
-              <div className="max-h-[420px] overflow-y-auto rounded-[12px] bg-gray-50 p-4">
-                <AiHighlightedText text={result.text} spans={result.ai_spans ?? []} />
-              </div>
-            </div>
-          ) : null}
+          <AiResultBody result={result} />
 
           <div className="border-t border-gray-100 px-5 md:px-6 py-5 bg-gray-50">
             <div className="flex items-start gap-3">

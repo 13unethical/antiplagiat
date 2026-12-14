@@ -694,6 +694,8 @@ async def get_check(
             ai_spans, full_text, check.language or "unknown", check.id
         )
         out["ai_sections"] = await asyncio.to_thread(ai_sections, full_text, spans)
+        if out["ai_highlight_allowed"]:
+            out["ai_spans"] = [[int(s), int(e)] for s, e in spans if e > s]
     # Источники — всегда как в PDF (build_source_rows); % — при исключениях пересчёт
     out["similarity_sources_count"] = srcs
     if check.excluded_sources:

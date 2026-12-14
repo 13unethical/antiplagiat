@@ -82,6 +82,7 @@ class WebSearchHitOut(BaseModel):
 class CheckDetailOut(CheckOut):
     ai_highlight_allowed: bool = True
     ai_sections: list[dict] = []
+    ai_spans: list[list[int]] = []
     flags: list[FlagOut] = []
     matches: list[MatchOut] = []
     mt_segments: list[MTSegmentOut] = []

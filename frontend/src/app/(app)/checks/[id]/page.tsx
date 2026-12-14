@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { apiFetch, ApiError, downloadOriginalFile, downloadPdfReport } from "@/lib/api";
 import { Icon, PageHeader, Ring } from "../../ui";
+import { AiHighlightedText } from "../../../(public)/tool";
 import { useT } from "@/lib/i18n";
 
 interface Flag {
@@ -66,6 +67,7 @@ interface CheckDetail {
   origin?: string;
   ai_highlight_allowed?: boolean;
   ai_sections?: AiSection[];
+  ai_spans?: [number, number][];
   web_search_status?: string | null;
   web_search_note?: string | null;
   report_version?: number;
@@ -271,6 +273,62 @@ function AiSections({ sections }: { sections: AiSection[] }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function TextView({
+  check,
+  activeMatch,
+  onMatchClick,
+}: {
+  check: CheckDetail;
+  activeMatch: number | null;
+  onMatchClick: (idx: number) => void;
+}) {
+  const { L } = useT();
+  const text = check.full_text ?? "";
+  const aiSpans = check.ai_highlight_allowed !== false ? (check.ai_spans ?? []) : [];
+  const hasAi = aiSpans.length > 0;
+  const hasMatches = check.matches.length > 0;
+  const [tab, setTab] = useState<"ai" | "matches">(hasAi ? "ai" : "matches");
+  if (!text || (!hasAi && !hasMatches)) return null;
+  const cur = tab === "ai" && hasAi ? "ai" : hasMatches ? "matches" : "ai";
+  const tabBtn = (key: "ai" | "matches", label: string) => (
+    <button
+      type="button"
+      onClick={() => setTab(key)}
+      className={`px-3 h-8 rounded-lg text-sm transition-colors ${cur === key ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div className="border rounded-xl">
+      <div className="px-5 py-3 border-b flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium">{L("Текст работы", "Ish matni", "Paper text")}</p>
+        <div className="flex gap-1.5">
+          {hasAi && tabBtn("ai", L("Подсветка ИИ", "SI belgilari", "AI highlight"))}
+          {hasMatches && tabBtn("matches", L("Совпадения", "Mosliklar", "Matches"))}
+        </div>
+      </div>
+      <div className="px-5 py-4">
+        {cur === "ai" ? (
+          <>
+            <p className="inline-flex items-center gap-1.5 mb-3 text-xs text-gray-500">
+              <span className="w-3 h-3 rounded-[3px] bg-[#D6E4FF] border border-[#b6c8f0]" />
+              {L("Похоже на ИИ", "SI ga oʻxshaydi", "Looks like AI")}
+            </p>
+            <div className="max-h-[560px] overflow-y-auto rounded-[12px] bg-gray-50 p-4">
+              <AiHighlightedText text={text} spans={aiSpans} />
+            </div>
+          </>
+        ) : (
+          <div className="max-h-[560px] overflow-y-auto rounded-[12px] bg-gray-50 p-4">
+            <HighlightedText text={text} matches={check.matches} activeIdx={activeMatch} onMatchClick={onMatchClick} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -570,6 +628,8 @@ export default function CheckDetailPage() {
           </div>
 
           {check.ai_sections && check.ai_sections.length > 0 && <AiSections sections={check.ai_sections} />}
+
+          <TextView check={check} activeMatch={activeMatch} onMatchClick={handleMatchClick} />
 
           {/* Disclaimer */}
           <p className="text-xs text-gray-600 bg-gray-50 rounded-xl px-4 py-3">

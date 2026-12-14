@@ -29,8 +29,8 @@ interface Providers {
 export function homeFor(user: AuthUser) {
   if (user.role === "superadmin") return "/super";
   if (user.role === "school_admin") return "/admin";
-  if (user.role === "teacher") return user.org_id ? "/checks/new" : "/teacher";
-  return "/account";
+  if (user.role === "teacher") return user.org_id || user.verification_status === "verified" ? "/home" : "/teacher";
+  return "/home";
 }
 
 function safeNext(next: string | null) {

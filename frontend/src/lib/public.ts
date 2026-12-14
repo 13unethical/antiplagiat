@@ -1,5 +1,5 @@
 // Публичный сайт: устройство, капча, демо-проверка ИИ, заявки
-import { ApiError } from "./api";
+import { ApiError, apiFetch } from "./api";
 import { DEMO, demoData } from "./demo";
 
 export const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -186,6 +186,33 @@ export async function runDemo(input: { text?: string; file?: File | null; captch
   const res = await fetch(`${BASE_URL}/api/v1/public/demo`, { method: "POST", body: fd });
   if (!res.ok) return readError(res);
   return res.json();
+}
+
+// Быстрая проверка ИИ в кабинете (вошедшие): без капчи и устройства, кредиты не списываются
+export interface QuickQuota {
+  limit: number;
+  remaining: number;
+  max_words: number;
+}
+
+export async function quickQuota(): Promise<QuickQuota | null> {
+  if (DEMO) return { limit: 100, remaining: 100, max_words: 5000 };
+  try {
+    return await apiFetch<QuickQuota>("/api/v1/quick/ai/quota");
+  } catch {
+    return null;
+  }
+}
+
+export async function runQuickAi(input: { text?: string; file?: File | null }): Promise<DemoResult> {
+  if (DEMO) {
+    await new Promise((r) => setTimeout(r, 700));
+    return demoData("/api/v1/public/demo", "POST") as DemoResult;
+  }
+  const fd = new FormData();
+  if (input.file) fd.append("file", input.file);
+  else fd.append("text", input.text ?? "");
+  return apiFetch<DemoResult>("/api/v1/quick/ai", { method: "POST", body: fd });
 }
 
 export async function sendLead(data: Record<string, string>): Promise<void> {
