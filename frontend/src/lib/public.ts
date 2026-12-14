@@ -193,10 +193,12 @@ export interface QuickQuota {
   limit: number;
   remaining: number;
   max_words: number;
+  highlight: boolean;
+  tier: "user" | "teacher" | "guest";
 }
 
 export async function quickQuota(): Promise<QuickQuota | null> {
-  if (DEMO) return { limit: 100, remaining: 100, max_words: 5000 };
+  if (DEMO) return { limit: 20, remaining: 20, max_words: 2000, highlight: true, tier: "teacher" };
   try {
     return await apiFetch<QuickQuota>("/api/v1/quick/ai/quota");
   } catch {
@@ -207,7 +209,9 @@ export async function quickQuota(): Promise<QuickQuota | null> {
 export async function runQuickAi(input: { text?: string; file?: File | null }): Promise<DemoResult> {
   if (DEMO) {
     await new Promise((r) => setTimeout(r, 700));
-    return demoData("/api/v1/public/demo", "POST") as DemoResult;
+    const text = (input.text ?? "").trim();
+    const base = demoData("/api/v1/public/demo", "POST") as DemoResult;
+    return text ? { ...base, text, ai_spans: [[0, Math.min(text.length, 120)]], highlight: true } : base;
   }
   const fd = new FormData();
   if (input.file) fd.append("file", input.file);

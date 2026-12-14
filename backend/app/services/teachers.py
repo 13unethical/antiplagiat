@@ -16,6 +16,30 @@ from app.models.check import Check
 from app.models.user import User
 
 
+def is_pro_user(user: User) -> bool:
+    """Подтверждённый преподаватель или сотрудник организации — видят подсветку ИИ по предложениям."""
+    if user.role in ("superadmin", "school_admin"):
+        return True
+    return user.role == "teacher" and (bool(user.org_id) or user.verification_status == "verified")
+
+
+def quick_limits(user: User | None) -> dict:
+    """Лимиты бесплатной быстрой проверки: гость | пользователь | подтверждённый преподаватель."""
+    if user is None:
+        return {"tier": "guest", "words": settings.DEMO_MAX_WORDS, "per_day": settings.DEMO_DAILY_LIMIT, "highlight": False}
+    if is_pro_user(user):
+        return {"tier": "teacher", "words": settings.FREE_TEACHER_WORDS, "per_day": settings.FREE_TEACHER_PER_DAY, "highlight": True}
+    return {"tier": "user", "words": settings.FREE_USER_WORDS, "per_day": settings.FREE_USER_PER_DAY, "highlight": False}
+
+
+def quick_limits_public() -> dict:
+    return {
+        "guest": quick_limits(None),
+        "user": {"tier": "user", "words": settings.FREE_USER_WORDS, "per_day": settings.FREE_USER_PER_DAY, "highlight": False},
+        "teacher": {"tier": "teacher", "words": settings.FREE_TEACHER_WORDS, "per_day": settings.FREE_TEACHER_PER_DAY, "highlight": True},
+    }
+
+
 def email_domains() -> list[str]:
     return [d.strip().lower() for d in settings.TEACHER_EMAIL_DOMAINS.split(",") if d.strip()]
 

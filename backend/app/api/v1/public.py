@@ -70,9 +70,11 @@ def _clean_device(device_id: str | None) -> str:
 @router.get("/config")
 async def public_config():
     from app.services.billing import limits_public, packages
+    from app.services.teachers import quick_limits_public
 
     return {
         "demo": {"max_words": settings.DEMO_MAX_WORDS, "daily_limit": settings.DEMO_DAILY_LIMIT},
+        "quick": quick_limits_public(),
         "captcha": captcha_public_config(),
         "packages": [p.__dict__ for p in packages()],
         "limits": limits_public(),
@@ -174,7 +176,7 @@ async def demo_check(
     normalized, total_words, truncated, language = await prepare_input(
         file, text, settings.DEMO_MAX_WORDS
     )
-    ai_percent, _version, ai_spans = await asyncio.to_thread(_score_ai, normalized, language)
+    ai_percent, _version, _spans = await asyncio.to_thread(_score_ai, normalized, language)
 
     db.add(DemoCheck(
         device_id=device,
@@ -193,8 +195,6 @@ async def demo_check(
         "analyzed_words": min(total_words, settings.DEMO_MAX_WORDS),
         "truncated": truncated,
         "remaining": max(0, settings.DEMO_DAILY_LIMIT - used - 1),
-        "text": normalized,
-        "ai_spans": ai_spans,
     }
 
 

@@ -20,6 +20,16 @@ from app.models.organization import Organization
 from app.models.user import User
 
 
+@pytest_asyncio.fixture(autouse=True)
+async def _fresh_engine():
+    """Каждый тест — свой event loop: пул соединений глобального engine пересоздаём."""
+    from app.database import engine
+
+    await engine.dispose()
+    yield
+    await engine.dispose()
+
+
 @pytest_asyncio.fixture
 async def db():
     async with AsyncSessionLocal() as session:
