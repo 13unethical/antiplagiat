@@ -397,6 +397,12 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
       </div>
 
 
+      {!plag && limitReached && !result && (
+        <p className="text-sm text-amber-800 bg-amber-50 rounded-[12px] px-3 py-2">
+          {errorText(new ApiError(429, "demo_limit"))}
+        </p>
+      )}
+
       {!plag && words > max && !file && !result && (
         <p className="text-sm text-amber-800 bg-amber-50 rounded-[12px] px-3 py-2">
           {L(
