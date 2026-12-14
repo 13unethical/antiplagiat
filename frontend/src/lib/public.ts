@@ -37,11 +37,78 @@ export interface Limits {
   teacher_free_weekly: number;
   teacher_invites_limit: number;
   api_test_free_checks: number;
+  /** @deprecated одна «проверка» — переход на API_SERVICES / API_BUNDLES */
   api_price_per_check: number;
 }
 
+/** Прайс API (черновик из business_model): услуги и комбо. */
+export type ApiServiceCode = "ai" | "bypass" | "mt" | "plagiarism" | "web" | "pdf";
+export type ApiBundleCode = "essay" | "antiplagiat" | "full";
+
+export interface ApiService {
+  code: ApiServiceCode;
+  price: number;
+  /** Доп. к другой услуге (web → plagiarism). */
+  addon?: boolean;
+  mode: "sync" | "async" | "file";
+}
+
+export interface ApiBundle {
+  code: ApiBundleCode;
+  price: number;
+  services: ApiServiceCode[];
+  featured?: boolean;
+}
+
+export const API_WORD_LIMITS = { fast: 5000, plagiarism: 25000 } as const;
+
+export const API_SERVICES: ApiService[] = [
+  { code: "ai", price: 1000, mode: "sync" },
+  { code: "bypass", price: 300, mode: "sync" },
+  { code: "mt", price: 700, mode: "sync" },
+  { code: "plagiarism", price: 3000, mode: "async" },
+  { code: "web", price: 2000, addon: true, mode: "async" },
+  { code: "pdf", price: 500, mode: "file" },
+];
+
+export const API_BUNDLES: ApiBundle[] = [
+  { code: "essay", price: 1500, services: ["ai", "bypass", "mt"] },
+  { code: "antiplagiat", price: 4800, services: ["plagiarism", "web", "bypass"], featured: true },
+  { code: "full", price: 7000, services: ["ai", "bypass", "mt", "plagiarism", "web", "pdf"] },
+];
+
+/** Оценка объёма для калькулятора на /api (запросов в месяц). */
+export const API_VOLUME_OPTIONS = [100, 500, 1000, 5000, 10000] as const;
+
+const SERVICE_PRICE = Object.fromEntries(API_SERVICES.map((s) => [s.code, s.price])) as Record<
+  ApiServiceCode,
+  number
+>;
+
+/** Цена запроса: комбо, если набор совпал; иначе сумма услуг (web без plagiarism не считается). */
+export function priceForServices(codes: ApiServiceCode[]): number {
+  const set = new Set(codes);
+  if (set.has("web") && !set.has("plagiarism")) set.delete("web");
+  const sorted = [...set].sort();
+  for (const b of API_BUNDLES) {
+    const bs = [...b.services].sort();
+    if (bs.length === sorted.length && bs.every((c, i) => c === sorted[i])) return b.price;
+  }
+  return sorted.reduce((n, c) => n + SERVICE_PRICE[c], 0);
+}
+
+export function matchBundle(codes: ApiServiceCode[]): ApiBundle | null {
+  const sorted = [...new Set(codes)].sort();
+  return (
+    API_BUNDLES.find((b) => {
+      const bs = [...b.services].sort();
+      return bs.length === sorted.length && bs.every((c, i) => c === sorted[i]);
+    }) ?? null
+  );
+}
+
 export const DEFAULT_CONFIG: PublicConfig = {
-  demo: { max_words: 500, daily_limit: 3 },
+  demo: { max_words: 1000, daily_limit: 3 },
   captcha: { provider: "mock", site_key: "" },
   packages: [
     { code: "single", credits: 1, price: 20000 },
@@ -78,6 +145,10 @@ export interface DemoResult {
   analyzed_words: number;
   truncated: boolean;
   remaining: number;
+  /** Проверенный (нормализованный) текст — для подсветки ИИ. */
+  text?: string;
+  /** Диапазоны [start, end) в `text`, похожие на ИИ. */
+  ai_spans?: [number, number][];
 }
 
 async function readError(res: Response): Promise<never> {

@@ -140,9 +140,24 @@ function session(accountType: string | undefined) {
 /** undefined — путь не наш, пусть отвечает основной demoData. */
 export function demoSite(p: string, method: string, payload: Record<string, unknown>, query: URLSearchParams): unknown {
   // Публичный сайт
-  if (p === "/api/v1/public/config") return { demo: { max_words: 500, daily_limit: 3 }, captcha: { provider: "mock", site_key: "" }, packages, limits };
+  if (p === "/api/v1/public/config") return { demo: { max_words: 1000, daily_limit: 3 }, captcha: { provider: "mock", site_key: "" }, packages, limits };
   if (p === "/api/v1/public/demo/quota") return { limit: 3, remaining: 3 };
-  if (p === "/api/v1/public/demo") return { ai_percent: 37.4, language: "uz-Latn", total_words: 612, analyzed_words: 500, truncated: true, remaining: 2 };
+  if (p === "/api/v1/public/demo") {
+    const text =
+      "Kichik va o‘rta biznes mamlakat iqtisodiyotining asosiy harakatlantiruvchi kuchi hisoblanadi. " +
+      "Ular bandlikni oshiradi, innovatsiyalarni rag‘batlantiradi va eksport salohiyatini kengaytiradi. " +
+      "Davlat dasturlari orqali imtiyozli kreditlar beriladi. Natijada tadbirkorlik muhiti yaxshilanadi.";
+    return {
+      ai_percent: 37.4,
+      language: "uz-Latn",
+      total_words: 1200,
+      analyzed_words: 1000,
+      truncated: true,
+      remaining: 2,
+      text,
+      ai_spans: [[0, 118], [200, text.length]] as [number, number][],
+    };
+  }
   if (p === "/api/v1/public/leads") return { id: "lead-demo" };
 
   // Вход и регистрация

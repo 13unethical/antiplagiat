@@ -229,9 +229,9 @@ export function Faq() {
     [
       L("Бесплатная проверка правда бесплатная?", "Bepul tekshiruv rostdan bepulmi?", "Is the free check really free?"),
       L(
-        "Да: без регистрации вы получаете общий процент ИИ для текста до 500 слов, 3 раза в день. Глубокий отчёт с антиплагиатом — платный.",
-        "Ha: roʻyxatdan oʻtmasdan 500 tagacha soʻzli matn uchun umumiy SI foizini kuniga 3 marta olasiz. Antiplagiatli chuqur hisobot — pullik.",
-        "Yes. Without signing up you get the overall AI percentage for up to 500 words, 3 times a day. The full report with the plagiarism check is paid.",
+        "Да: без регистрации вы получаете общий процент ИИ для текста до 1000 слов, 3 раза в день. Глубокий отчёт с антиплагиатом — платный.",
+        "Ha: roʻyxatdan oʻtmasdan 1000 tagacha soʻzli matn uchun umumiy SI foizini kuniga 3 marta olasiz. Antiplagiatli chuqur hisobot — pullik.",
+        "Yes. Without signing up you get the overall AI percentage for up to 1000 words, 3 times a day. The full report with the plagiarism check is paid.",
       ),
     ],
     [

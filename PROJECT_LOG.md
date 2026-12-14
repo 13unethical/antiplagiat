@@ -119,6 +119,30 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 ## 7. Записи чатов
 
 
+### Сверка после паузы: сбор корпуса (2026-12-14)
+**Index VM (read-only, journal `markly-status` 09:27 UTC):** uzn_Latn 663k · uzn_Cyrl ~813k (fw-ingest идёт, ~1/s, 841k seen) · crawl 385k (было 150k 06.12) · wiki uz 350k · CC 158k · rus_Cyrl 8.7k → **~2.4M pages**. Embed: 1.98M страниц / 4.3M чанков, **backlog 369k** (в логе embed — `error determining content size from frame header` на части страниц, проверить). Диск data 355G/2T. Active: crawler, cc, embed, index-api, fw(Cyrl). **Не запущено:** RU FineWeb (`markly-fw-ru` inactive, rus=8.7k), HPLT, RU-edu. Прод по SSH не проверяли.
+**Не закоммичено на `feature/public-site-v2`:** демо 1000 слов, подсветка ИИ в демо, `/api` конфигуратор, hero без кнопок.
+
+### /api конфигуратор (2026-12-09)
+**Сделано:** `/api` — выбор комбо/услуг + объём/мес → цена запроса и оценка; живой curl; убраны лишние блоки (шаги×4, таблица эндпоинтов, дубли). Pay-per-request, не подписка по времени.  
+**Трогал:** `frontend/src/lib/public.ts` (`priceForServices`, volumes), `(public)/views.tsx`.
+
+### /api услуги + комбо (UI) (2026-12-09)
+**Сделано:** прайс услуг/комбо; `/pricing?for=api`; каталог в `lib/public.ts`.  
+**Не доделано:** backend `services`/`bundle`, org wallet.
+
+### Анализ страницы /api vs бизнес-модель (2026-12-09)
+**Сделано:** полный разбор UX `/api` + gap vs услуги/комбо; canvas `api-page-business-analysis`.  
+**Решения:** a la carte + bundles; баг UI 3 000 vs кредиты 20 000.
+
+### Демо: подсветка ИИ-текста (2026-12-09)
+**Сделано:** `/public/demo` отдаёт `text` + `ai_spans`; на главной результат показывает текст с голубой подсветкой (как в PDF AI_HL), CTA глубокого отчёта ниже.  
+**Трогал:** `backend/app/api/v1/public.py`, `frontend/src/app/(public)/tool.tsx`, `frontend/src/lib/{public,demo-site}.ts`.
+
+### Демо-лимит 1000 слов (2026-12-09)
+**Сделано:** `DEMO_MAX_WORDS` 500→1000 (backend config + FE fallback/demo/FAQ/мок телефона); API перезапущен, `/public/config` → `max_words: 1000`.  
+**Трогал:** `backend/app/config.py`, `frontend/src/lib/{public,demo-site}.ts`, `(public)/{sections,home}.tsx`. Прод не трогали.
+
 ### Приём дизайна flieddi/markly-design (2026-12-09)
 **Сделано:** импорт `8f127dc` (база `.markly-base` = `1525841`) через `./ops/design/import.sh` из клона GitHub → `feature/public-site-v2`. Тёмная тема (cookie `theme` + CSS vars), Medeo Pixel/Italic, лендинг/цены/API/футер/баннер, упрощённый auth UX, без conflict markers; `npx tsc --noEmit` OK.  
 **Решения:** локальный Desktop `markly-design` = только старый экспорт `0587044`; источник правды — GitHub `flieddi/markly-design`. Прод/Index не трогали.  

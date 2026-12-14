@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { formatSum } from "@/lib/public";
 import { Notice, PageHeader, Status } from "../ui";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -16,7 +15,7 @@ interface KeyStatus {
 }
 
 export default function DeveloperPage() {
-  const { L, num, date, locale } = useT();
+  const { L, num, date } = useT();
   const [s, setS] = useState<KeyStatus | null>(null);
   const [company, setCompany] = useState("");
   const [message, setMessage] = useState("");
@@ -77,10 +76,13 @@ export default function DeveloperPage() {
         <div className="px-4 md:px-6 py-6 max-w-3xl space-y-6">
           <p className="text-sm text-gray-600">
             {L(
-              `Тестовый ключ — ${s.test_checks} проверок бесплатно, дальше ${formatSum(s.price_per_check, locale)} сум за проверку (списывается с баланса). Работы, отправленные через API, не попадают в базу сравнения.`,
-              `Test kaliti — ${s.test_checks} ta tekshiruv bepul, keyin har biri ${formatSum(s.price_per_check, locale)} soʻm (balansdan). API orqali yuborilgan ishlar solishtirish bazasiga tushmaydi.`,
-              `A test key includes ${s.test_checks} free checks; after that each check costs ${formatSum(s.price_per_check, locale)} UZS from your balance. Papers sent through the API aren’t added to the comparison database.`,
-            )}
+              `Тестовый ключ — ${s.test_checks} запросов бесплатно. Дальше — по прайсу услуг и комбо (ИИ, антиплагиат, PDF…). Работы через API не попадают в базу сравнения.`,
+              `Test kaliti — ${s.test_checks} ta soʻrov bepul. Keyin — xizmatlar va kombo narxi boʻyicha (SI, antiplagiat, PDF…). API orqali ishlar solishtirish bazasiga tushmaydi.`,
+              `A test key includes ${s.test_checks} free requests. After that you’re billed per service or bundle (AI, plagiarism, PDF…). Papers sent through the API aren’t added to the comparison database.`,
+            )}{" "}
+            <a href="/api#pricing" className="link">
+              {L("Смотреть прайс →", "Narxlarni koʻrish →", "See pricing →")}
+            </a>
           </p>
 
           {active ? (

@@ -152,7 +152,7 @@ class Settings(BaseSettings):
     DEFAULT_ORG_TIMEZONE: str = "Asia/Tashkent"
 
     # Публичный сайт: бесплатный демо-детектор ИИ (без входа)
-    DEMO_MAX_WORDS: int = 500
+    DEMO_MAX_WORDS: int = 1000
     DEMO_DAILY_LIMIT: int = 3
     # Сутки демо-лимита считаются в этой таймзоне
     DEMO_TZ: str = "Asia/Tashkent"

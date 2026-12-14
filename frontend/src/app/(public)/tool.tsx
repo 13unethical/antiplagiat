@@ -60,6 +60,42 @@ function tone(p: number) {
   return { color: "#17935a", text: "text-green-700" };
 }
 
+/** Подсветка фрагментов, похожих на ИИ (как в PDF-отчёте, цвет AI_HL). */
+function AiHighlightedText({ text, spans }: { text: string; spans: [number, number][] }) {
+  const ranges = spans
+    .map(([s, e]) => [Math.max(0, s), Math.min(text.length, e)] as const)
+    .filter(([s, e]) => e > s)
+    .sort((a, b) => a[0] - b[0]);
+  const parts: { t: string; ai: boolean }[] = [];
+  let pos = 0;
+  for (const [s, e] of ranges) {
+    if (s < pos) continue;
+    if (s > pos) parts.push({ t: text.slice(pos, s), ai: false });
+    parts.push({ t: text.slice(s, e), ai: true });
+    pos = e;
+  }
+  if (pos < text.length) parts.push({ t: text.slice(pos), ai: false });
+  if (!parts.length) parts.push({ t: text, ai: false });
+
+  return (
+    <div className="text-sm leading-7 text-gray-800 whitespace-pre-wrap">
+      {parts.map((p, i) =>
+        p.ai ? (
+          <mark
+            key={i}
+            className="bg-[#D6E4FF] text-gray-900 rounded-[3px] px-0.5"
+            title="Похоже на ИИ"
+          >
+            {p.t}
+          </mark>
+        ) : (
+          <span key={i}>{p.t}</span>
+        ),
+      )}
+    </div>
+  );
+}
+
 function Gauge({ value }: { value: number }) {
   const r = 52;
   const c = 2 * Math.PI * r;
@@ -314,45 +350,40 @@ export function DetectorTool({ mode }: { mode: "ai" | "antiplagiat" }) {
             </div>
           </div>
 
-          <div className="grid bg-gray-50 overflow-hidden">
-            <div aria-hidden className="[grid-area:1/1] p-5 md:p-6 grid content-center gap-3 blur-[3px] select-none pointer-events-none opacity-70">
-              {[
-                [L("Введение", "Kirish", "Introduction"), 64],
-                [L("Глава 1", "1-bob", "Chapter 1"), 22],
-                [L("Глава 2", "2-bob", "Chapter 2"), 41],
-                [L("Заключение", "Xulosa", "Conclusion"), 78],
-                [L("Список литературы", "Adabiyotlar", "References"), 9],
-                [L("Приложение", "Ilova", "Appendix"), 31],
-              ].map(([label, v]) => (
-                <div key={String(label)} className="grid grid-cols-[110px_1fr_48px] items-center gap-3 text-sm">
-                  <span>{label}</span>
-                  <span className="h-2 rounded-full bg-gray-200 overflow-hidden">
-                    <span className="block h-full bg-blue-500" style={{ width: `${v}%` }} />
-                  </span>
-                  <span className="text-right tabular">{v}%</span>
-                </div>
-              ))}
+          {result.text ? (
+            <div className="border-t border-gray-100 px-5 md:px-6 py-5">
+              <div className="flex flex-wrap items-center gap-3 mb-3 text-xs text-gray-500">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-3 rounded-[3px] bg-[#D6E4FF] border border-[#b6c8f0]" />
+                  {L("Похоже на ИИ", "SI ga o‘xshaydi", "Looks like AI")}
+                </span>
+                <span>
+                  {L("Остальной текст без подсветки", "Qolgan matn belgilarsiz", "Unmarked text has no highlight")}
+                </span>
+              </div>
+              <div className="max-h-[420px] overflow-y-auto rounded-[12px] bg-gray-50 p-4">
+                <AiHighlightedText text={result.text} spans={result.ai_spans ?? []} />
+              </div>
             </div>
-            <div className="[grid-area:1/1] relative flex items-center justify-center px-4 py-8 md:py-10">
-              <div className="bg-surface rounded-[20px] shadow-[0_8px_32px_rgba(24,24,27,0.10)] p-5 max-w-lg w-full">
-                <div className="flex items-start gap-3">
-                  <Icon name="lock" className="text-blue-600 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-base font-semibold">
-                      {L("Глубокий отчёт", "Chuqur hisobot", "Full report")} — {formatSum(single, locale)} {L("сум", "soʻm", "UZS")}
-                    </p>
-                    <p className="mt-1 text-sm text-gray-600">
-                      {L(
-                        "ИИ-анализ по разделам работы + антиплагиат по интернету, научным и узбекским источникам.",
-                        "Ish boʻlimlari boʻyicha SI tahlili + internet, ilmiy va oʻzbek manbalari boʻyicha antiplagiat.",
-                        "AI analysis by section plus a plagiarism check against the web, academic and Uzbek sources.",
-                      )}
-                    </p>
-                    <button type="button" onClick={getDeep} className="btn btn-primary h-9 px-4 mt-4">
-                      {L("Получить", "Olish", "Get it")}
-                    </button>
-                  </div>
-                </div>
+          ) : null}
+
+          <div className="border-t border-gray-100 px-5 md:px-6 py-5 bg-gray-50">
+            <div className="flex items-start gap-3">
+              <Icon name="lock" className="text-blue-600 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-base font-semibold">
+                  {L("Глубокий отчёт", "Chuqur hisobot", "Full report")} — {formatSum(single, locale)} {L("сум", "soʻm", "UZS")}
+                </p>
+                <p className="mt-1 text-sm text-gray-600">
+                  {L(
+                    "ИИ-анализ по разделам работы + антиплагиат по интернету, научным и узбекским источникам.",
+                    "Ish boʻlimlari boʻyicha SI tahlili + internet, ilmiy va oʻzbek manbalari boʻyicha antiplagiat.",
+                    "AI analysis by section plus a plagiarism check against the web, academic and Uzbek sources.",
+                  )}
+                </p>
+                <button type="button" onClick={getDeep} className="btn btn-primary h-9 px-4 mt-4">
+                  {L("Получить", "Olish", "Get it")}
+                </button>
               </div>
             </div>
           </div>

@@ -4,7 +4,21 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { DEFAULT_CONFIG, formatSum, getPublicConfig, sendLead, type PublicConfig } from "@/lib/public";
+import {
+  API_BUNDLES,
+  API_SERVICES,
+  API_VOLUME_OPTIONS,
+  API_WORD_LIMITS,
+  DEFAULT_CONFIG,
+  formatSum,
+  getPublicConfig,
+  matchBundle,
+  priceForServices,
+  sendLead,
+  type ApiBundleCode,
+  type ApiServiceCode,
+  type PublicConfig,
+} from "@/lib/public";
 import { POSTS, findPost } from "@/lib/blog";
 import { Icon, type IconName } from "../(app)/ui";
 import { BlogCard, Card, PageHero, Prose, Section, SectionHead } from "./site";
@@ -232,26 +246,58 @@ export function PricingView() {
           )}
 
           {aud === "api" && (
-            <Plan
-              title="API"
-              price={
-                <>
-                  {formatSum(limits.api_price_per_check, locale)} <span className="font-sans text-base font-medium text-gray-500">{sum} / {L("проверка", "tekshiruv", "check")}</span>
-                </>
-              }
-              text={L(
-                `Тестовый ключ — ${limits.api_test_free_checks} проверок бесплатно. Объёмные скидки по договору.`,
-                `Test kaliti — ${limits.api_test_free_checks} ta tekshiruv bepul. Hajm boʻyicha chegirmalar shartnoma asosida.`,
-                `A test key includes ${limits.api_test_free_checks} free checks. Volume discounts by contract.`,
-              )}
-              points={[
-                L("Антиплагиат и ИИ одним запросом", "Antiplagiat va SI bitta soʻrovda", "Plagiarism and AI in one request"),
-                L("Вебхук, когда отчёт готов", "Hisobot tayyor boʻlganda vebxuk", "A webhook when the report is ready"),
-                L("Узбекский и русский", "Oʻzbek va rus tillari", "Uzbek and Russian"),
-              ]}
-              cta={{ href: "/register?type=developer", label: L("Получить тестовый ключ", "Test kalitini olish", "Get a test key") }}
-              more={{ href: "/api", label: L("Документация API", "API hujjatlari", "API docs") }}
-            />
+            <div className="max-w-5xl mx-auto space-y-6">
+              <p className="text-sm text-gray-600 text-center max-w-2xl mx-auto">
+                {L(
+                  `Платите только за нужные услуги. Тестовый ключ — ${limits.api_test_free_checks} запросов бесплатно. Полный прайс и примеры — на странице API.`,
+                  `Faqat kerakli xizmatlar uchun toʻlaysiz. Test kaliti — ${limits.api_test_free_checks} ta soʻrov bepul. Toʻliq narxlar va misollar — API sahifasida.`,
+                  `Pay only for the services you need. A test key includes ${limits.api_test_free_checks} free requests. Full prices and examples are on the API page.`,
+                )}
+              </p>
+              <div className="grid sm:grid-cols-3 gap-3">
+                {API_BUNDLES.map((b) => (
+                  <div
+                    key={b.code}
+                    className={`bg-surface rounded-[20px] p-1.5 flex flex-col ${b.featured ? "shadow-[0_16px_48px_rgba(24,24,27,0.12)]" : ""}`}
+                  >
+                    <div
+                      className={`px-3.5 flex items-center justify-between gap-2 rounded-[15px] ${
+                        b.featured ? "theme-light bg-[#17181b] text-white pt-3 pb-8 -mb-5" : "pt-2.5 pb-3"
+                      }`}
+                    >
+                      <span className="text-[15px] font-medium">{apiBundleName(b.code, L)}</span>
+                      {b.featured && (
+                        <span className="font-pixel text-xs text-gray-400">
+                          {L("Популярный", "Mashhur", "Popular")}
+                        </span>
+                      )}
+                    </div>
+                    <div className="relative bg-gray-50 rounded-[15px] p-3 flex-1 flex flex-col">
+                      <p className="px-1 text-sm leading-5 text-gray-600 min-h-[40px]">
+                        {b.services.map((c) => apiServiceName(c, L)).join(" · ")}
+                      </p>
+                      <div className="mt-3 bg-surface rounded-[12px] p-3 mt-auto">
+                        <p className="flex items-baseline gap-1.5 px-1">
+                          <span className="font-pixel text-[34px] leading-none tabular">{formatSum(b.price, locale)}</span>
+                          <span className="text-sm text-gray-500">{sum}</span>
+                        </p>
+                        <Link
+                          href="/register?type=developer"
+                          className={`btn w-full mt-3 h-10 ${b.featured ? "bg-gray-900 text-canvas hover:bg-gray-800" : "btn-secondary"}`}
+                        >
+                          {L("Получить ключ", "Kalit olish", "Get a key")}
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-center text-sm text-gray-500">
+                <Link href="/api#pricing" className="link">
+                  {L("Все услуги по отдельности →", "Barcha xizmatlar alohida →", "All services individually →")}
+                </Link>
+              </p>
+            </div>
           )}
         </div>
       </Section>
@@ -512,124 +558,259 @@ export function UniversitiesView() {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+type LFn = (ru: string, uz: string, en: string) => string;
+
+function apiServiceName(code: ApiServiceCode, L: LFn) {
+  const map: Record<ApiServiceCode, string> = {
+    ai: L("ИИ-детектор", "SI detektori", "AI detector"),
+    bypass: L("Попытки обхода", "Chetlab oʻtish", "Bypass flags"),
+    mt: L("Машинный перевод", "Mashina tarjimasi", "Machine translation"),
+    plagiarism: L("Антиплагиат (база + индекс)", "Antiplagiat (baza + indeks)", "Plagiarism (corpus + index)"),
+    web: L("Живой веб-поиск", "Jonli veb-qidiruv", "Live web search"),
+    pdf: L("PDF-отчёт", "PDF hisobot", "PDF report"),
+  };
+  return map[code];
+}
+
+function apiServiceDesc(code: ApiServiceCode, L: LFn) {
+  const map: Record<ApiServiceCode, string> = {
+    ai: L("% и разбор по разделам", "% va boʻlimlar boʻyicha tahlil", "% and section breakdown"),
+    bypass: L("Подмена букв, скрытый текст, разрядка", "Harf almashtirish, yashirin matn, siyraklash", "Homoglyphs, hidden text, letter spacing"),
+    mt: L("Признаки машинного перевода", "Mashina tarjimasi belgilari", "Signs of machine translation"),
+    plagiarism: L("Собственный индекс, семантика, база", "Oʻz indeksi, semantika, baza", "Own index, semantics, corpus"),
+    web: L("Дополнение к plagiarism (Serper/Brave)", "plagiarism ga qoʻshimcha (Serper/Brave)", "Add-on to plagiarism (Serper/Brave)"),
+    pdf: L("Скачиваемый отчёт с QR", "QR bilan yuklab olinadigan hisobot", "Downloadable report with QR"),
+  };
+  return map[code];
+}
+
+function apiBundleName(code: ApiBundleCode, L: LFn) {
+  const map: Record<ApiBundleCode, string> = {
+    essay: L("Эссе", "Esse", "Essay"),
+    antiplagiat: L("Антиплагиат", "Antiplagiat", "Anti-plagiarism"),
+    full: L("Полный отчёт", "Toʻliq hisobot", "Full report"),
+  };
+  return map[code];
+}
+
+function apiModeLabel(mode: "sync" | "async" | "file", L: LFn) {
+  if (mode === "sync") return L("сразу", "darhol", "sync");
+  if (mode === "async") return L("вебхук", "vebxuk", "webhook");
+  return L("файл", "fayl", "file");
+}
+
 export function ApiView() {
-  const { L, locale } = useT();
+  const { L, locale, num } = useT();
   const config = useConfig();
   const limits = config.limits ?? DEFAULT_CONFIG.limits!;
-  const send = `curl -X POST ${API_BASE}/api/v1/checks \\
-  -H "X-API-Key: mk_test_..." \\
-  -F "file=@kurs_ishi.docx" \\
-  -F "webhook_url=https://example.uz/markly-hook"`;
-  const sendRes = `{"id": "6f1c…", "status": "processing"}`;
-  const get = `curl ${API_BASE}/api/v1/checks/6f1c… \\
-  -H "X-API-Key: mk_test_..."`;
-  const getRes = `{"status": "done", "similarity_percent": 18.2, "ai_percent": 34.0, …}`;
-  const steps = [
-    L("Зарегистрируйтесь как «Разработчик API»", "«API dasturchisi» sifatida roʻyxatdan oʻting", "Sign up as an “API developer”"),
-    L("Запросите тестовый ключ в кабинете", "Kabinetda test kalitini soʻrang", "Request a test key in your dashboard"),
-    L("Передавайте ключ в заголовке X-API-Key", "Kalitni X-API-Key sarlavhasida yuboring", "Pass the key in the X-API-Key header"),
-    L("Получайте результат по вебхуку или опросом", "Natijani vebxuk yoki soʻrov orqali oling", "Get results by webhook or polling"),
-  ];
+  const sum = L("сум", "soʻm", "UZS");
+
+  const [picked, setPicked] = useState<ApiServiceCode[]>(["ai", "bypass", "mt"]);
+  const [volume, setVolume] = useState<(typeof API_VOLUME_OPTIONS)[number]>(1000);
+
+  const active = matchBundle(picked);
+  const perCheck = priceForServices(picked);
+  const monthly = perCheck * volume;
+  const needsAsync = picked.some((c) => c === "plagiarism" || c === "web");
+  const param = active
+    ? `bundle=${active.code}`
+    : `services=${picked.length ? picked.join(",") : "ai"}`;
+  const curl = needsAsync
+    ? `curl -X POST ${API_BASE}/api/v1/checks \\\n  -H "X-API-Key: mk_…" \\\n  -F "file=@work.docx" \\\n  -F "${param}" \\\n  -F "webhook_url=https://example.uz/hook"`
+    : `curl -X POST ${API_BASE}/api/v1/checks \\\n  -H "X-API-Key: mk_…" \\\n  -F "text=…" \\\n  -F "${param}"`;
+
+  function applyBundle(code: ApiBundleCode) {
+    const b = API_BUNDLES.find((x) => x.code === code);
+    if (b) setPicked([...b.services]);
+  }
+
+  function toggle(code: ApiServiceCode) {
+    setPicked((prev) => {
+      const on = prev.includes(code);
+      let next = on ? prev.filter((c) => c !== code) : [...prev, code];
+      if (code === "web" && !on && !next.includes("plagiarism")) next = [...next, "plagiarism"];
+      if (code === "plagiarism" && on) next = next.filter((c) => c !== "web");
+      return next;
+    });
+  }
+
   return (
     <>
       <PageHero
-        title={L("API проверки на плагиат и ИИ", "Plagiat va SI tekshiruvi API", "Plagiarism and AI detection API")}
+        title={L("API Markly", "Markly API", "Markly API")}
         lead={L(
-          "Отправьте файл или текст — получите процент совпадений, источники, долю ИИ и флаги обхода. Узбекский, русский, английский.",
-          "Fayl yoki matn yuboring — moslik foizi, manbalar, SI ulushi va chetlab oʻtish belgilarini oling. Oʻzbek, rus, ingliz tillari.",
-          "Send a file or text and get the match percentage, sources, AI share and bypass flags. Uzbek, Russian and English.",
+          "Соберите нужные услуги, оцените объём в месяц — платите только за запросы. Узбекский, русский, английский.",
+          "Kerakli xizmatlarni yigʻing, oyiga hajmni baholang — faqat soʻrovlar uchun toʻlaysiz. Oʻzbek, rus, ingliz.",
+          "Pick the services you need, estimate monthly volume, and pay only for requests. Uzbek, Russian, English.",
         )}
-      >
-        <Link href="/register?type=developer" className="btn btn-primary h-10 px-5">
-          {L("Получить тестовый ключ", "Test kalitini olish", "Get a test key")}
-        </Link>
-        <a href={`${API_BASE}/docs`} target="_blank" rel="noreferrer" className="btn btn-secondary h-10 px-5">
-          {L("Документация (OpenAPI)", "Hujjatlar (OpenAPI)", "Docs (OpenAPI)")}
-        </a>
-      </PageHero>
-      <Section className="!pt-8">
-        <Card className="p-2">
-          <h2 className="px-4 md:px-5 pt-4 pb-3 text-xl md:text-[22px] font-medium tracking-[-0.03em]">{L("Как начать", "Qanday boshlash kerak", "Getting started")}</h2>
-          <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
-            {steps.map((t, i) => (
-              <li key={t} className="bg-gray-50 rounded-[14px] p-5">
-                <span className="font-pixel text-sm text-blue-600 tabular">0{i + 1}</span>
-                <p className="mt-6 text-[15px] leading-snug font-medium tracking-[-0.01em]">{t}</p>
-              </li>
-            ))}
-          </ol>
-        </Card>
+      />
 
-        <div className="mt-3 grid lg:grid-cols-[1fr_1.7fr] gap-3">
-          <Card className="p-2 flex flex-col">
-            <div className="p-4 md:p-5">
-              <p className="text-sm text-gray-500">{L("Цена за проверку", "Bir tekshiruv narxi", "Price per check")}</p>
-              <p className="mt-2 text-[40px] leading-none font-medium tracking-[-0.04em] tabular">
-                {formatSum(limits.api_price_per_check, locale)}
-                <span className="ml-1.5 text-lg text-gray-500 tracking-normal">{L("сум", "soʻm", "UZS")}</span>
+      <Section id="pricing" className="!pt-8">
+        <SectionHead
+          title={L("Соберите запрос", "Soʻrovni yigʻing", "Build a request")}
+          lead={L(
+            "Комбо — быстрее. Или отметьте услуги вручную. Объём — только для оценки; биллинг по факту запросов.",
+            "Kombo — tezroq. Yoki xizmatlarni qoʻlda belgilang. Hajm — faqat baho; toʻlov soʻrovlar boʻyicha.",
+            "Bundles are faster. Or tick services yourself. Volume is an estimate only; billing is per request.",
+          )}
+        />
+
+        <div className="grid lg:grid-cols-[1.2fr_0.8fr] gap-3 items-start">
+          <div className="space-y-3">
+            <div className="bg-surface rounded-[20px] p-4 md:p-5">
+              <p className="text-xs font-medium text-gray-500 mb-3">
+                {L("Готовый набор", "Tayyor toʻplam", "Ready-made set")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {API_BUNDLES.map((b) => {
+                  const on = active?.code === b.code;
+                  return (
+                    <button
+                      key={b.code}
+                      type="button"
+                      onClick={() => applyBundle(b.code)}
+                      className={`h-9 px-3 rounded-[12px] text-sm font-medium transition-colors ${
+                        on ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-800 hover:bg-gray-200"
+                      }`}
+                    >
+                      {apiBundleName(b.code, L)}
+                      <span className={`ml-2 tabular ${on ? "text-blue-100" : "text-gray-500"}`}>
+                        {formatSum(b.price, locale)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="bg-surface rounded-[20px] p-4 md:p-5">
+              <p className="text-xs font-medium text-gray-500 mb-3">
+                {L("Услуги", "Xizmatlar", "Services")}
+              </p>
+              <ul className="grid sm:grid-cols-2 gap-2">
+                {API_SERVICES.map((s) => {
+                  const on = picked.includes(s.code);
+                  const disabled = s.code === "web" && !picked.includes("plagiarism") && !on;
+                  return (
+                    <li key={s.code}>
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => toggle(s.code)}
+                        className={`w-full text-left rounded-[14px] p-3 transition-colors ${
+                          on ? "bg-blue-50 ring-2 ring-blue-600" : "bg-gray-50 hover:bg-gray-100"
+                        } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
+                      >
+                        <span className="flex items-start justify-between gap-2">
+                          <span>
+                            <span className="block text-sm font-medium">{apiServiceName(s.code, L)}</span>
+                            <span className="block text-xs text-gray-500 mt-0.5">{apiServiceDesc(s.code, L)}</span>
+                            <span className="mt-1.5 inline-flex items-center gap-2 text-xs text-gray-500">
+                              <span className="font-mono">{s.code}</span>
+                              <span>· {apiModeLabel(s.mode, L)}</span>
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-sm font-medium tabular">
+                            {s.addon ? "+" : ""}
+                            {formatSum(s.price, locale)}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-3 text-xs text-gray-500">
+                {L(
+                  `Лимит: ИИ / обход / перевод — ${num(API_WORD_LIMITS.fast)} слов; антиплагиат — ${num(API_WORD_LIMITS.plagiarism)}. web только вместе с plagiarism.`,
+                  `Limit: SI / chetlab oʻtish / tarjima — ${num(API_WORD_LIMITS.fast)} soʻz; antiplagiat — ${num(API_WORD_LIMITS.plagiarism)}. web faqat plagiarism bilan.`,
+                  `Limits: AI / bypass / MT — ${num(API_WORD_LIMITS.fast)} words; plagiarism — ${num(API_WORD_LIMITS.plagiarism)}. web only with plagiarism.`,
+                )}
               </p>
             </div>
-            <div className="mt-auto grid gap-2">
-              <div className="bg-gray-50 rounded-[14px] p-4 flex items-center gap-3">
-                <span className="w-9 h-9 rounded-[10px] bg-surface grid place-items-center shrink-0"><Icon name="key" className="!w-4 !h-4" /></span>
-                <p className="text-sm leading-5">
-                  <span className="font-medium tabular">{limits.api_test_free_checks} {L("проверок бесплатно", "ta tekshiruv bepul", "free checks")}</span>
-                  <span className="block text-gray-500">{L("на тестовом ключе", "test kalitida", "on a test key")}</span>
-                </p>
-              </div>
-              <div className="bg-gray-50 rounded-[14px] p-4 flex items-center gap-3">
-                <span className="w-9 h-9 rounded-[10px] bg-surface grid place-items-center shrink-0"><Icon name="shield" className="!w-4 !h-4" /></span>
-                <p className="text-sm leading-5">
-                  <span className="font-medium">{L("Работы не попадают в общую базу", "Ishlar umumiy bazaga tushmaydi", "Papers stay out of the shared database")}</span>
-                  <span className="block text-gray-500">{L("всё, что отправлено через API", "API orqali yuborilgan hammasi", "anything sent through the API")}</span>
-                </p>
-              </div>
-            </div>
-          </Card>
 
-          <div className="theme-light bg-[#17181b] text-gray-100 rounded-[20px] p-2 min-w-0 grid gap-2">
-            {([
-              [L("Отправить работу", "Ishni yuborish", "Send a paper"), send, sendRes],
-              [L("Забрать результат", "Natijani olish", "Fetch the result"), get, getRes],
-            ] as const).map(([label, cmd, res], i) => (
-              <div key={label} className="p-4 md:p-5 bg-white/[0.04] rounded-[14px] min-w-0">
-                <p className="flex items-center gap-2 text-sm text-gray-400">
-                  <span className="font-pixel text-blue-400">0{i + 1}</span> {label}
-                </p>
-                <pre className="mt-3 text-[13px] leading-6 font-mono whitespace-pre overflow-x-auto">{cmd}</pre>
-                <pre className="mt-2 text-[13px] leading-6 font-mono whitespace-pre overflow-x-auto text-gray-500">→ {res}</pre>
+            <div className="bg-surface rounded-[20px] p-4 md:p-5">
+              <p className="text-xs font-medium text-gray-500 mb-3">
+                {L("Ожидаемый объём в месяц", "Oyiga kutilgan hajm", "Expected monthly volume")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {API_VOLUME_OPTIONS.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setVolume(v)}
+                    className={`h-9 px-3 rounded-[12px] text-sm tabular transition-colors ${
+                      volume === v ? "bg-gray-900 text-canvas" : "bg-gray-100 text-gray-800 hover:bg-gray-200"
+                    }`}
+                  >
+                    {num(v)}
+                  </button>
+                ))}
               </div>
-            ))}
+              <p className="mt-3 text-xs text-gray-500">
+                {L(
+                  "Не подписка по времени: списывается каждый запрос. Объём нужен, чтобы понять бюджет.",
+                  "Vaqt boʻyicha obuna emas: har soʻrov yechiladi. Hajm byudjetni tushunish uchun.",
+                  "Not a time-based subscription: each request is billed. Volume helps you budget.",
+                )}
+              </p>
+            </div>
           </div>
+
+          <aside className="lg:sticky lg:top-20 space-y-3">
+            <div className="bg-surface rounded-[20px] p-5">
+              <p className="text-xs text-gray-500">
+                {active
+                  ? L(`Комбо «${apiBundleName(active.code, L)}»`, `«${apiBundleName(active.code, L)}» kombo`, `“${apiBundleName(active.code, L)}” bundle`)
+                  : L("Свой набор", "Oʻzingizning toʻplam", "Custom set")}
+              </p>
+              <p className="mt-2 flex items-baseline gap-1.5">
+                <span className="font-pixel text-[40px] leading-none tabular">{formatSum(perCheck, locale)}</span>
+                <span className="text-sm text-gray-500">
+                  {sum} / {L("запрос", "soʻrov", "request")}
+                </span>
+              </p>
+              <p className="mt-4 text-sm text-gray-600">
+                {num(volume)} {L("запросов/мес", "soʻrov/oy", "requests/mo")} →{" "}
+                <span className="font-medium tabular text-gray-900">
+                  {formatSum(monthly, locale)} {sum}
+                </span>
+              </p>
+              {picked.length === 0 && (
+                <p className="mt-2 text-sm text-amber-700">
+                  {L("Выберите хотя бы одну услугу", "Kamida bitta xizmatni tanlang", "Pick at least one service")}
+                </p>
+              )}
+              <Link
+                href="/register?type=developer"
+                className="btn btn-primary w-full h-10 mt-5"
+              >
+                {L("Получить ключ", "Kalit olish", "Get a key")}
+              </Link>
+              <p className="mt-3 text-xs text-gray-500 text-center">
+                {limits.api_test_free_checks}{" "}
+                {L("тестовых запросов · работы через API не в базу", "ta test soʻrov · API ishlari bazaga tushmaydi", "test requests · API papers stay out of the database")}
+              </p>
+            </div>
+
+            <div className="theme-light bg-[#17181b] text-gray-100 rounded-[20px] p-4 md:p-5 min-w-0">
+              <p className="text-xs text-gray-400 mb-3">
+                {needsAsync
+                  ? L("Пример с вебхуком", "Vebxukli misol", "Example with webhook")
+                  : L("Пример (ответ сразу)", "Misol (javob darhol)", "Example (sync response)")}
+              </p>
+              <pre className="text-[12px] leading-5 font-mono whitespace-pre-wrap break-all">{curl}</pre>
+              <a
+                href={`${API_BASE}/docs`}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-block text-xs text-gray-400 hover:text-white"
+              >
+                {L("Полная схема API →", "Toʻliq API sxemasi →", "Full API schema →")}
+              </a>
+            </div>
+          </aside>
         </div>
-      </Section>
-      <Section className="!pt-0">
-        <SectionHead title={L("Эндпоинты", "Endpointlar", "Endpoints")} />
-        <Card className="overflow-x-auto">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{L("Метод", "Usul", "Method")}</th>
-                <th>{L("Путь", "Yoʻl", "Path")}</th>
-                <th>{L("Что делает", "Nima qiladi", "What it does")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ["POST", "/api/v1/checks", L("Загрузить файл или текст, запустить проверку", "Fayl yoki matnni yuklash, tekshiruvni boshlash", "Upload a file or text and start a check")],
-                ["GET", "/api/v1/checks/{id}", L("Статус и итоговые проценты", "Holat va yakuniy foizlar", "Status and final percentages")],
-                ["GET", "/api/v1/checks/{id}/report?format=json", L("Полный отчёт: источники, фрагменты, флаги", "Toʻliq hisobot: manbalar, boʻlaklar, belgilar", "Full report: sources, passages and flags")],
-                ["GET", "/api/v1/checks/{id}/pdf-ticket", L("Ссылка на PDF-отчёт", "PDF hisobotga havola", "Link to the PDF report")],
-              ].map(([m, p, d]) => (
-                <tr key={p}>
-                  <td className="font-mono text-xs">{m}</td>
-                  <td className="font-mono text-xs">{p}</td>
-                  <td>{d}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
       </Section>
     </>
   );

@@ -95,7 +95,7 @@ def _extract_text(content: bytes, filename: str) -> str:
         return parse_file(str(path), path.name).raw_text
 
 
-def _score_ai(text: str, language: str) -> tuple[float, str]:
+def _score_ai(text: str, language: str) -> tuple[float, str, list[list[int]]]:
     """Тот же расчёт, что шапка полного отчёта: доля слов в отмеченных абзацах."""
     from app.services.ai_detector import ai_spans, detect_ai
     from app.services.match_rules import span_coverage_percent
@@ -104,7 +104,8 @@ def _score_ai(text: str, language: str) -> tuple[float, str]:
     result = detect_ai(text, language, score_document=False)
     spans = result.spans if result.spans is not None else ai_spans(text, language)
     spans = expand_spans_to_paragraphs(text, spans or [])
-    return round(span_coverage_percent(text, spans), 1), str(result.model_version or "")
+    packed = [[int(s), int(e)] for s, e in spans if e > s]
+    return round(span_coverage_percent(text, spans), 1), str(result.model_version or ""), packed
 
 
 @router.post("/demo")
@@ -166,7 +167,7 @@ async def demo_check(
         normalized = normalized[:cut].rstrip()
 
     language = detect_language(normalized)
-    ai_percent, _version = await asyncio.to_thread(_score_ai, normalized, language)
+    ai_percent, _version, ai_spans = await asyncio.to_thread(_score_ai, normalized, language)
 
     db.add(DemoCheck(
         device_id=device,
@@ -185,6 +186,8 @@ async def demo_check(
         "analyzed_words": min(total_words, settings.DEMO_MAX_WORDS),
         "truncated": truncated,
         "remaining": max(0, settings.DEMO_DAILY_LIMIT - used - 1),
+        "text": normalized,
+        "ai_spans": ai_spans,
     }
 
 
