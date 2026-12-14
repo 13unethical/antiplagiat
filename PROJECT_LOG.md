@@ -131,6 +131,10 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 **Сделано (VM `markly@34.187.8.253`, бэкапы `*.bak_20261214`):** `app/crawler.py` — `_pop_url` без `LIKE` (кэш хостов 5 мин + `UNION ALL` по `domain=` с индексом; 0.1–0.8 с вместо секунд); `app/embed_worker.py` — битые страницы помечаются done (chunks=0); drop-in `/etc/systemd/system/markly-{crawler,fw,embed,fw-ru}.service.d/10-tune.conf`: crawler Nice=5 + CRAWL_WORKERS=10, fw Nice=10, embed Nice=-10, fw-ru Nice=10; crawler+embed перезапущены, fw (Cyrl) только `renice`. Embed: **~8k → ~27k чанков/ч**, медленных DELETE нет. Запущен `markly-fw-ru` (RU edu allowlist, локальные parquet `rus_Cyrl/000_000NN`, 000_00001 уже частично прочитан).
 **Не доделано:** load всё ещё ~20 на 4 vCPU (VM `e2-standard-4`, не custom-12) — апгрейд типа машины нужен из Console/другим gcloud-аккаунтом (активный `sharapovruss4` не имеет доступа к `markly-index`); `markly-cc` висит с 12-09 без прироста (можно остановить); fw Cyrl logs редкие — проверить, что не застрял.
 
+### Push + deploy (2026-12-14)
+**Сделано:** `feature/public-site-v2` запушена в origin (11 коммитов). Прод задеплоен `ops/deploy.sh` с **main = 6fab75e** (hot-patches детектора + own-index за флагом `OWN_INDEX_MATCH_ENABLED=false`), healthcheck OK, бэкап `backend.prev-fa1af62…`.
+**Решение:** `feature/public-site-v2` в main/прод **не мержили**: дефолты `PAYMENTS_MODE=mock`, `SMS_PROVIDER=mock`, `CAPTCHA_PROVIDER=mock`, мок Telegram/Google, а в проде `.env` этих переменных нет → мок-оплата (бесплатные кредиты) и мок-вход. Мерж только после live-ключей/явных значений в prod `.env`; фронт `deploy.sh` не деплоит.
+
 ### /api конфигуратор (2026-12-09)
 **Сделано:** `/api` — выбор комбо/услуг + объём/мес → цена запроса и оценка; живой curl; убраны лишние блоки (шаги×4, таблица эндпоинтов, дубли). Pay-per-request, не подписка по времени.  
 **Трогал:** `frontend/src/lib/public.ts` (`priceForServices`, volumes), `(public)/views.tsx`.
