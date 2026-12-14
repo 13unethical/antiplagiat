@@ -34,7 +34,7 @@ interface PickerUser { id: string; email: string; full_name: string; role: strin
 const ROLES: { key: AuthUser["role"]; label: string; icon: IconName; home: string }[] = [
   { key: "superadmin", label: "Суперадмин", icon: "shield", home: "/super" },
   { key: "school_admin", label: "Администратор", icon: "grid", home: "/admin" },
-  { key: "teacher", label: "Учитель", icon: "user", home: "/home" },
+  { key: "teacher", label: "Учитель", icon: "user", home: "/checks/new" },
 ];
 
 function AccountMenu({ user }: { user: AuthUser }) {
@@ -262,16 +262,12 @@ type NavItem = { href: string; label: string; icon: IconName; soon?: boolean };
 
 const NAV: Record<AuthUser["role"], NavItem[]> = {
   user: [
-    { href: "/home", label: "Главная", icon: "home" },
-    { href: "/checks/quick", label: "Быстрая проверка ИИ", icon: "activity" },
     { href: "/checks/new", label: "Новая проверка", icon: "plus" },
     { href: "/checks", label: "История проверок", icon: "clock" },
     { href: "/account", label: "Баланс", icon: "plans" },
     { href: "/settings", label: "Профиль", icon: "user" },
   ],
   teacher: [
-    { href: "/home", label: "Главная", icon: "home" },
-    { href: "/checks/quick", label: "Быстрая проверка ИИ", icon: "activity" },
     { href: "/checks/new", label: "Новая проверка", icon: "plus" },
     { href: "/checks", label: "История проверок", icon: "clock" },
     { href: "/groups", label: "Группы и классы", icon: "users" },
@@ -309,8 +305,6 @@ const NAV: Record<AuthUser["role"], NavItem[]> = {
 
 // Преподаватель без вуза (Free Teacher): статус, квота недели, баланс
 const NAV_FREE_TEACHER: NavItem[] = [
-  { href: "/home", label: "Главная", icon: "home" },
-  { href: "/checks/quick", label: "Быстрая проверка ИИ", icon: "activity" },
   { href: "/checks/new", label: "Новая проверка", icon: "plus" },
   { href: "/checks", label: "История проверок", icon: "clock" },
   { href: "/teacher", label: "Мой статус", icon: "shield" },

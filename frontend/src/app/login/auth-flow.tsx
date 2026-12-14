@@ -27,7 +27,7 @@ interface Providers {
 export function homeFor(user: AuthUser) {
   if (user.role === "superadmin") return "/super";
   if (user.role === "school_admin") return "/admin";
-  return "/home";
+  return "/checks/new";
 }
 
 function safeNext(next: string | null) {
