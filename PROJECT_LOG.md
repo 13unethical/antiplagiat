@@ -6,17 +6,17 @@
 
 ---
 
-## 1. Текущее состояние (2026-12-06 вечер)
+## 1. Текущее состояние (2026-12-15)
 
 | Что | Статус |
 |---|---|
-| Прод | api/worker/web **active**; очередь 0; hot-patch UI/DocMaxxing поверх `main` |
+| Прод | **сайт v2 задеплоен 2026-12-15** (`main` = `59700c8`, миграции до **031**, healthcheck OK); api/worker/web **active**. Оплата/SMS без боевых ключей **закрыты** (`ALLOW_MOCKS=false` → 503), капча пока mock, вход — email/пароль (персонал) |
 | Index VM | **2 TB** data · ~1.19M+ pages · crawl/api/embed **active** · rare-shingle `/match` · fw-ru **failed** |
 | Веб-поиск | Serper + Brave — тормоз длинных работ |
 | ИИ | ru/uz: xlmr-v6-int8 (thr ru 0.9554 / uz-Latn 0.9718); en: DocMaxxing thr 0.35 |
 | Бэкап | прод postgres timer **disabled**; Mac B2 **не гоняли** |
 | Отчёт | `reports/status_2026-12-06.md` |
-| Публичный сайт v2 | ветка `feature/public-site-v2` — **только локально**, дизайн `flieddi/markly-design@8f127dc` влит; прод не деплоили (ждёт OK) |
+| Публичный сайт v2 | **на проде** (`main`); ветка `feature/public-site-v2` = main + записи журнала. Для живых платежей/входа нужны ключи (раздел 4) |
 
 **Цифры index (06.12 eve):** 1.195M pages (FW uzn_Latn 663k · wiki uz 350k · crawl 171k · CC 6k · FW rus 4.8k; **uzn_Cyrl=0**) · Qdrant 2.64M · embed backlog ~90k · queue 3.17M · disk **312G/2.0T** · boot 61G/232G · VM `custom-12-24576-ext` @ 34.187.8.253.
 
@@ -45,11 +45,11 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 
 | Ветка | SHA | Заметка |
 |---|---|---|
-| `main` / прод | `7a28d1a` | журнал + `/super/index` |
+| `main` / прод | `59700c8` | сайт v2 + API по услугам + ИНН; деплой backend `ops/deploy.sh`, frontend — build на Mac (`NEXT_PUBLIC_API_URL=https://api.markly.study`) + rsync + `systemctl restart markly-web` (бэкап `.next.prev` на сервере) |
 | `feature/own-index` | `57f3472` | index_service + `/stats` + embed watchdog |
 | `feature/ai-onnx-batch` | `9876667` | ONNX threads + batch API; дефолт `AI_BATCH_SIZE=1` |
 | `feature/super-index-stats` | merged | влита в main |
-| `feature/public-site-v2` | `989d8a0` | сайт + аккаунты/оплата/Free Teacher + дизайн `8f127dc` (тёмная тема, CSS vars); миграции 026–029 |
+| `feature/public-site-v2` | `59700c8`+журнал | = main + записи PROJECT_LOG |
 
 ---
 
@@ -67,9 +67,9 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 7. Рост индекса: crawl max-pages↑ ✅; дальше RU FineWeb / CyberLeninka / CC; через ~24ч `rm -rf /var/lib/*.root-bak` на index
 
 ### Публичный сайт v2 (до прода)
-- Реальные ключи: Payme/Click (`PAYMENTS_MODE=live` + проверка на песочницах), SMS (Eskiz), Telegram-бот логина, Google Client ID, Turnstile.
+- **Сайт на проде, но без боевых ключей:** Payme/Click (`PAYMENTS_MODE=live` + песочницы), SMS (Eskiz; сейчас `/auth/otp/request` → 503), Telegram-бот логина, Google Client ID, Turnstile (капча пока mock). Пока их нет, новые пользователи не могут зарегистрироваться/оплатить.
 - PDF ИИ «по разделам» для самопроверки (сейчас PDF ИИ для origin=self/api закрыт, разделы — только на экране).
-- Прогон миграций 026–031 на копии прод-БД; `account_type='staff'` у старых пользователей.
+- ~~Прогон миграций~~ на проде накатаны 026–031 без ошибок (все аддитивные); на копии прод-БД не гоняли; `account_type='staff'` у старых пользователей.
 
 ### P2–P3
 8. S3/MinIO, Nginx+TLS, rate limit, Tesseract uz (только `uzb`, кириллицу не делаем)
@@ -123,7 +123,8 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 ### 2026-12-15 — Тесты, API по услугам, ИНН, размытый paywall, без кириллицы
 **Сделано:** (1) оба падающих теста починены — `archive_ingest._ingest_one` коммитит `CorpusDocument` до `index_document` (FK шинглов, это был реальный баг ZIP-архива); `plagiarism.detect_plagiarism` берёт кандидатов одним `search_candidates(top_k*3)` вместо запроса на каждое окно; `test_plagiarism_hits_archive` — уникальный seed (корпус локальной БД копится). 55 тестов зелёные. (2) Бэкенд API: миграция **031** (`users.api_balance_sum`, `leads.inn`, `checks.api_services/api_cost_sum`), `services/api_pricing.py`, `POST /checks` принимает `services`/`bundle` (origin=api), лимиты 5 000 / 25 000 слов, списание в сумах (402 `insufficient_balance:need:have`), возврат при сбое, процессор запускает только оплаченные этапы (остальные поля = null), PDF без услуги `pdf` → 402, `API_PRICE_PER_CHECK_SUM` удалён. Пополнение: `POST /admin/developers/{user_id}/api-balance` + кнопка в «Заявки → API-ключи». Тесты `tests/test_api_pricing.py`. (3) ИНН: заявка на API-ключ требует 9 цифр (`inn_required`), ключ выдаётся только при заявке с ИНН; поле в `/developer`. (4) Быстрая проверка: гость/пользователь видят только %, под ним размытый текст + замок + «Купить за 5 000 сум» → `/deep?go=1`; формулировки про подсветку на сайте перепроверены (обещаем её только преподавателям/вузам). (5) Кириллицу из обещаний сайта/блога/README/CLAUDE убрали. (6) `reports/business_model_2026-12-08.md` обновлён под новые цены.
 **Решения:** комбо — алиасы суммы услуг; кириллица не поддерживается; быстрые услуги идут через общую очередь (синхронного ответа нет, ждать вебхук/опрос).
-**Не доделано:** документация `/docs` по `services`; миграция 031 на прод не накатана; деплой — ждёт уточнения объёма (ai-onnx-batch vs public-site-v2).
+**Деплой (OK пользователя «разрешаю», объём — сайт v2 целиком):** main `59700c8` → `ops/deploy.sh` (миграции 026–031, healthcheck done) → frontend собран на Mac из `main` и rsync’нут на прод, `markly-web` перезапущен; смоук `/`, `/api`, `/login`, `/health` = 200. Перед деплоем добавлен `ALLOW_MOCKS` (по умолчанию false): без него на проде SMS-код отдавался бы в ответе API и «оплата» выдавала бы кредиты бесплатно. `feature/ai-onnx-batch` **не** деплоили.
+**Не доделано:** документация `/docs` по `services`; боевые ключи (платежи, SMS, Telegram, Google, Turnstile); бэкап прод-БД; откат фронта: `/root/markly/frontend/.next.prev`.
 **Трогал:** backend (checks, processor, plagiarism, archive_ingest, developer, admin_growth, models, config, billing, alembic 031, tests), frontend (tool.tsx, views/sections/home, blog, developer, super/leads, public.ts, demo-site), reports, README/CLAUDE. Прод/Index VM не трогал.
 
 
