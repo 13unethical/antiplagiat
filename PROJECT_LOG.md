@@ -16,7 +16,7 @@
 | ИИ | ru/uz: xlmr-v6-int8 (thr ru 0.9554 / uz-Latn 0.9718); en: DocMaxxing thr 0.35 |
 | Бэкап | прод postgres timer **disabled**; Mac B2 **не гоняли** |
 | Отчёт | `reports/status_2026-12-06.md` |
-| Публичный сайт v2 | **на проде** (`main`); ветка `feature/public-site-v2` = main + записи журнала. Для живых платежей/входа нужны ключи (раздел 4) |
+| Публичный сайт v2 | **на проде** + импорт дизайна `flieddi/markly-design@3d55402` (деплой 2026-12-16). Без боевых ключей оплата/SMS закрыты |
 
 **Цифры index (06.12 eve):** 1.195M pages (FW uzn_Latn 663k · wiki uz 350k · crawl 171k · CC 6k · FW rus 4.8k; **uzn_Cyrl=0**) · Qdrant 2.64M · embed backlog ~90k · queue 3.17M · disk **312G/2.0T** · boot 61G/232G · VM `custom-12-24576-ext` @ 34.187.8.253.
 
@@ -119,6 +119,20 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 ---
 
 ## 7. Записи чатов
+
+### 2026-12-16 — Дизайн + архивные работы API + деплой
+**Сделано:** импорт дизайна `3d55402`; бэкенд под DESIGN_NOTES — `GET/DELETE /org/archive/documents` (+ admin), лимит списка репозитория 500; UI «База работ» показывает и удаляет работы из архивов. Коммит → main → `ops/deploy.sh` + фронт rsync.
+**Трогал:** frontend (дизайн), `backend/app/api/v1/archive.py`, `org.py`, repository page, archive-panel.
+
+### 2026-12-16 — Импорт дизайна flieddi/markly-design@3d55402
+**Сделано:** свежий клон `~/Desktop/markly-design-import` (не папка дизайнера), `./ops/design/import.sh`. База в `.markly-base` = `1525841`, заявленная «на нашей» = `ec87356`. Наши фичи на месте: paywall «Купить…», ИНН/баланс API, цены 50/20/4930, без кириллицы в публичных текстах. `tsc` чистый; страницы `/` `/login` `/pricing` `/api` `/teachers` `/universities` `/blog` `/checks/new` → 200; API :8000 ok; DEMO=0. `DESIGN_NOTES.md` лежит во `frontend/`.
+**Решения:** на прод пока не выкатывал — нужен OK (деплой только после явного разрешения).
+**Не доделано:** ручной прогон сценариев (вход, бесплатная проверка, покупка отчёта, кабинет, архив); коммит импорта; деплой фронта.
+**Трогал:** `frontend/` (rsync из дизайна). Прод/Index не трогал.
+
+### 2026-12-15 — localhost
+**Сделано:** поднял локально: postgres/redis/qdrant уже Up; API :8000 ok; фронт `npm run dev` перезапущен (раньше `/` отдавал 404).
+**Трогал:** только процессы, код не менял.
 
 ### 2026-12-15 — Тесты, API по услугам, ИНН, размытый paywall, без кириллицы
 **Сделано:** (1) оба падающих теста починены — `archive_ingest._ingest_one` коммитит `CorpusDocument` до `index_document` (FK шинглов, это был реальный баг ZIP-архива); `plagiarism.detect_plagiarism` берёт кандидатов одним `search_candidates(top_k*3)` вместо запроса на каждое окно; `test_plagiarism_hits_archive` — уникальный seed (корпус локальной БД копится). 55 тестов зелёные. (2) Бэкенд API: миграция **031** (`users.api_balance_sum`, `leads.inn`, `checks.api_services/api_cost_sum`), `services/api_pricing.py`, `POST /checks` принимает `services`/`bundle` (origin=api), лимиты 5 000 / 25 000 слов, списание в сумах (402 `insufficient_balance:need:have`), возврат при сбое, процессор запускает только оплаченные этапы (остальные поля = null), PDF без услуги `pdf` → 402, `API_PRICE_PER_CHECK_SUM` удалён. Пополнение: `POST /admin/developers/{user_id}/api-balance` + кнопка в «Заявки → API-ключи». Тесты `tests/test_api_pricing.py`. (3) ИНН: заявка на API-ключ требует 9 цифр (`inn_required`), ключ выдаётся только при заявке с ИНН; поле в `/developer`. (4) Быстрая проверка: гость/пользователь видят только %, под ним размытый текст + замок + «Купить за 5 000 сум» → `/deep?go=1`; формулировки про подсветку на сайте перепроверены (обещаем её только преподавателям/вузам). (5) Кириллицу из обещаний сайта/блога/README/CLAUDE убрали. (6) `reports/business_model_2026-12-08.md` обновлён под новые цены.

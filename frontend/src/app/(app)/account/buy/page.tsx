@@ -46,7 +46,7 @@ function Buy() {
             {(summary?.packages ?? []).map((p) => (
               <label
                 key={p.code}
-                className={`block border rounded-xl p-4 cursor-pointer transition-colors ${code === p.code ? "border-blue-500 bg-blue-50/60" : "hover:border-gray-300"}`}
+                className={`block border rounded-xl p-4 cursor-pointer transition-colors ${code === p.code ? "border-transparent bg-blue-100" : "hover:border-gray-300"}`}
               >
                 <input type="radio" name="pkg" className="sr-only" checked={code === p.code} onChange={() => setCode(p.code)} />
                 <span className="block text-sm font-medium">{packageName(p.code, p.credits, L)}</span>
@@ -64,7 +64,7 @@ function Buy() {
               <label
                 key={pv}
                 className={`h-12 flex items-center justify-center border rounded-xl cursor-pointer text-base font-semibold transition-colors ${
-                  provider === pv ? "border-blue-500 bg-blue-50/60" : "hover:border-gray-300"
+                  provider === pv ? "border-transparent bg-blue-100" : "hover:border-gray-300"
                 }`}
               >
                 <input type="radio" name="provider" className="sr-only" checked={provider === pv} onChange={() => setProvider(pv)} />

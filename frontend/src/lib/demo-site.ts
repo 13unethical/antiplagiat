@@ -17,46 +17,53 @@ function currentUser(): AuthUser | null {
 }
 
 /** Пользователи-пресеты для страницы /design: один клик — смотреть экраны от этой роли. */
-export const DEMO_PRESETS: { key: string; label: string; home: string; user: AuthUser }[] = [
+export const DEMO_PRESETS: { key: string; label: string; hint: string; home: string; user: AuthUser }[] = [
   {
     key: "user",
-    label: "Пользователь (самопроверка)",
+    label: "Обычный пользователь",
+    hint: "Проверяет свои работы",
     home: "/account",
     user: { id: "demo-user", email: "student@example.uz", phone: "+998901112233", full_name: "Дилноза Рахимова", role: "user", account_type: "individual", verification_status: "none", org_id: null, status: "active" },
   },
   {
     key: "developer",
-    label: "Разработчик API",
+    label: "Разработчик",
+    hint: "Подключает проверку по API",
     home: "/developer",
     user: { id: "demo-dev", email: "dev@example.uz", full_name: "Тимур Ахмедов", role: "user", account_type: "developer", verification_status: "none", org_id: null, status: "active" },
   },
   {
     key: "teacher-new",
-    label: "Преподаватель — не подтверждён",
+    label: "Новый преподаватель",
+    hint: "Статус ещё не подтверждён",
     home: "/teacher",
     user: { id: "demo-t-new", email: null, phone: "+998935550001", full_name: "Азиз Турсунов", role: "teacher", account_type: "teacher", verification_status: "none", org_id: null, status: "active" },
   },
   {
     key: "teacher-verified",
-    label: "Преподаватель — подтверждён (Free Teacher)",
+    label: "Преподаватель",
+    hint: "Статус подтверждён",
     home: "/checks/new",
     user: { id: "demo-t-ok", email: "karimov@nuu.uz", full_name: "Анвар Каримов", role: "teacher", account_type: "teacher", verification_status: "verified", org_id: null, status: "active" },
   },
   {
     key: "teacher-org",
-    label: "Учитель школы (из вуза/школы)",
+    label: "Преподаватель вуза",
+    hint: "Подключён вузом или школой",
     home: "/checks/new",
     user: { id: "demo-teacher", email: "demo@antiplagiat.uz", full_name: "Демо Учитель", role: "teacher", account_type: "staff", verification_status: "none", org_id: "demo-org", status: "active" },
   },
   {
     key: "school-admin",
-    label: "Администратор вуза/школы",
+    label: "Администратор вуза",
+    hint: "Управляет вузом или школой",
     home: "/admin",
     user: { id: "demo-admin", email: "director@school.uz", full_name: "Дилшод Рахимов", role: "school_admin", account_type: "staff", verification_status: "none", org_id: "demo-org", status: "active" },
   },
   {
     key: "superadmin",
     label: "Суперадмин",
+    hint: "Команда Markly, видит всё",
     home: "/super/analytics",
     user: { id: "demo-super", email: "admin@antiplagiat.uz", full_name: "Super Admin", role: "superadmin", account_type: "staff", verification_status: "none", org_id: null, status: "active" },
   },

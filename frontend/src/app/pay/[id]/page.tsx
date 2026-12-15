@@ -58,7 +58,7 @@ function MockCheckout({ id }: { id: string }) {
       <div className="w-full max-w-sm bg-surface border rounded-2xl shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b flex items-center justify-between">
           <span className="text-lg font-semibold" style={{ color: brand.color }}>{brand.name}</span>
-          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 ">
             {L("тестовая оплата", "test toʻlovi", "test payment")}
           </span>
         </div>

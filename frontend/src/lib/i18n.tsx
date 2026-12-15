@@ -100,7 +100,7 @@ export function useT() {
   return v;
 }
 
-export function LangSwitch({ className = "", up = false, dark = false }: { className?: string; up?: boolean; dark?: boolean }) {
+export function LangSwitch({ className = "", up = false }: { className?: string; up?: boolean }) {
   const { lang, setLang, t } = useT();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -129,14 +129,14 @@ export function LangSwitch({ className = "", up = false, dark = false }: { class
         aria-expanded={open}
         aria-label={t("Язык интерфейса")}
         onClick={() => setOpen(!open)}
-        className={`w-full h-9 pl-3 pr-2.5 inline-flex items-center gap-1.5 rounded-[12px] text-sm font-medium transition-colors ${dark ? `text-white/85 hover:text-white hover:bg-white/10 ${open ? "bg-white/15 text-white" : ""}` : `text-gray-700 hover:text-gray-900 hover:bg-gray-200/60 ${open ? "bg-gray-200 text-gray-900" : ""}`}`}
+        className={`w-full h-9 pl-3 pr-2.5 inline-flex items-center gap-1.5 rounded-[12px] text-sm font-medium transition-colors text-gray-700 hover:text-gray-900 hover:bg-gray-200/60 ${open ? "bg-gray-200 text-gray-900" : ""}`}
       >
-        <svg viewBox="0 0 24 24" width={16} height={16} aria-hidden className={`shrink-0 ${dark ? "text-white/60" : "text-gray-500"}`} fill="none" stroke="currentColor" strokeWidth={1.5}>
+        <svg viewBox="0 0 24 24" width={16} height={16} aria-hidden className={`shrink-0 text-gray-500`} fill="none" stroke="currentColor" strokeWidth={1.5}>
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3c2.5 2.6 3.75 5.6 3.75 9S14.5 18.4 12 21M12 3C9.5 5.6 8.25 8.6 8.25 12S9.5 18.4 12 21" />
         </svg>
         <span className="flex-1 text-left" lang={current.key}>{current.short}</span>
-        <svg viewBox="0 0 24 24" width={14} height={14} aria-hidden className={`shrink-0 transition-transform ${dark ? "text-white/60" : "text-gray-500"} ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 24 24" width={14} height={14} aria-hidden className={`shrink-0 transition-transform text-gray-500 ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>

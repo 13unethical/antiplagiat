@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiFetch, ApiError, downloadOriginalFile } from "@/lib/api";
+import { apiFetch, ApiError, downloadPdfReport } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { Icon, PageHeader, Ring } from "../ui";
 import { useT } from "@/lib/i18n";
@@ -51,6 +51,23 @@ interface MyStats {
   checks_this_month: number;
   quota_limit: number | null;
   personal_quota: number | null;
+}
+
+type ReportKind = "plagiarism" | "ai" | "flagged";
+
+/** Иконка скачивания PDF-отчёта рядом со значением в колонке. */
+function ReportButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="shrink-0 p-1.5 rounded-md text-gray-400 hover:text-blue-700 hover:bg-blue-50 transition-colors"
+    >
+      <Icon name="download" />
+    </button>
+  );
 }
 
 export default function ChecksHistoryPage() {
@@ -135,11 +152,11 @@ export default function ChecksHistoryPage() {
     }
   }
 
-  async function handleDownloadFile(c: Check) {
+  async function handleDownloadReport(c: Check, kind: ReportKind) {
     try {
-      await downloadOriginalFile(c.id, c.filename);
+      await downloadPdfReport(c.id, kind);
     } catch (err) {
-      alert(err instanceof ApiError ? err.message : t("Не удалось скачать файл"));
+      alert(err instanceof Error ? t(err.message) : t("Не удалось сформировать отчёт"));
     }
   }
 
@@ -174,7 +191,7 @@ export default function ChecksHistoryPage() {
         </button>
       </PageHeader>
 
-      <dl className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-gray-200 border-b tabular">
+      <dl className={`grid grid-cols-2 gap-px bg-gray-200 border-b tabular ${stats.length === 3 ? "lg:grid-cols-3 max-lg:[&>:last-child]:col-span-2" : "lg:grid-cols-4"}`}>
         {stats.map((st) => (
           <div key={st.label} className="bg-surface px-4 md:px-6 py-4">
             <dt className="text-xs text-gray-500">{st.label}</dt>
@@ -240,7 +257,15 @@ export default function ChecksHistoryPage() {
                 filtered.map((c) => {
                   const flagCount = c.flag_count ?? 0;
                   return (
-                    <tr key={c.id} className="hover:bg-gray-50 transition-colors">
+                    <tr
+                      key={c.id}
+                      onClick={(e) => {
+                        // Кнопки в строке работают сами; выделение текста не открывает проверку
+                        if (c.status !== "done" || (e.target as HTMLElement).closest("button") || window.getSelection()?.toString()) return;
+                        router.push(`/checks/${c.id}`);
+                      }}
+                      className={`hover:bg-gray-50 transition-colors ${c.status === "done" ? "cursor-pointer" : ""}`}
+                    >
                       <td className="px-3 first:pl-4 md:first:pl-6 py-2.5 max-w-[150px] sm:max-w-[220px]">
                         <p className="font-medium truncate text-gray-900">
                           {c.work_title || c.filename}
@@ -265,9 +290,12 @@ export default function ChecksHistoryPage() {
                       </td>
                       <td className="px-3 first:pl-4 md:first:pl-6 py-2.5">
                         {c.similarity_percent != null ? (
-                          <span className={`inline-flex items-center gap-2 ${simColor(c.similarity_percent)}`}>
-                            <Ring value={c.similarity_percent} />
-                            {pctHeadline(c.similarity_percent)}%
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                            <span className={`inline-flex items-center gap-2 ${simColor(c.similarity_percent)}`}>
+                              <Ring value={c.similarity_percent} />
+                              {pctHeadline(c.similarity_percent)}%
+                            </span>
+                            {c.status === "done" && <ReportButton label={`${t("Скачать")}: ${t("Отчёт антиплагиата")}`} onClick={() => handleDownloadReport(c, "plagiarism")} />}
                           </span>
                         ) : (
                           <span className="text-gray-300">—</span>
@@ -275,8 +303,11 @@ export default function ChecksHistoryPage() {
                       </td>
                       <td className="px-3 first:pl-4 md:first:pl-6 py-2.5">
                         {c.ai_percent != null ? (
-                          <span className={c.ai_percent >= 50 ? "text-gray-900" : "text-gray-500"}>
-                            {pctHeadline(c.ai_percent)}%
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                            <span className={c.ai_percent >= 50 ? "text-gray-900" : "text-gray-500"}>
+                              {pctHeadline(c.ai_percent)}%
+                            </span>
+                            {c.status === "done" && <ReportButton label={`${t("Скачать")}: ${t("Отчёт ИИ-детектора")}`} onClick={() => handleDownloadReport(c, "ai")} />}
                           </span>
                         ) : (
                           <span className="text-gray-300">—</span>
@@ -284,7 +315,10 @@ export default function ChecksHistoryPage() {
                       </td>
                       <td className="px-3 first:pl-4 md:first:pl-6 py-2.5">
                         {flagCount > 0 ? (
-                          <span className="inline-flex items-center gap-1.5 text-orange-700 font-medium"><Icon name="flag" />{flagCount}</span>
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5 text-orange-700 font-medium"><Icon name="flag" />{flagCount}</span>
+                            {c.status === "done" && <ReportButton label={`${t("Скачать")}: ${t("Отчёт по обходу")}`} onClick={() => handleDownloadReport(c, "flagged")} />}
+                          </span>
                         ) : (
                           <span className="text-gray-300">—</span>
                         )}
@@ -313,14 +347,6 @@ export default function ChecksHistoryPage() {
                             className="text-blue-700 text-sm font-medium hover:underline disabled:text-gray-300 disabled:cursor-default"
                           >
                             {t("Открыть")}
-                          </button>
-                          <button
-                            onClick={() => handleDownloadFile(c)}
-                            className="p-1.5 rounded-md text-gray-400 hover:text-blue-700 hover:bg-blue-50 transition-colors"
-                            aria-label={t("Скачать")}
-                            title={t("Скачать")}
-                          >
-                            <Icon name="download" />
                           </button>
                           <button
                             onClick={() => handleDelete(c.id)}

@@ -154,7 +154,7 @@ export default function VerificationsPage() {
               <button type="button" className="link" onClick={() => setOpen(null)}>{L("Закрыть", "Yopish", "Close")}</button>
             </div>
             {open.note && (
-              <p className="text-sm bg-gray-50 border rounded-lg px-3 py-2">
+              <p className="text-sm bg-gray-50 rounded-lg px-3 py-2">
                 <span className="text-xs text-gray-500 block">{open.status === "rejected" ? L("Причина отказа", "Rad etish sababi", "Rejection reason") : L("Комментарий", "Izoh", "Comment")}</span>
                 {open.note}
               </p>

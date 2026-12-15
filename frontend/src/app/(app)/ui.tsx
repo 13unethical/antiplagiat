@@ -82,8 +82,8 @@ export function Notice({ kind, children, onClose }: { kind: "ok" | "err"; childr
   return (
     <div
       role={kind === "err" ? "alert" : "status"}
-      className={`mx-4 md:mx-6 my-4 px-4 py-3 rounded-lg border flex items-start gap-3 break-all ${
-        kind === "ok" ? "bg-gray-50 text-gray-800" : "bg-red-50 border-red-200 text-red-700"
+      className={`mx-4 md:mx-6 my-4 px-4 py-3 rounded-lg flex items-start gap-3 break-all ${
+        kind === "ok" ? "bg-gray-50 text-gray-800" : "bg-red-50 text-red-700"
       }`}
     >
       <span className="flex-1">{children}</span>
@@ -128,5 +128,5 @@ export function Tabs<T extends string>({ value, onChange, options }: { value: T;
 }
 
 export function Logo({ className = "h-7" }: { className?: string }) {
-  return <img src="/logo.png" width={384} height={144} alt="Markly" className={`w-auto ${className}`} />;
+  return <img src="/logo.svg" width={552} height={212} alt="Markly" className={`w-auto ${className}`} />;
 }

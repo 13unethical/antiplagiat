@@ -29,9 +29,8 @@ export function generateMetadata(): Metadata {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const saved = cookies().get("lang")?.value;
   const lang: Lang = saved === "uz" || saved === "en" ? saved : "ru";
-  const dark = cookies().get("theme")?.value === "dark";
   return (
-    <html lang={lang} className={`${medeo.variable} ${medeoPixel.variable}${dark ? " dark" : ""}`}>
+    <html lang={lang} className={`${medeo.variable} ${medeoPixel.variable}`}>
       <body className="bg-canvas text-gray-900 font-sans antialiased">
         <LangProvider initial={lang}>
           <TitleSync />

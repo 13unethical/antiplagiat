@@ -142,7 +142,7 @@ export default function SchoolsPage() {
 
   return (
     <>
-      <PageHeader title={t("Школы и админы")}>
+      <PageHeader title={t("Школы и вузы")}>
         <button onClick={() => setShowCreate(!showCreate)} className="btn btn-primary">
           <Icon name="plus" />
           {t("Создать школу")}

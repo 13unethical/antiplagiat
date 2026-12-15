@@ -293,7 +293,7 @@ export default function SettingsPage() {
                         checked={settings.default_save_to_repository}
                         onChange={(e) => patch({ default_save_to_repository: e.target.checked })}
                       />
-                      {t("Сохранять работы в репозиторий школы")}
+                      {t("Сохранять проверенные работы в базу")}
                     </label>
                     <label className={checkCls}>
                       <input

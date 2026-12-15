@@ -39,7 +39,7 @@ export default function SuperPaymentsPage() {
 
   return (
     <>
-      <PageHeader title={L("Платежи и продажи", "Toʻlovlar va savdo", "Payments and sales")}>
+      <PageHeader title={L("Платежи", "Toʻlovlar", "Payments")}>
         <select className="field !w-auto" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={L("Период", "Davr", "Period")}>
           {[7, 30, 90, 365].map((d) => (
             <option key={d} value={d}>{L(`${d} дней`, `${d} kun`, `${d} days`)}</option>

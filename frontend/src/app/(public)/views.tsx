@@ -9,31 +9,20 @@ import {
   BASE_URL,
   API_SERVICES,
   API_VOLUME_OPTIONS,
-  API_WORD_LIMITS,
   DEFAULT_CONFIG,
   formatSum,
-  getPublicConfig,
   matchBundle,
   priceForServices,
   sendLead,
   type ApiBundleCode,
   type ApiServiceCode,
-  type PublicConfig,
 } from "@/lib/public";
 import { POSTS, findPost } from "@/lib/blog";
 import { Icon, type IconName } from "../(app)/ui";
-import { BlogCard, Card, PageHero, Prose, Section, SectionHead } from "./site";
+import { BlogCard, Card, PageHero, Prose, Section, SectionHead, useConfig } from "./site";
 import { Captcha } from "./tool";
 import { Faq } from "./sections";
 import { CONTACTS, contactLinks } from "@/lib/contacts";
-
-function useConfig() {
-  const [config, setConfig] = useState<PublicConfig>(DEFAULT_CONFIG);
-  useEffect(() => {
-    getPublicConfig().then(setConfig);
-  }, []);
-  return config;
-}
 
 function Check({ children }: { children: React.ReactNode }) {
   return (
@@ -158,7 +147,7 @@ export function PricingView() {
                       className={`bg-surface rounded-[20px] p-1.5 flex flex-col ${featured ? "shadow-[0_16px_48px_rgba(24,24,27,0.12)] md:-mt-2" : ""}`}
                     >
                       <div
-                        className={`px-3.5 flex items-center justify-between gap-2 rounded-[15px] ${featured ? "theme-light bg-[#17181b] text-white pt-3 pb-8 -mb-5" : "pt-2.5 pb-3"}`}
+                        className={`px-3.5 flex items-center justify-between gap-2 rounded-[15px] ${featured ? "bg-[#17181b] text-white pt-3 pb-8 -mb-5" : "pt-2.5 pb-3"}`}
                       >
                         <span className="text-[15px] font-medium">{names[p.code] ?? `${p.credits}`}</span>
                         {featured && <span className="font-pixel text-xs text-gray-400">{L("Выбор студентов", "Talabalar tanlovi", "Most popular")}</span>}
@@ -239,7 +228,7 @@ export function PricingView() {
               points={[
                 L("Вуз: цена за студента в год, преподавателей — без лимита", "OTM: talaba uchun yiliga, oʻqituvchilar — limitsiz", "University: priced per student per year, unlimited teachers"),
                 L("Школа: тариф до 10 учителей", "Maktab: 10 tagacha oʻqituvchi tarifi", "School: a plan for up to 10 teachers"),
-                L("Репозиторий работ вуза", "OTM ishlari repozitoriysi", "Your own paper repository"),
+                L("База работ вуза", "OTM ishlari bazasi", "Your own paper database"),
                 L("Интеграция с LMS", "LMS bilan integratsiya", "LMS integration"),
               ]}
               cta={{ href: "/universities#lead", label: L("Оставить заявку", "Ariza qoldirish", "Request access") }}
@@ -264,7 +253,7 @@ export function PricingView() {
                   >
                     <div
                       className={`px-3.5 flex items-center justify-between gap-2 rounded-[15px] ${
-                        b.featured ? "theme-light bg-[#17181b] text-white pt-3 pb-8 -mb-5" : "pt-2.5 pb-3"
+                        b.featured ? "bg-[#17181b] text-white pt-3 pb-8 -mb-5" : "pt-2.5 pb-3"
                       }`}
                     >
                       <span className="text-[15px] font-medium">{apiBundleName(b.code, L)}</span>
@@ -587,7 +576,7 @@ export function UniversitiesView() {
       <FeatureCards
         items={[
           ["users", L("Без лимита преподавателей", "Oʻqituvchilar limitisiz", "No teacher limit"), L("Подключайте всех преподавателей вуза: приглашения, лимиты, все проверки — в кабинете администратора.", "OTMning barcha oʻqituvchilarini ulang: takliflar, limitlar, barcha tekshiruvlar — administrator kabinetida.", "Add every teacher at your university: invitations, limits and all checks live in the admin dashboard.")],
-          ["library", L("Репозиторий работ", "Ishlar repozitoriysi", "Paper repository"), L("Собственная база работ вуза: новые работы сравниваются с прошлыми курсами. Только с согласия.", "OTMning oʻz ishlar bazasi: yangi ishlar oʻtgan kurslar bilan solishtiriladi. Faqat rozilik bilan.", "Your own database of past papers, so new work is compared with earlier years. Only with consent.")],
+          ["library", L("База работ", "Ishlar bazasi", "Paper database"), L("Собственная база работ вуза: новые работы сравниваются с прошлыми курсами. Только с согласия.", "OTMning oʻz ishlar bazasi: yangi ishlar oʻtgan kurslar bilan solishtiriladi. Faqat rozilik bilan.", "Your own database of past papers, so new work is compared with earlier years. Only with consent.")],
           ["server", L("Интеграции", "Integratsiyalar", "Integrations"), L("Moodle и Canvas через LTI 1.3, REST API и вебхуки, импорт архивов.", "LTI 1.3 orqali Moodle va Canvas, REST API va vebxuklar, arxivlarni import qilish.", "Moodle and Canvas via LTI 1.3, a REST API with webhooks, and archive import.")],
         ]}
       />
@@ -743,7 +732,7 @@ function apiServiceName(code: ApiServiceCode, L: LFn) {
   const map: Record<ApiServiceCode, string> = {
     ai: L("ИИ-детектор", "SI detektori", "AI detector"),
     bypass: L("Попытки обхода", "Chetlab oʻtish", "Bypass flags"),
-    plagiarism: L("Антиплагиат (база + индекс)", "Antiplagiat (baza + indeks)", "Plagiarism (corpus + index)"),
+    plagiarism: L("Антиплагиат", "Antiplagiat", "Plagiarism check"),
     pdf: L("PDF-отчёт", "PDF hisobot", "PDF report"),
   };
   return map[code];
@@ -751,10 +740,10 @@ function apiServiceName(code: ApiServiceCode, L: LFn) {
 
 function apiServiceDesc(code: ApiServiceCode, L: LFn) {
   const map: Record<ApiServiceCode, string> = {
-    ai: L("% и разбор по разделам", "% va boʻlimlar boʻyicha tahlil", "% and section breakdown"),
-    bypass: L("Подмена букв, скрытый текст, разрядка, машинный перевод", "Harf almashtirish, yashirin matn, siyraklash, mashina tarjimasi", "Homoglyphs, hidden text, letter spacing, machine translation"),
-    plagiarism: L("Собственный индекс, семантика, база", "Oʻz indeksi, semantika, baza", "Own index, semantics, corpus"),
-    pdf: L("Скачиваемый отчёт с QR", "QR bilan yuklab olinadigan hisobot", "Downloadable report with QR"),
+    ai: L("Доля ИИ во всём тексте и по разделам", "Butun matn va boʻlimlardagi SI ulushi", "Share of AI in the text and in each section"),
+    bypass: L("Подмена букв, скрытый текст, машинный перевод", "Harf almashtirish, yashirin matn, mashina tarjimasi", "Swapped letters, hidden text, machine translation"),
+    plagiarism: L("Совпадения с нашей базой текстов и веб-страниц", "Matnlar va veb-sahifalar bazamiz bilan mosliklar", "Matches with our database of texts and web pages"),
+    pdf: L("Готовый файл с QR-кодом подлинности", "Haqiqiylik QR-kodi bilan tayyor fayl", "A ready file with a QR authenticity code"),
   };
   return map[code];
 }
@@ -768,16 +757,21 @@ function apiBundleName(code: ApiBundleCode, L: LFn) {
   return map[code];
 }
 
-function apiModeLabel(mode: "sync" | "async" | "file", L: LFn) {
-  if (mode === "sync") return L("сразу", "darhol", "sync");
-  if (mode === "async") return L("вебхук", "vebxuk", "webhook");
-  return L("файл", "fayl", "file");
+/** Шаг калькулятора: номер, вопрос и варианты */
+function CalcStep({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-3 flex items-center gap-2.5 text-base font-semibold">
+        <span className="w-6 h-6 rounded-full bg-gray-200 text-xs font-medium flex items-center justify-center tabular">{n}</span>
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
 }
 
 export function ApiView() {
   const { L, locale, num } = useT();
-  const config = useConfig();
-  const limits = config.limits ?? DEFAULT_CONFIG.limits!;
   const sum = L("сум", "soʻm", "UZS");
 
   const [picked, setPicked] = useState<ApiServiceCode[]>(["ai", "bypass"]);
@@ -807,168 +801,129 @@ export function ApiView() {
     });
   }
 
+  // Комбо «Антиплагиат» в калькуляторе не показываем: его можно собрать из услуг
+  const presets = API_BUNDLES.filter((b) => b.code !== "antiplagiat");
+  const tile = (on: boolean) => `h-full w-full rounded-[12px] p-4 text-left transition-colors ${on ? "bg-blue-100" : "bg-gray-100 hover:bg-gray-200"}`;
+
   return (
     <>
       <Section id="pricing" className="!pt-12">
         <SectionHead
-          title={L("Соберите запрос", "Soʻrovni yigʻing", "Build a request")}
+          title={L("Рассчитайте стоимость API", "API narxini hisoblang", "Estimate your API cost")}
           lead={L(
-            "Комбо — быстрее. Или отметьте услуги вручную. Объём — только для оценки; биллинг по факту запросов.",
-            "Kombo — tezroq. Yoki xizmatlarni qoʻlda belgilang. Hajm — faqat baho; toʻlov soʻrovlar boʻyicha.",
-            "Bundles are faster. Or tick services yourself. Volume is an estimate only; billing is per request.",
+            "Выберите, что проверять и сколько запросов отправите. Платите только за них.",
+            "Nimani tekshirish va nechta soʻrov yuborishni tanlang. Faqat ular uchun toʻlaysiz.",
+            "Choose what to check and how many requests you’ll send. You only pay for those.",
           )}
         />
 
-        <div className="grid lg:grid-cols-[1.2fr_0.8fr] gap-3 items-start">
-          <div className="space-y-3">
-            <div className="bg-surface rounded-[20px] p-4 md:p-5">
-              <p className="text-xs font-medium text-gray-500 mb-3">
-                {L("Готовый набор", "Tayyor toʻplam", "Ready-made set")}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {API_BUNDLES.map((b) => {
+        <div className="grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
+          <div className="bg-surface rounded-[20px] p-5 md:p-6 space-y-8">
+            <CalcStep n={1} title={L("Возьмите готовый набор", "Tayyor toʻplamni oling", "Pick a ready-made set")}>
+              <div className="grid sm:grid-cols-2 gap-2">
+                {presets.map((b) => {
                   const on = active?.code === b.code;
                   return (
-                    <button
-                      key={b.code}
-                      type="button"
-                      onClick={() => applyBundle(b.code)}
-                      className={`h-9 px-3 rounded-[12px] text-sm font-medium transition-colors ${
-                        on ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-800 hover:bg-gray-200"
-                      }`}
-                    >
-                      {apiBundleName(b.code, L)}
-                      <span className={`ml-2 tabular ${on ? "text-blue-100" : "text-gray-500"}`}>
-                        {formatSum(b.price, locale)}
+                    <button key={b.code} type="button" aria-pressed={on} onClick={() => applyBundle(b.code)} className={`${tile(on)} flex flex-col`}>
+                      <span className="w-full flex items-baseline justify-between gap-3">
+                        <span className="text-sm font-semibold">{apiBundleName(b.code, L)}</span>
+                        <span className="shrink-0 text-sm font-medium tabular">
+                          {formatSum(b.price, locale)} {sum}
+                        </span>
                       </span>
+                      <span className="block mt-1 text-sm text-gray-600">{b.services.map((c) => apiServiceName(c, L)).join(" + ")}</span>
                     </button>
                   );
                 })}
               </div>
-            </div>
+            </CalcStep>
 
-            <div className="bg-surface rounded-[20px] p-4 md:p-5">
-              <p className="text-xs font-medium text-gray-500 mb-3">
-                {L("Услуги", "Xizmatlar", "Services")}
-              </p>
-              <ul className="grid sm:grid-cols-2 gap-2">
+            <CalcStep n={2} title={L("Или соберите свой", "Yoki oʻzingiz yigʻing", "Or build your own")}>
+              <ul className="grid sm:grid-cols-2 sm:auto-rows-fr gap-2">
                 {API_SERVICES.map((s) => {
                   const on = picked.includes(s.code);
                   return (
                     <li key={s.code}>
-                      <button
-                        type="button"
-                        onClick={() => toggle(s.code)}
-                        className={`w-full text-left rounded-[14px] p-3 transition-colors ${
-                          on ? "bg-blue-50 ring-2 ring-blue-600" : "bg-gray-50 hover:bg-gray-100"
-                        }`}
-                      >
-                        <span className="flex items-start justify-between gap-2">
-                          <span>
-                            <span className="block text-sm font-medium">{apiServiceName(s.code, L)}</span>
-                            <span className="block text-xs text-gray-500 mt-0.5">{apiServiceDesc(s.code, L)}</span>
-                            <span className="mt-1.5 inline-flex items-center gap-2 text-xs text-gray-500">
-                              <span className="font-mono">{s.code}</span>
-                              <span>· {apiModeLabel(s.mode, L)}</span>
+                      <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(s.code)} className={`${tile(on)} flex items-start gap-3`}>
+                        <span className={`mt-0.5 w-4 h-4 shrink-0 rounded-[5px] flex items-center justify-center ${on ? "bg-blue-600 text-white" : "bg-surface"}`}>
+                          {on && (
+                            <svg viewBox="0 0 12 12" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                              <path d="M2.5 6.5 5 9l4.5-6" />
+                            </svg>
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-3">
+                            <span className="text-sm font-semibold">{apiServiceName(s.code, L)}</span>
+                            <span className="shrink-0 text-sm font-medium tabular">
+                              {formatSum(s.price, locale)} {sum}
                             </span>
                           </span>
-                          <span className="shrink-0 text-sm font-medium tabular">
-                            {s.addon ? "+" : ""}
-                            {formatSum(s.price, locale)}
-                          </span>
+                          <span className="block mt-1 text-sm text-gray-600">{apiServiceDesc(s.code, L)}</span>
                         </span>
                       </button>
                     </li>
                   );
                 })}
               </ul>
-              <p className="mt-3 text-xs text-gray-500">
-                {L(
-                  `Лимит: ИИ / обход — ${num(API_WORD_LIMITS.fast)} слов; антиплагиат — ${num(API_WORD_LIMITS.plagiarism)}.`,
-                  `Limit: SI / chetlab oʻtish — ${num(API_WORD_LIMITS.fast)} soʻz; antiplagiat — ${num(API_WORD_LIMITS.plagiarism)}.`,
-                  `Limits: AI / bypass — ${num(API_WORD_LIMITS.fast)} words; plagiarism — ${num(API_WORD_LIMITS.plagiarism)}.`,
-                )}
-              </p>
-            </div>
+            </CalcStep>
 
-            <div className="bg-surface rounded-[20px] p-4 md:p-5">
-              <p className="text-xs font-medium text-gray-500 mb-3">
-                {L("Ожидаемый объём в месяц", "Oyiga kutilgan hajm", "Expected monthly volume")}
-              </p>
-              <div className="flex flex-wrap gap-2">
+            <CalcStep n={3} title={L("Сколько запросов в месяц", "Oyiga nechta soʻrov", "Requests per month")}>
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {API_VOLUME_OPTIONS.map((v) => (
                   <button
                     key={v}
                     type="button"
+                    aria-pressed={volume === v}
                     onClick={() => setVolume(v)}
-                    className={`h-9 px-3 rounded-[12px] text-sm tabular transition-colors ${
-                      volume === v ? "bg-gray-900 text-canvas" : "bg-gray-100 text-gray-800 hover:bg-gray-200"
-                    }`}
+                    className={`h-11 rounded-[12px] text-sm font-medium tabular transition-colors ${volume === v ? "bg-blue-100" : "bg-gray-100 hover:bg-gray-200"}`}
                   >
                     {num(v)}
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-xs text-gray-500">
-                {L(
-                  "Не подписка по времени: списывается каждый запрос. Объём нужен, чтобы понять бюджет.",
-                  "Vaqt boʻyicha obuna emas: har soʻrov yechiladi. Hajm byudjetni tushunish uchun.",
-                  "Not a time-based subscription: each request is billed. Volume helps you budget.",
-                )}
-              </p>
-            </div>
+            </CalcStep>
           </div>
 
-          <aside className="lg:sticky lg:top-20 space-y-3">
-            <div className="bg-surface rounded-[20px] p-5">
-              <p className="text-xs text-gray-500">
-                {active
-                  ? L(`Комбо «${apiBundleName(active.code, L)}»`, `«${apiBundleName(active.code, L)}» kombo`, `“${apiBundleName(active.code, L)}” bundle`)
-                  : L("Свой набор", "Oʻzingizning toʻplam", "Custom set")}
+          <aside className="flex flex-col gap-3 min-w-0">
+            <div className="bg-surface rounded-[20px] p-5 md:p-6" aria-live="polite">
+              <h3 className="text-base font-semibold">{L("Примерно в месяц", "Oyiga taxminan", "Estimated per month")}</h3>
+              <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
+                <span className="font-pixel text-[40px] leading-none tabular">{formatSum(monthly, locale)}</span>
+                <span className="text-sm text-gray-600">{sum}</span>
               </p>
-              <p className="mt-2 flex items-baseline gap-1.5">
-                <span className="font-pixel text-[40px] leading-none tabular">{formatSum(perCheck, locale)}</span>
-                <span className="text-sm text-gray-500">
-                  {sum} / {L("запрос", "soʻrov", "request")}
-                </span>
-              </p>
-              <p className="mt-4 text-sm text-gray-600">
-                {num(volume)} {L("запросов/мес", "soʻrov/oy", "requests/mo")} →{" "}
-                <span className="font-medium tabular text-gray-900">
-                  {formatSum(monthly, locale)} {sum}
-                </span>
-              </p>
+              <dl className="mt-5 space-y-2 text-sm">
+                {[
+                  [L("Набор", "Toʻplam", "Set"), active ? apiBundleName(active.code, L) : L("Свой", "Oʻzingizniki", "Custom")],
+                  [L("Один запрос", "Bitta soʻrov", "One request"), `${formatSum(perCheck, locale)} ${sum}`],
+                  [L("Запросов в месяц", "Oyiga soʻrovlar", "Requests per month"), num(volume)],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4">
+                    <dt className="text-gray-600">{k}</dt>
+                    <dd className="font-medium tabular text-right">{v}</dd>
+                  </div>
+                ))}
+              </dl>
               {picked.length === 0 && (
-                <p className="mt-2 text-sm text-amber-700">
+                <p className="mt-4 text-sm text-amber-700">
                   {L("Выберите хотя бы одну услугу", "Kamida bitta xizmatni tanlang", "Pick at least one service")}
                 </p>
               )}
-              <Link
-                href="/login?next=%2Fdeveloper"
-                className="btn btn-primary w-full h-10 mt-5"
-              >
-                {L("Получить ключ", "Kalit olish", "Get a key")}
+              <Link href="/login?next=%2Fdeveloper" className="btn btn-primary w-full h-11 mt-5">
+                {L("Получить API-ключ", "API kalitini olish", "Get an API key")}
               </Link>
-              <p className="mt-3 text-xs text-gray-500 text-center">
-                {limits.api_test_free_checks}{" "}
-                {L("тестовых запросов · работы через API не в базу", "ta test soʻrov · API ishlari bazaga tushmaydi", "test requests · API papers stay out of the database")}
-              </p>
             </div>
 
-            <div className="theme-light bg-[#17181b] text-gray-100 rounded-[20px] p-4 md:p-5 min-w-0">
-              <p className="text-xs text-gray-400 mb-3">
+            <div className="flex-1 flex flex-col bg-[#17181b] text-gray-100 rounded-[20px] p-5 md:p-6 min-w-0">
+              <h3 className="text-base font-semibold">{L("Пример запроса", "Soʻrov namunasi", "Sample request")}</h3>
+              <p className="mt-1 text-sm text-gray-300">
                 {needsAsync
-                  ? L("Пример с вебхуком", "Vebxukli misol", "Example with webhook")
-                  : L("Пример (ответ сразу)", "Misol (javob darhol)", "Example (sync response)")}
+                  ? L("Результат придёт на ваш сервер через вебхук", "Natija vebxuk orqali serveringizga keladi", "The result is sent to your server by webhook")
+                  : L("Результат придёт сразу в ответе", "Natija darhol javobda keladi", "The result comes back in the response")}
               </p>
-              <pre className="text-[12px] leading-5 font-mono whitespace-pre-wrap break-all">{curl}</pre>
-              <a
-                href={`${API_BASE}/docs`}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 inline-block text-xs text-gray-400 hover:text-white"
-              >
-                {L("Полная схема API →", "Toʻliq API sxemasi →", "Full API schema →")}
+              <pre className="mt-4 flex-1 text-[12px] leading-5 font-mono whitespace-pre-wrap break-words">{curl}</pre>
+              <a href={`${API_BASE}/docs`} target="_blank" rel="noreferrer" className="mt-4 self-start text-sm font-medium text-gray-300 hover:text-white">
+                {L("Документация API →", "API hujjatlari →", "API documentation →")}
               </a>
             </div>
           </aside>
@@ -1113,7 +1068,7 @@ export function AboutView() {
                 )}
               </p>
             </div>
-            <div className="theme-light bg-[#17181b] text-white rounded-[15px] p-6 md:p-8 flex flex-col justify-between gap-8">
+            <div className="bg-[#17181b] text-white rounded-[15px] p-6 md:p-8 flex flex-col justify-between gap-8">
               <p className="text-sm text-gray-400">{L("Языки проверки", "Tekshiruv tillari", "Languages we check")}</p>
               <ul className="font-pixel text-[26px] md:text-[30px] leading-[1.25]">
                 <li>Oʻzbek</li>

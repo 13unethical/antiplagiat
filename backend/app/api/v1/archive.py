@@ -5,19 +5,24 @@
   GET    /org/archive/batches
   GET    /org/archive/batches/{id}
   GET    /org/archive/batches/{id}/errors
+  GET    /org/archive/documents            список работ из архивов (CorpusDocument)
+  DELETE /org/archive/documents/{id}       удалить работу из базы сравнения
 
   POST   /admin/archive/batches?org_id=    superadmin
   GET    /admin/archive/batches?org_id=
   GET    /admin/archive/batches/{id}
+  GET    /admin/archive/documents?org_id=
+  DELETE /admin/archive/documents/{id}
 """
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,10 +31,13 @@ from app.api.deps import school_admin_only, superadmin_only
 from app.config import settings
 from app.database import get_db
 from app.models.archive_batch import ArchiveBatch
+from app.models.corpus import CorpusDocument
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.archive_ingest import list_zip_members, process_archive_batch
 from app.services.check_queue import enqueue_archive
+from app.services import corpus as corpus_service
+from app.services import embedder as embedder_service
 
 org_router = APIRouter(prefix="/org/archive", tags=["archive"])
 admin_router = APIRouter(prefix="/admin/archive", tags=["archive-admin"])
@@ -54,9 +62,31 @@ class ArchiveBatchOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class ArchiveDocOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    student_name: Optional[str] = None
+    group_name: Optional[str] = None
+    year: Optional[int] = None
+    work_type: Optional[str] = None
+    word_count: int
+    language: str
+    archive_batch_id: Optional[uuid.UUID] = None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
 class ArchiveErrorOut(BaseModel):
     file: str
     error: str
+
+
+async def _delete_archive_doc(db: AsyncSession, doc: CorpusDocument) -> None:
+    await asyncio.to_thread(corpus_service.delete_document, str(doc.id))
+    await asyncio.to_thread(embedder_service.delete_corpus_doc, str(doc.id))
+    await db.delete(doc)
+    await db.commit()
 
 
 async def _save_upload(upload: UploadFile, dest: Path, max_bytes: int) -> int:
@@ -217,6 +247,50 @@ async def org_batch_errors(
     return [ArchiveErrorOut(file=e.get("file", ""), error=e.get("error", "")) for e in (batch.errors or [])]
 
 
+@org_router.get("/documents", response_model=list[ArchiveDocOut])
+async def org_list_archive_docs(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(200, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(school_admin_only),
+):
+    """Работы из ZIP-архивов своей организации (CorpusDocument.source_type=archive)."""
+    rows = (
+        await db.execute(
+            select(CorpusDocument)
+            .where(
+                CorpusDocument.org_id == current_user.org_id,
+                CorpusDocument.source_type == "archive",
+            )
+            .order_by(CorpusDocument.created_at.desc())
+            .offset(skip)
+            .limit(limit)
+        )
+    ).scalars().all()
+    return [ArchiveDocOut.model_validate(r) for r in rows]
+
+
+@org_router.delete("/documents/{doc_id}", status_code=204)
+async def org_delete_archive_doc(
+    doc_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(school_admin_only),
+):
+    doc = (
+        await db.execute(
+            select(CorpusDocument).where(
+                CorpusDocument.id == doc_id,
+                CorpusDocument.org_id == current_user.org_id,
+                CorpusDocument.source_type == "archive",
+            )
+        )
+    ).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(404, "Document not found")
+    await _delete_archive_doc(db, doc)
+    return Response(status_code=204)
+
+
 @admin_router.post("/batches", response_model=ArchiveBatchOut, status_code=201)
 async def admin_upload_archive(
     background_tasks: BackgroundTasks,
@@ -279,3 +353,46 @@ async def admin_batch_errors(
     if not batch:
         raise HTTPException(404, "Batch not found")
     return [ArchiveErrorOut(file=e.get("file", ""), error=e.get("error", "")) for e in (batch.errors or [])]
+
+
+@admin_router.get("/documents", response_model=list[ArchiveDocOut])
+async def admin_list_archive_docs(
+    org_id: uuid.UUID = Query(...),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(200, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(superadmin_only),
+):
+    rows = (
+        await db.execute(
+            select(CorpusDocument)
+            .where(
+                CorpusDocument.org_id == org_id,
+                CorpusDocument.source_type == "archive",
+            )
+            .order_by(CorpusDocument.created_at.desc())
+            .offset(skip)
+            .limit(limit)
+        )
+    ).scalars().all()
+    return [ArchiveDocOut.model_validate(r) for r in rows]
+
+
+@admin_router.delete("/documents/{doc_id}", status_code=204)
+async def admin_delete_archive_doc(
+    doc_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(superadmin_only),
+):
+    doc = (
+        await db.execute(
+            select(CorpusDocument).where(
+                CorpusDocument.id == doc_id,
+                CorpusDocument.source_type == "archive",
+            )
+        )
+    ).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(404, "Document not found")
+    await _delete_archive_doc(db, doc)
+    return Response(status_code=204)

@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 from hashlib import sha256
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, EmailStr
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -505,8 +505,8 @@ class OrgRepositoryDocOut(BaseModel):
 
 @router.get("/repository", response_model=list[OrgRepositoryDocOut])
 async def list_org_repository(
-    skip: int = 0,
-    limit: int = 100,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(500, ge=1, le=2000),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(school_admin_only),
 ):

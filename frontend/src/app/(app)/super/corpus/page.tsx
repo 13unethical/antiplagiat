@@ -95,7 +95,7 @@ export default function CorpusPage() {
 
   return (
     <>
-      <PageHeader title={t("Корпус антиплагиата")}>
+      <PageHeader title={t("Общая база текстов")}>
         <button onClick={() => setShowAdd(!showAdd)} className="btn btn-primary">
           <Icon name="plus" />
           {t("Добавить документ")}

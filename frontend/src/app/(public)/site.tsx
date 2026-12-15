@@ -10,7 +10,15 @@ import { homeFor } from "../login/auth-flow";
 import { CONTACTS, contactLinks } from "@/lib/contacts";
 import { DEMO } from "@/lib/demo";
 import type { Post } from "@/lib/blog";
-import { useTheme } from "@/lib/theme";
+import { DEFAULT_CONFIG, getPublicConfig, type PublicConfig } from "@/lib/public";
+
+export function useConfig() {
+  const [config, setConfig] = useState<PublicConfig>(DEFAULT_CONFIG);
+  useEffect(() => {
+    getPublicConfig().then(setConfig);
+  }, []);
+  return config;
+}
 
 export function SmoothScroll() {
   useEffect(() => {
@@ -68,7 +76,8 @@ export function SmoothScroll() {
 }
 
 export function SiteHeader() {
-  const { L } = useT();
+  const { L, num } = useT();
+  const weekly = (useConfig().limits ?? DEFAULT_CONFIG.limits!).teacher_free_weekly;
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -85,34 +94,24 @@ export function SiteHeader() {
   }, []);
   useEffect(() => setOpen(false), [pathname]);
 
-  // В тёмной теме над градиентным первым экраном (#hero) шапка прозрачная и светлая
-  const [overDark, setOverDark] = useState(false);
+  // 0 — страница наверху (шапка без фона), 1 — прокрутили на 120px и больше (полный блюр)
+  const [scrollP, setScrollP] = useState(0);
   useEffect(() => {
-    const update = () => {
-      const el = document.getElementById("hero");
-      setOverDark(document.documentElement.classList.contains("dark") && !!el && el.getBoundingClientRect().bottom > 56);
-    };
+    const update = () => setScrollP(Math.min(1, Math.max(0, window.scrollY / 120)));
     update();
     window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    window.addEventListener("markly-theme", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-      window.removeEventListener("markly-theme", update);
-    };
+    return () => window.removeEventListener("scroll", update);
   }, [pathname]);
-  const dark = overDark && !open;
 
   const solutions = [
-    { href: "/universities", label: L("Вузы", "OTMlar", "Universities") },
-    { href: "/schools", label: L("Школы", "Maktablar", "Schools") },
-    { href: "/teachers", label: L("Преподаватели", "Oʻqituvchilar", "Teachers") },
-    { href: "/business", label: L("Бизнес", "Biznes", "Business") },
+    { href: "/universities", label: L("Вузам", "OTMlar uchun", "Universities"), hint: L("Кабинет и своя база работ", "Kabinet va oʻz ishlar bazasi", "A dashboard and your own paper database") },
+    { href: "/schools", label: L("Школам", "Maktablar uchun", "Schools"), hint: L("До 10 учителей", "10 tagacha oʻqituvchi", "Up to 10 teachers") },
+    { href: "/teachers", label: L("Преподавателям", "Oʻqituvchilar uchun", "Teachers"), hint: L(`${num(weekly)} проверок в неделю бесплатно`, `Haftasiga ${num(weekly)} ta tekshiruv bepul`, `${num(weekly)} free checks a week`) },
+    { href: "/business", label: L("Бизнесу", "Biznes uchun", "Business"), hint: L("Проверка текстов через API", "Matnlarni API orqali tekshirish", "Text checks through the API") },
   ];
   const nav = [
     { href: "/", label: L("Проверка", "Tekshiruv", "Check") },
-    { href: "#solutions", label: L("Решения", "Yechimlar", "Solutions") },
+    { href: "#solutions", label: L("Для кого", "Kimlar uchun", "Who it’s for") },
     { href: "/pricing", label: L("Цены", "Narxlar", "Pricing") },
     { href: "/api", label: "API" },
     { href: "/blog", label: L("Блог", "Blog", "Blog") },
@@ -130,16 +129,26 @@ export function SiteHeader() {
   const loginHref = pathname && pathname !== "/" && !pathname.startsWith("/login") ? `/login?next=${encodeURIComponent(pathname)}` : "/login";
   const itemCls = (on: boolean) =>
     `h-9 px-3 inline-flex items-center gap-1 rounded-[12px] text-sm font-medium transition-colors ${
-      dark
-        ? on ? "bg-white/15 text-white" : "text-white/70 hover:text-white hover:bg-white/10"
-        : on ? "bg-gray-200 text-gray-900" : "text-gray-600 hover:text-gray-900 hover:bg-gray-200/60"
+      on ? "bg-gray-200 text-gray-900" : "text-gray-600 hover:text-gray-900 hover:bg-gray-200/60"
     }`;
 
   return (
-    <header className={`sticky top-0 z-30 transition-colors duration-200 ${dark ? "bg-[#07080d]/25 backdrop-blur-xl" : "bg-canvas/90 backdrop-blur"}`}>
+    <header
+      className={`sticky top-0 z-30 transition-colors duration-200 ${open ? "bg-canvas" : ""}`}
+      style={
+        open
+          ? undefined
+          : {
+              // Наверху страницы шапка без фона, при прокрутке фон и блюр появляются плавно
+              backgroundColor: `rgb(var(--canvas) / ${0.9 * scrollP})`,
+              backdropFilter: scrollP > 0 ? `blur(${12 * scrollP}px)` : undefined,
+              WebkitBackdropFilter: scrollP > 0 ? `blur(${12 * scrollP}px)` : undefined,
+            }
+      }
+    >
       <div className="max-w-6xl mx-auto h-14 px-4 flex lg:grid lg:grid-cols-[1fr_auto_1fr] items-center gap-6">
         <Link href="/" aria-label="Markly" className="shrink-0 justify-self-start">
-          <Logo className={`h-7 transition-[filter] ${dark ? "brightness-0 invert" : ""}`} />
+          <Logo className="h-7" />
         </Link>
         <nav className="hidden lg:flex items-center gap-1">
           {nav.map((n) =>
@@ -157,15 +166,17 @@ export function SiteHeader() {
                 </button>
                 {solOpen && (
                   <div role="menu" className="absolute left-0 top-full pt-1.5 z-40">
-                    <div className="min-w-[200px] p-1.5 bg-surface rounded-2xl shadow-[0_0_0_1px_rgba(24,24,27,0.05),0_8px_24px_rgba(24,24,27,0.10)]">
+                    <div className="w-[280px] p-1.5 bg-surface rounded-2xl shadow-[0_0_0_1px_rgba(24,24,27,0.05),0_8px_24px_rgba(24,24,27,0.10)]">
                       {solutions.map((x) => (
                         <Link
                           key={x.href}
                           href={x.href}
                           role="menuitem"
-                          className={`flex h-9 items-center px-3 rounded-[10px] text-sm text-gray-800 hover:bg-gray-100 ${pathname.startsWith(x.href) ? "font-semibold" : ""}`}
+                          aria-current={pathname.startsWith(x.href) ? "page" : undefined}
+                          className={`block px-3 py-2 rounded-[10px] transition-colors ${pathname.startsWith(x.href) ? "bg-gray-100" : "hover:bg-gray-100"}`}
                         >
-                          {x.label}
+                          <span className="block text-sm font-medium text-gray-900">{x.label}</span>
+                          <span className="block mt-0.5 text-xs text-gray-500">{x.hint}</span>
                         </Link>
                       ))}
                     </div>
@@ -180,28 +191,22 @@ export function SiteHeader() {
           )}
         </nav>
         <div className="ml-auto justify-self-end flex items-center gap-2">
-          <ThemeSwitch className="hidden sm:flex" dark={dark} />
-          <LangSwitch className="hidden sm:block" dark={dark} />
+          <LangSwitch className="hidden sm:block" />
           {user ? (
             <Link href={homeFor(user)} className="btn btn-primary">
               {L("Кабинет", "Kabinet", "Dashboard")}
             </Link>
           ) : (
-            <>
-              <Link href={loginHref} className={`btn ${dark ? "bg-white/10 text-white hover:bg-white/15" : "btn-secondary"}`}>
-                {L("Войти", "Kirish", "Sign in")}
-              </Link>
-              <Link href="/#check" className="btn btn-primary hidden sm:inline-flex">
-                {L("Проверить бесплатно", "Bepul tekshirish", "Check for free")}
-              </Link>
-            </>
+            <Link href={loginHref} className="btn btn-primary">
+              {L("Войти", "Kirish", "Sign in")}
+            </Link>
           )}
           <button
             type="button"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
             aria-label={L("Меню", "Menyu", "Menu")}
-            className={`lg:hidden p-2 -mr-2 ${dark ? "text-white" : "text-gray-700"}`}
+            className="lg:hidden p-2 -mr-2 text-gray-700"
           >
             <Icon name={open ? "close" : "menu"} />
           </button>
@@ -216,8 +221,9 @@ export function SiteHeader() {
                   <p className="h-10 flex items-center text-base text-gray-500">{n.label}</p>
                   <div className="grid pl-3 border-l ml-1">
                     {solutions.map((x) => (
-                      <Link key={x.href} href={x.href} className={`h-10 flex items-center text-base ${pathname.startsWith(x.href) ? "font-semibold" : "text-gray-700"}`}>
-                        {x.label}
+                      <Link key={x.href} href={x.href} className="block py-2">
+                        <span className={`block text-base ${pathname.startsWith(x.href) ? "font-semibold" : "text-gray-700"}`}>{x.label}</span>
+                        <span className="block text-sm text-gray-500">{x.hint}</span>
                       </Link>
                     ))}
                   </div>
@@ -228,14 +234,8 @@ export function SiteHeader() {
                 </Link>
               ),
             )}
-            {!user && (
-              <Link href="/#check" className="btn btn-primary mt-2 h-10 justify-center">
-                {L("Проверить бесплатно", "Bepul tekshirish", "Check for free")}
-              </Link>
-            )}
           </nav>
           <div className="sm:hidden flex gap-2">
-            <ThemeSwitch />
             <LangSwitch className="flex-1" />
           </div>
         </div>
@@ -259,10 +259,10 @@ export function SiteFooter() {
     {
       title: L("Для кого", "Kimlar uchun", "Who it’s for"),
       links: [
-        ["/universities", L("Вузы", "OTMlar", "Universities")],
-        ["/schools", L("Школы", "Maktablar", "Schools")],
-        ["/teachers", L("Преподаватели", "Oʻqituvchilar", "Teachers")],
-        ["/business", L("Бизнес", "Biznes", "Business")],
+        ["/universities", L("Вузам", "OTMlar uchun", "Universities")],
+        ["/schools", L("Школам", "Maktablar uchun", "Schools")],
+        ["/teachers", L("Преподавателям", "Oʻqituvchilar uchun", "Teachers")],
+        ["/business", L("Бизнесу", "Biznes uchun", "Business")],
       ],
     },
     {
@@ -288,7 +288,7 @@ export function SiteFooter() {
     ["Email", CONTACTS.email, contactLinks.email],
   ];
   return (
-    <footer className="theme-light bg-[#17181b] text-gray-300 overflow-hidden">
+    <footer className="bg-[#17181b] text-gray-300 overflow-hidden">
       <div className="max-w-6xl mx-auto px-4 pt-14 md:pt-20 grid gap-10 md:grid-cols-[1.3fr_2fr]">
         <div className="space-y-4">
           <Link href="/" aria-label="Markly" className="inline-block">
@@ -384,7 +384,7 @@ export function BlogCard({ post, dark = false }: { post: Post; dark?: boolean })
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className={`group flex flex-col p-2 rounded-[20px] transition-[box-shadow,background-color] ${dark ? "theme-light bg-[#17181b] text-white" : "bg-surface hover:shadow-[0_8px_32px_rgba(24,24,27,0.08)]"}`}
+      className={`group flex flex-col p-2 rounded-[20px] transition-[box-shadow,background-color] ${dark ? "bg-[#17181b] text-white" : "bg-surface hover:shadow-[0_8px_32px_rgba(24,24,27,0.08)]"}`}
     >
       <div className={`relative aspect-[16/10] rounded-[14px] overflow-hidden grid place-items-center ${dark ? "bg-white/[0.06]" : "bg-gray-100"}`}>
         <span className={`h-6 px-2.5 inline-flex items-center rounded-full text-xs font-medium absolute top-3 left-3 ${dark ? "bg-surface text-gray-900" : "bg-surface text-gray-700"}`}>
@@ -402,54 +402,5 @@ export function BlogCard({ post, dark = false }: { post: Post; dark?: boolean })
         </p>
       </div>
     </Link>
-  );
-}
-
-function ThemeSwitch({ className = "", dark = false }: { className?: string; dark?: boolean }) {
-  const { L } = useT();
-  const [theme, setTheme] = useTheme();
-  const opts = [
-    {
-      key: "light" as const,
-      label: L("Светлая тема", "Yorugʻ mavzu", "Light theme"),
-      icon: (
-        <>
-          <circle cx="12" cy="12" r="4" />
-          <path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
-        </>
-      ),
-    },
-    {
-      key: "dark" as const,
-      label: L("Тёмная тема", "Qorongʻi mavzu", "Dark theme"),
-      icon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />,
-    },
-  ];
-  return (
-    <div role="radiogroup" aria-label={L("Тема", "Mavzu", "Theme")} className={`h-9 p-0.5 items-center rounded-[12px] ${dark ? "bg-white/10" : "bg-gray-200/70"} ${className.includes("flex") ? "" : "flex"} ${className}`}>
-      {opts.map((o) => {
-        const on = theme === o.key;
-        return (
-          <button
-            key={o.key}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            aria-label={o.label}
-            title={o.label}
-            onClick={() => setTheme(o.key)}
-            className={`w-8 h-8 grid place-items-center rounded-[10px] transition-colors ${
-              dark
-                ? on ? "bg-white/20 text-white" : "text-white/60 hover:text-white"
-                : on ? "bg-surface text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"
-            }`}
-          >
-            <svg viewBox="0 0 24 24" width={16} height={16} aria-hidden fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-              {o.icon}
-            </svg>
-          </button>
-        );
-      })}
-    </div>
   );
 }

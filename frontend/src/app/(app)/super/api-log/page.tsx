@@ -50,7 +50,7 @@ export default function ApiLogPage() {
 
   return (
     <>
-      <PageHeader title={t("API и журнал запросов")} />
+      <PageHeader title={t("Запросы к API")} />
       <Stats
         items={[
           { label: t("Запросы"), value: stats?.requests_today ?? "—", note: t("сегодня, по ключам школ") },

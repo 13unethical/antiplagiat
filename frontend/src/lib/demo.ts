@@ -187,6 +187,34 @@ const demoAudit = [
   { id: "a2", user_id: "u1", action: "create_organization", resource_type: "organization", resource_id: "o2a2b3c4d5", details: { name: "Самаркандский лицей" }, created_at: ago(70) },
 ];
 
+// Загрузки ZIP-архивов в базу работ; та, что в обработке, продвигается при каждом запросе списка
+const demoBatches = [
+  { id: "b1", org_id: "o1", status: "processing", original_zip_name: "Дипломы 2026.zip", total_files: 640, processed_files: 210, skipped_duplicates: 8, error_count: 0, error_message: null, created_at: ago(0.2), completed_at: null as string | null },
+  { id: "b2", org_id: "o1", status: "done", original_zip_name: "Курсовые ФК 2024–2025.zip", total_files: 412, processed_files: 398, skipped_duplicates: 11, error_count: 3, error_message: null, created_at: ago(190), completed_at: ago(189) as string | null },
+];
+
+function demoArchive(p: string, method: string, payload: Record<string, unknown>): unknown {
+  if (p.endsWith("/errors"))
+    return [
+      { file: "ФК-21/Отчёт по практике.pdf", error: "Файл защищён паролем" },
+      { file: "ФК-21/Курсовая_финал.docx", error: "Файл повреждён" },
+      { file: "ФК-22/Скан титула.pdf", error: "В файле нет текста" },
+    ];
+  if (method === "POST") {
+    const created = { ...demoBatches[0], id: rndId("b-"), status: "pending", original_zip_name: (payload.name as string) || "archive.zip", total_files: 120, processed_files: 0, skipped_duplicates: 0, created_at: new Date().toISOString(), completed_at: null };
+    demoBatches.unshift(created);
+    return created;
+  }
+  const snapshot = demoBatches.map((b) => ({ ...b }));
+  demoBatches.forEach((b) => {
+    if (b.status === "done") return;
+    b.status = "processing";
+    b.processed_files = Math.min(b.total_files - b.skipped_duplicates, b.processed_files + 40);
+    if (b.processed_files + b.skipped_duplicates >= b.total_files) b.status = "done";
+  });
+  return snapshot;
+}
+
 const demoAdmin: Record<string, unknown> = {
   "/api/v1/org/stats": { ...demoSeats, monthly_quota: 1000, checks_this_month: 12, flagged_this_month: 2 },
   "/api/v1/org/teachers": demoTeachers,
@@ -217,6 +245,15 @@ const demoAdmin: Record<string, unknown> = {
     { id: "l2", org_name: "Самаркандский лицей", key_prefix: "sk-demo", method: "GET", path: "/api/v1/checks/demo-1", status_code: 404, response_ms: 38, created_at: ago(2) },
     { id: "l3", org_name: "Школа № 14, Ташкент", key_prefix: "sk-demo", method: "POST", path: "/api/v1/checks", status_code: 429, response_ms: 102, created_at: ago(3) },
   ],
+  "/api/v1/admin/costs": {
+    period: "month", from: ago(360), to: ago(0),
+    prices: { brave_query_usd: 0.005, serper_query_usd: 0.001, docmaxxing_window_usd: 0 },
+    platform: { checks: 12, cost_usd: 0.31, brave_queries: 26, serper_queries: 180, brave_cache_hits: 9, docmaxxing_windows: 0, avg_total_ms: 41200, avg_cost_usd: 0.0258, avg_checks_per_student: 1.4 },
+    organizations: [
+      { org_id: "o1", org_name: "Школа № 14, Ташкент", checks: 8, cost_usd: 0.21, brave_queries: 18, serper_queries: 120, brave_cache_hits: 6, docmaxxing_windows: 0, avg_total_ms: 39800, avg_cost_usd: 0.0263, avg_checks_per_student: 1.6 },
+      { org_id: "o2", org_name: "Самаркандский лицей", checks: 4, cost_usd: 0.1, brave_queries: 8, serper_queries: 60, brave_cache_hits: 3, docmaxxing_windows: 0, avg_total_ms: 44000, avg_cost_usd: 0.025, avg_checks_per_student: 1 },
+    ],
+  },
   "/api/v1/admin/status": {
     checked_at: new Date().toISOString(),
     services: [
@@ -253,6 +290,7 @@ export function demoData(path: string, method = "GET", body?: string): unknown {
   if (p === "/api/v1/auth/me/stats")
     return { checks_this_month: 12, quota_limit: 1000, personal_quota: null, total_checks: 48 };
   if (p === "/api/v1/org/settings") return orgSettings;
+  if (/^\/api\/v1\/(org|admin)\/archive\/batches/.test(p)) return demoArchive(p, method, payload);
   if (p in demoAdmin && method === "GET") return demoAdmin[p];
   if (/^\/api\/v1\/admin\/organizations\/[^/]+$/.test(p) && method === "PATCH")
     return { ...demoOrgs.find((o) => p.endsWith(`/${o.id}`)), ...payload };
@@ -269,6 +307,8 @@ export function demoData(path: string, method = "GET", body?: string): unknown {
   if (p === "/api/v1/org/checks") return sampleChecks.map((c) => ({ ...c, teacher_email: "n.karimova@school.uz" }));
   if (p === "/api/v1/org/api-key/rotate")
     return { ...demoKey, created_at: new Date().toISOString(), raw_key: "demo-key-not-real" };
+  if (/^\/api\/v1\/invitations\/[^/]+$/.test(p) && method === "GET")
+    return { id: "inv1", email: "teacher@school.uz", role: "teacher", status: "pending", expires_at: ago(-72) };
   if (/\/invitations$/.test(p) && method === "POST") return { token: "demo-invite" };
   if (p === "/api/v1/groups") {
     if (method === "POST")

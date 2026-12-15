@@ -515,7 +515,7 @@ export default function NewCheckPage() {
     <>
       <PageHeader title={t("Новая проверка")} />
       {me?.role === "teacher" && !me.org_id && me.verification_status !== "verified" && (
-        <div role="alert" className="mx-4 md:mx-6 my-4 px-4 py-3 rounded-lg border border-amber-200 bg-amber-50 text-sm text-amber-900">
+        <div role="alert" className="mx-4 md:mx-6 my-4 px-4 py-3 rounded-lg bg-amber-50 text-sm text-amber-900">
           {t("Подтвердите статус преподавателя, чтобы проверять работы")} —{" "}
           <Link href="/teacher" className="link">{t("Мой статус")}</Link>
         </div>
@@ -565,9 +565,9 @@ export default function NewCheckPage() {
             setDragOver(false);
             addFiles(e.dataTransfer.files);
           }}
-          className={`mt-4 border border-dashed rounded-xl text-center transition-colors ${
+          className={`mt-4 rounded-xl text-center transition-colors ${
             items.length > 0 ? "p-4" : "p-10"
-          } ${dragOver ? "border-blue-500 bg-blue-50" : "border-gray-300 bg-gray-50"}`}
+          } ${dragOver ? "bg-blue-100" : "bg-gray-100"}`}
         >
           {items.length === 0 && (
             <p className="font-medium text-sm text-gray-800 mb-3 flex flex-col items-center gap-3">
@@ -630,7 +630,7 @@ export default function NewCheckPage() {
       )}
 
       {rejected.length > 0 && (
-        <div role="alert" className="mt-3 bg-red-50 border border-red-200 text-red-800 text-sm px-4 py-3 rounded-lg">
+        <div role="alert" className="mt-3 bg-red-50 text-red-800 text-sm px-4 py-3 rounded-lg">
           <p className="font-medium">{t("Не добавлено: {n}", { n: rejected.length })}</p>
           <ul className="mt-1">
             {rejected.map((r, i) => (
@@ -831,7 +831,7 @@ export default function NewCheckPage() {
             <input type="checkbox" checked={saveToRepo} onChange={(e) => setSaveToRepo(e.target.checked)} />
             {me?.role === "teacher" && !me.org_id
               ? t("Добавить в базу сравнения (только с согласия студента)")
-              : single ? t("Сохранить работу в репозиторий школы для будущих сравнений") : t("Сохранить работы в репозиторий школы для будущих сравнений")}
+              : single ? t("Сохранить работу в базу для будущих сравнений") : t("Сохранить работы в базу для будущих сравнений")}
           </label>
         )}
       </div>

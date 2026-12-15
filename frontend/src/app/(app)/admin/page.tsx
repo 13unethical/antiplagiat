@@ -65,14 +65,14 @@ export default function AdminOverviewPage() {
     <>
       <PageHeader title={t("Обзор школы")} />
       {warn === "expired" && (
-        <div className="mx-4 md:mx-6 mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div className="mx-4 md:mx-6 mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
           {t("Срок подписки истёк")}
           {stats?.valid_until ? ` (${stats.valid_until}).` : "."}{" "}
           {t("Новые проверки недоступны. Обратитесь в поддержку Markly.")}
         </div>
       )}
       {warn === "expires_soon" && (
-        <div className="mx-4 md:mx-6 mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="mx-4 md:mx-6 mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {t("Подписка заканчивается через {n} дн.", { n: stats?.days_until_expiry ?? 0 })}
           {stats?.valid_until ? ` (${stats.valid_until}).` : "."}{" "}
           {t("Продлите тариф, чтобы проверки не остановились.")}
@@ -90,7 +90,7 @@ export default function AdminOverviewPage() {
             value: stats ? <>{stats.checks_this_month} <span className="text-base font-normal text-gray-500">{t("из {n}", { n: num(stats.monthly_quota) })}</span></> : "—",
             note: stats && t("осталось {n}", { n: num(stats.monthly_quota - stats.checks_this_month) }),
           },
-          { label: t("Работ в репозитории"), value: repoTotal ?? "—", note: t("база для сравнения") },
+          { label: t("Работ в базе"), value: repoTotal ?? "—", note: t("база для сравнения") },
           { label: t("Попытки обхода"), value: stats ? stats.flagged_this_month : "—", note: t("работ за месяц") },
         ]}
       />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { getUser, clearAuth } from "@/lib/auth";
@@ -137,10 +137,6 @@ function AccountMenu({ user }: { user: AuthUser }) {
     <div ref={rootRef} className="relative p-2">
       {open && (
         <div className="absolute inset-x-2 bottom-full max-h-[70dvh] overflow-y-auto p-1.5 bg-surface rounded-2xl shadow-[0_0_0_1px_rgba(24,24,27,0.05),0_2px_4px_rgba(24,24,27,0.03),0_8px_16px_rgba(24,24,27,0.04),0_24px_48px_rgba(24,24,27,0.08)]">
-          <Link href="/settings" onClick={() => setOpen(false)} className={row}>
-            <Icon name="settings" className="text-gray-500" />
-            {t("Настройки")}
-          </Link>
           <Link href="/" className={row}>
             <Icon name="home" className="text-gray-500" />
             {t("На сайт")}
@@ -161,7 +157,7 @@ function AccountMenu({ user }: { user: AuthUser }) {
 
           {DEMO && (
             <div className="my-1 py-1 border-y">
-              <p className="px-2.5 py-1 text-xs text-gray-500">{t("Войти как")}</p>
+              <p className="px-2.5 py-1 text-xs text-gray-500">{t("Посмотреть сайт как")}</p>
               {DEMO_PRESETS.map((p) => (
                 <button
                   key={p.key}
@@ -173,9 +169,12 @@ function AccountMenu({ user }: { user: AuthUser }) {
                     window.location.href = p.home;
                   }}
                   aria-current={p.user.id === user.id ? "true" : undefined}
-                  className={`${row} ${p.user.id === user.id ? "font-medium" : ""}`}
+                  className={`${row} py-1.5 ${p.user.id === user.id ? "bg-gray-100" : ""}`}
                 >
-                  <span className="flex-1">{t(p.label)}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-medium leading-5">{t(p.label)}</span>
+                    <span className="block text-xs leading-4 text-gray-500">{t(p.hint)}</span>
+                  </span>
                   {p.user.id === user.id && <Icon name="check" className="text-green-600" />}
                 </button>
               ))}
@@ -258,7 +257,7 @@ function AccountMenu({ user }: { user: AuthUser }) {
   );
 }
 
-type NavItem = { href: string; label: string; icon: IconName; soon?: boolean };
+type NavItem = { href: string; label: string; icon: IconName; soon?: boolean; group?: string };
 
 const NAV: Record<AuthUser["role"], NavItem[]> = {
   user: [
@@ -277,29 +276,29 @@ const NAV: Record<AuthUser["role"], NavItem[]> = {
     { href: "/admin", label: "Обзор школы", icon: "grid" },
     { href: "/admin/teachers", label: "Учителя", icon: "users" },
     { href: "/admin/checks", label: "Все проверки школы", icon: "clock" },
-    { href: "/admin/repository", label: "Репозиторий работ", icon: "library" },
-    { href: "/admin/archive", label: "Архив работ вуза", icon: "library" },
+    { href: "/admin/repository", label: "База работ", icon: "library" },
     { href: "/admin/api-keys", label: "API-ключи", icon: "key" },
     { href: "/settings", label: "Настройки", icon: "settings" },
   ],
   superadmin: [
     { href: "/super", label: "Обзор", icon: "grid" },
     { href: "/super/analytics", label: "Аналитика", icon: "activity" },
-    { href: "/super/verifications", label: "Подтверждение преподавателей", icon: "shield" },
-    { href: "/super/payments", label: "Платежи и продажи", icon: "plans" },
-    { href: "/super/leads", label: "Заявки", icon: "question" },
-    { href: "/super/schools", label: "Школы и админы", icon: "school" },
-    { href: "/super/corpus", label: "Корпус антиплагиата", icon: "library" },
-    { href: "/super/archive", label: "Архив работ вуза", icon: "library" },
-    { href: "/super/plans", label: "Тарифы и лимиты", icon: "plans" },
+    { href: "/super/leads", label: "Заявки", icon: "question", group: "Клиенты" },
+    { href: "/super/schools", label: "Школы и вузы", icon: "school" },
+    { href: "/super/verifications", label: "Преподаватели", icon: "shield" },
+    { href: "/super/payments", label: "Платежи", icon: "plans", group: "Деньги" },
+    { href: "/super/plans", label: "Тарифы", icon: "plans" },
     { href: "/super/costs", label: "Расходы", icon: "plans" },
-    { href: "/super/flagged", label: "Попытки обхода", icon: "flag" },
+    { href: "/super/flagged", label: "Попытки обхода", icon: "flag", group: "Проверки" },
     { href: "/super/disputes", label: "Спорные результаты", icon: "question" },
-    { href: "/super/models", label: "Модели детектора", icon: "cpu" },
-    { href: "/super/audit", label: "Аудит действий", icon: "audit" },
-    { href: "/super/api-log", label: "API и журнал запросов", icon: "server" },
+    { href: "/super/corpus", label: "Общая база текстов", icon: "library", group: "С чем сравниваем" },
+    { href: "/super/archive", label: "Работы вузов", icon: "library" },
+    { href: "/super/index", label: "Индекс веб-страниц", icon: "server" },
+    { href: "/super/models", label: "Модели ИИ-детектора", icon: "cpu", group: "Система" },
+    { href: "/super/api-log", label: "Запросы к API", icon: "server" },
+    { href: "/super/audit", label: "Журнал действий", icon: "audit" },
     { href: "/super/status", label: "Состояние системы", icon: "activity" },
-    { href: "/super/index", label: "Собственный индекс", icon: "server" },
+    { href: "/settings", label: "Настройки", icon: "settings" },
   ],
 };
 
@@ -383,10 +382,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </Link>
 
         <nav className="flex-1 px-2 py-2 md:pt-0 space-y-0.5 overflow-y-auto">
-          {nav.map((item) =>
-            item.soon ? (
+          {nav.map((item) => (
+            <Fragment key={item.href}>
+            {item.group && <p className="px-2 pt-4 pb-1 text-xs text-gray-500">{t(item.group)}</p>}
+            {item.soon ? (
               <span
-                key={item.href}
                 className="flex items-center gap-2.5 h-8 px-2 text-sm text-gray-400 cursor-not-allowed select-none"
               >
                 <Icon name={item.icon} />
@@ -394,7 +394,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               </span>
             ) : (
               <Link
-                key={item.href}
                 href={item.href}
                 aria-current={isActive(item.href) ? "page" : undefined}
                 className={`flex items-center gap-2.5 h-8 px-2 rounded-lg text-sm font-medium transition-colors ${
@@ -406,8 +405,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <Icon name={item.icon} className={isActive(item.href) ? "text-gray-800" : "text-gray-500"} />
                 {t(item.label)}
               </Link>
-            )
-          )}
+            )}
+            </Fragment>
+          ))}
         </nav>
 
         <div className="px-4 pt-2">

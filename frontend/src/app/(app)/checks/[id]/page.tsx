@@ -106,9 +106,9 @@ const FLAG_HOW: Record<string, string> = {
 };
 
 const SEVERITY_STYLES: Record<string, string> = {
-  high: "bg-red-50 border-red-200 text-red-700",
-  medium: "bg-yellow-50 border-yellow-200 text-yellow-700",
-  low: "bg-gray-50 border-gray-200 text-gray-600",
+  high: "bg-red-50 text-red-700",
+  medium: "bg-yellow-50 text-yellow-700",
+  low: "bg-gray-50 text-gray-600",
 };
 
 const SEVERITY_LABELS: Record<string, string> = {
@@ -316,7 +316,7 @@ function TextView({
         {cur === "ai" ? (
           <>
             <p className="inline-flex items-center gap-1.5 mb-3 text-xs text-gray-500">
-              <span className="w-3 h-3 rounded-[3px] bg-[#D6E4FF] border border-[#b6c8f0]" />
+              <span className="w-3 h-3 rounded-[3px] bg-[#D6E4FF]" />
               {L("Похоже на ИИ", "SI ga oʻxshaydi", "Looks like AI")}
             </p>
             <div className="max-h-[560px] overflow-y-auto rounded-[12px] bg-gray-50 p-4">
@@ -399,7 +399,7 @@ export default function CheckDetailPage() {
         >
           ← {t("Назад")}
         </button>
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
+        <div className="bg-red-50 text-red-700 px-4 py-3 rounded-xl text-sm">
           {error}
         </div>
       </div>
@@ -443,7 +443,7 @@ export default function CheckDetailPage() {
       </PageHeader>
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6">
       {(check.report_version ?? 1) > 1 && check.report_updated_at && (
-        <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+        <div className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-900">
           <p className="font-medium">
             {t("Отчёт обновлён {date}: добавлены результаты веб-поиска", {
               date: date(check.report_updated_at, { day: "2-digit", month: "2-digit", year: "numeric" }),
@@ -456,7 +456,7 @@ export default function CheckDetailPage() {
         </div>
       )}
       {(check.web_search_status === "deferred" || check.web_search_status === "deferred_processing") ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <p className="font-medium">{t("Веб-поиск будет добавлен позже")}</p>
           <p className="mt-0.5">
             {t(
@@ -465,7 +465,7 @@ export default function CheckDetailPage() {
           </p>
         </div>
       ) : check.web_search_status === "unavailable" || check.web_search_status === "quota" ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-900">
           <p className="font-medium">{t("Поиск в интернете не выполнен")}</p>
           <p className="mt-0.5">
             {check.web_search_note ||
@@ -475,7 +475,7 @@ export default function CheckDetailPage() {
           </p>
         </div>
       ) : check.web_search_note ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {check.web_search_note}
         </div>
       ) : null}
@@ -533,7 +533,7 @@ export default function CheckDetailPage() {
         </div>
 
         {check.status === "failed" && check.error_message && (
-          <div className="mt-3 bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 rounded-lg">
+          <div className="mt-3 bg-red-50 text-red-700 text-sm px-3 py-2 rounded-lg">
             {check.error_message}
           </div>
         )}
@@ -646,7 +646,7 @@ export default function CheckDetailPage() {
 
           {/* MT flag */}
           {check.mt_flag && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800 space-y-1">
+            <div className="bg-amber-50 rounded-xl px-4 py-3 text-sm text-amber-800 space-y-1">
               <p>
                 <span className="font-medium">{t("Вероятно машинный перевод")}</span>
                 {" — "}
@@ -660,7 +660,7 @@ export default function CheckDetailPage() {
 
           {/* Stylometry alert */}
           {check.stylometry_score !== null && check.stylometry_score < 0.45 && (
-            <div className="bg-orange-50 border border-orange-200 rounded-xl px-4 py-3 text-sm text-orange-800">
+            <div className="bg-orange-50 rounded-xl px-4 py-3 text-sm text-orange-800">
               <span className="font-medium">{t("Стиль отличается от предыдущих работ")}</span>
               {" — "}
               {t("коэффициент похожести {pct}%. Возможно, текст написан другим автором.", { pct: (check.stylometry_score * 100).toFixed(0) })}
@@ -671,7 +671,7 @@ export default function CheckDetailPage() {
 
       {/* Excluded sources banner */}
       {excludedSources.length > 0 && (
-        <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3 text-sm text-green-800">
+        <div className="bg-green-50 rounded-xl px-4 py-3 text-sm text-green-800">
           <span className="font-medium">{t("Исключено источников: {n}.", { n: excludedSources.length })}</span>
           {recalcSim !== null && ` ${t("Пересчитанный процент совпадений: {pct}%.", { pct: pctHeadline(recalcSim) })}`}
         </div>
@@ -741,12 +741,12 @@ export default function CheckDetailPage() {
                   className={`border rounded-lg p-3 cursor-pointer transition-colors ${
                     isActive
                       ? m.match_kind === "exact"
-                        ? "bg-red-50 border-red-300"
+                        ? "bg-red-50 border-transparent"
                         : m.match_kind === "cross_lingual"
-                        ? "bg-purple-50 border-purple-300"
+                        ? "bg-purple-50 border-transparent"
                         : m.match_kind === "web"
-                        ? "bg-orange-50 border-orange-300"
-                        : "bg-yellow-50 border-yellow-300"
+                        ? "bg-orange-50 border-transparent"
+                        : "bg-yellow-50 border-transparent"
                       : "hover:bg-gray-50 border-gray-100"
                   }`}
                 >
@@ -786,7 +786,7 @@ export default function CheckDetailPage() {
                       </span>
                     </div>
                   </div>
-                  <p className="mt-2 text-xs text-gray-600 bg-surface rounded px-2 py-1.5 border border-gray-100 line-clamp-2">
+                  <p className={`mt-2 text-xs text-gray-600 rounded px-2 py-1.5 line-clamp-2 ${isActive ? "bg-surface" : "bg-gray-100"}`}>
                     «{m.matched_text}»
                   </p>
                   {!excludedSources.includes(m.source_title) ? (
@@ -840,8 +840,8 @@ export default function CheckDetailPage() {
             {check.flags.map((flag) => (
               <div
                 key={flag.id}
-                className={`border rounded-lg p-3 ${
-                  SEVERITY_STYLES[flag.severity] ?? "bg-gray-50 border-gray-200"
+                className={`rounded-lg p-3 ${
+                  SEVERITY_STYLES[flag.severity] ?? "bg-gray-50"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -891,7 +891,7 @@ function FlagDetails({
             <code
               key={i}
               title={t("позиция {n}", { n: ex.position })}
-              className="bg-surface bg-opacity-60 px-1.5 py-0.5 rounded border border-current border-opacity-20"
+              className="bg-surface bg-opacity-60 px-1.5 py-0.5 rounded"
             >
               {ex.word} <span className="opacity-50">· {t("поз. {n}", { n: ex.position })}</span>
             </code>

@@ -131,7 +131,7 @@ export default function GroupsPage() {
       </p>
 
       {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 rounded-lg flex items-center justify-between">
+        <div className="mb-4 bg-red-50 text-red-700 text-sm px-3 py-2 rounded-lg flex items-center justify-between">
           {error}
           <button onClick={() => setError("")} className="ml-3 opacity-50 hover:opacity-100">×</button>
         </div>

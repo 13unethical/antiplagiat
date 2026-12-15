@@ -209,7 +209,7 @@ export default function TeacherPage() {
                   )}
                 </p>
                 {v.status === "pending" ? (
-                  <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                  <p className="text-sm text-amber-800 bg-amber-50 rounded-lg px-3 py-2">
                     {L("Документ на проверке.", "Hujjat tekshiruvda.", "Your document is under review.")}
                   </p>
                 ) : (

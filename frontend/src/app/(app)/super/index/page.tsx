@@ -79,7 +79,7 @@ export default function OwnIndexPage() {
 
   return (
     <>
-      <PageHeader title={t("Собственный индекс")}>
+      <PageHeader title={t("Индекс веб-страниц")}>
         {data?.checked_at && (
           <span className="hidden sm:block text-xs text-gray-500">
             {t("Обновлено в {time}", { time: time(new Date(data.checked_at)) })}

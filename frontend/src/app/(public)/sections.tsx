@@ -21,30 +21,25 @@ export function ReportSample() {
     [L("Заключение", "Xulosa", "Conclusion"), 61],
   ] as const;
   const langs = [
-    ["Oʻzbek (lotin)", L("основной язык, ИИ и антиплагиат", "asosiy til, SI va antiplagiat", "primary language, AI and plagiarism")],
-    ["Русский", L("ИИ и антиплагиат", "SI va antiplagiat", "AI and plagiarism")],
-    ["English", L("ИИ и антиплагиат, отдельная модель", "SI va antiplagiat, alohida model", "AI and plagiarism, separate model")],
+    "Oʻzbek (lotin)",
+    "Русский",
+    "English",
   ];
   const accuracy = [
     L(
-      "Порог ИИ-детектора откалиброван на отложенной выборке узбекских и русских работ так, чтобы ложных обвинений было как можно меньше.",
-      "SI detektori chegarasi oʻzbek va rus ishlarining alohida toʻplamida yolgʻon ayblovlar iloji boricha kam boʻladigan qilib sozlangan.",
-      "The detector threshold is calibrated on a held-out set of Uzbek and Russian papers to keep false accusations as rare as possible.",
+      "Детектор настроен на узбекских и русских работах так, чтобы как можно реже обвинять зря.",
+      "Detektor oʻzbek va rus ishlarida imkon qadar kam nohaq ayblaydigan qilib sozlangan.",
+      "The detector is tuned on Uzbek and Russian papers to keep false accusations as rare as possible.",
     ),
     L(
-      "Мы не обещаем 100%: любой детектор ошибается. Отчёт — повод для разговора, а не приговор.",
-      "Biz 100% vaʼda qilmaymiz: har qanday detektor xato qiladi. Hisobot — hukm emas, suhbat uchun sabab.",
-      "We don’t promise 100%: every detector makes mistakes. A report is a reason to talk, not a verdict.",
+      "Любой детектор ошибается. Отчёт — повод для разговора, а не приговор.",
+      "Har qanday detektor xato qiladi. Hisobot — hukm emas, suhbat uchun sabab.",
+      "Every detector makes mistakes. A report is a reason to talk, not a verdict.",
     ),
     L(
-      "Антиплагиат показывает конкретные источники и фрагменты — каждое совпадение можно проверить глазами.",
-      "Antiplagiat aniq manbalar va boʻlaklarni koʻrsatadi — har bir moslikni oʻz koʻzingiz bilan tekshirish mumkin.",
-      "The plagiarism check shows exact sources and passages, so you can verify every match yourself.",
-    ),
-    L(
-      "Работы, которые вы проверяете сами, никогда не попадают в базу сравнения.",
-      "Oʻzingiz tekshirgan ishlar hech qachon solishtirish bazasiga tushmaydi.",
-      "Papers you check for yourself are never added to the comparison database.",
+      "У каждого совпадения есть источник и фрагмент — их легко проверить самому.",
+      "Har bir moslikning manbasi va parchasi bor — ularni oʻzingiz oson tekshirasiz.",
+      "Every match comes with its source and passage, so you can check it yourself.",
     ),
   ];
   const cardTitle = "text-xl md:text-[22px] leading-tight font-medium tracking-[-0.03em]";
@@ -53,9 +48,9 @@ export function ReportSample() {
       <SectionHead
         title={L("Что внутри полного отчёта", "Toʻliq hisobotda nima bor", "What’s in the full report")}
         lead={L(
-          "Один отчёт — две проверки: откуда взят текст и где он похож на сгенерированный.",
-          "Bitta hisobot — ikki tekshiruv: matn qayerdan olingan va qayerda generatsiyaga oʻxshaydi.",
-          "One report, two checks: where the text came from and where it looks generated.",
+          "Откуда взят текст и какие разделы похожи на ИИ.",
+          "Matn qayerdan olingan va qaysi boʻlimlar SI ga oʻxshaydi.",
+          "Where the text came from and which sections look like AI.",
         )}
       />
       <div className="grid lg:grid-cols-3 gap-3">
@@ -72,7 +67,7 @@ export function ReportSample() {
                   <dd className="mt-1 text-[28px] font-semibold tracking-tight text-amber-700 tabular">18%</dd>
                 </div>
                 <div className="bg-gray-100 rounded-[12px] p-4">
-                  <dt className="text-xs text-gray-500">{L("Признаки ИИ", "SI belgilari", "AI signals")}</dt>
+                  <dt className="text-xs text-gray-500">{L("Похоже на ИИ", "SI ga oʻxshaydi", "Looks like AI")}</dt>
                   <dd className="mt-1 text-[28px] font-semibold tracking-tight text-amber-700 tabular">34%</dd>
                 </div>
               </dl>
@@ -120,18 +115,18 @@ export function ReportSample() {
               </div>
               <p className="text-xs text-gray-500 mt-4">
                 {L(
-                  "Подсветка совпадений по источникам. Флаги обхода (подмена букв, скрытый текст) — отдельным блоком.",
-                  "Mosliklar manbalar boʻyicha belgilanadi. Chetlab oʻtish belgilari (harf almashtirish, yashirin matn) — alohida blokda.",
-                  "Matches are highlighted by source. Bypass flags (swapped letters, hidden text) appear in a separate block.",
+                  "Цвет показывает источник совпадения. Подмену букв и скрытый текст отчёт отмечает отдельно.",
+                  "Rang moslik manbasini koʻrsatadi. Harf almashtirish va yashirin matn hisobotda alohida belgilanadi.",
+                  "The color shows where a match comes from. Swapped letters and hidden text are reported separately.",
                 )}
               </p>
             </div>
           </div>
         </Card>
 
-        <div className="theme-light lg:row-span-2 bg-[#17181b] text-white rounded-[20px] p-6 md:p-8 flex flex-col">
-          <h3 className={cardTitle}>{L("Точность — честно", "Aniqlik — ochiq", "Accuracy, honestly")}</h3>
-          <ul className="mt-5 space-y-4 text-sm leading-6 text-gray-300 flex-1">
+        <div className="lg:row-span-2 bg-[#17181b] text-white rounded-[20px] p-6 md:p-8 flex flex-col">
+          <h3 className={cardTitle}>{L("Насколько это точно", "Bu qanchalik aniq", "How accurate is it")}</h3>
+          <ul className="mt-6 space-y-5 text-base leading-7 text-gray-300 flex-1">
             {accuracy.map((t) => (
               <li key={t} className="flex gap-3">
                 <Icon name="check" className="text-gray-500 mt-1 shrink-0" />
@@ -150,20 +145,16 @@ export function ReportSample() {
               <h3 className={cardTitle}>{L("Языки", "Tillar", "Languages")}</h3>
               <p className="mt-2 text-sm leading-6 text-gray-600">
                 {L(
-                  "Язык определяется автоматически — выбирать ничего не нужно. Смешанные тексты тоже проверяются.",
-                  "Til avtomatik aniqlanadi — hech narsani tanlash shart emas. Aralash matnlar ham tekshiriladi.",
-                  "We detect the language automatically, so there’s nothing to choose. Mixed texts are checked too.",
+                  "ИИ и антиплагиат проверяем на всех трёх. Язык определяем сами, смешанные тексты тоже подходят.",
+                  "Uchala tilda ham SI va antiplagiatni tekshiramiz. Tilni oʻzimiz aniqlaymiz, aralash matnlar ham boʻladi.",
+                  "AI and plagiarism checks work in all three. We detect the language for you, and mixed texts are fine.",
                 )}
               </p>
             </div>
             <ul className="bg-gray-50 rounded-[14px] p-3 md:p-4 space-y-1.5">
-              {langs.map(([name, note], i) => (
-                <li
-                  key={name}
-                  className={`flex items-center justify-between gap-4 px-4 py-3 rounded-[10px] text-sm ${i === 0 ? "bg-gray-900 text-canvas" : "bg-surface"}`}
-                >
-                  <span className="font-medium whitespace-nowrap">{name}</span>
-                  <span className={`text-right text-xs ${i === 0 ? "text-gray-300" : "text-gray-500"}`}>{note}</span>
+              {langs.map((name) => (
+                <li key={name} className="px-4 py-3 rounded-[10px] bg-surface text-sm font-medium">
+                  {name}
                 </li>
               ))}
             </ul>
@@ -174,7 +165,7 @@ export function ReportSample() {
           <div className="bg-gray-50 rounded-[14px] p-5 space-y-2.5">
             <div className="flex items-baseline justify-between text-sm">
               <span className="font-medium">{L("Вуз", "OTM", "University")}</span>
-              <span className="text-xs text-gray-500">{L("преподавателей — без лимита", "oʻqituvchilar — limitsiz", "unlimited teachers")}</span>
+              <span className="text-xs text-gray-500">{L("сколько угодно преподавателей", "oʻqituvchilar soni cheklanmagan", "unlimited teachers")}</span>
             </div>
             <div className="grid grid-cols-10 gap-1.5">
               {Array.from({ length: 10 }, (_, i) => <span key={i} className="h-5 rounded-[6px] bg-gray-900" />)}
@@ -188,17 +179,17 @@ export function ReportSample() {
             </div>
           </div>
           <div className="p-4 md:p-6 flex flex-col flex-1">
-            <h3 className={cardTitle}>{L("Для вузов и школ", "OTM va maktablar uchun", "For universities and schools")}</h3>
+            <h3 className={cardTitle}>{L("Вузам и школам", "OTM va maktablar uchun", "For universities and schools")}</h3>
             <p className="mt-2 text-sm leading-6 text-gray-600 flex-1">
               {L(
-                "Кабинет администратора, собственный репозиторий работ, настройки проверок и отчёты с QR-подлинностью. Вуз — без лимита преподавателей, школа — до 10 учителей.",
-                "Administrator kabineti, oʻz ishlar repozitoriysi, tekshiruv sozlamalari va QR-haqiqiylikka ega hisobotlar. OTM — oʻqituvchilar limitisiz, maktab — 10 tagacha oʻqituvchi.",
-                "An admin dashboard, your own paper repository, check settings and reports with QR authenticity. Universities have unlimited teachers; schools get up to 10.",
+                "Кабинет администратора, своя база работ и отчёты с QR-кодом, по которому видно, что отчёт настоящий.",
+                "Administrator kabineti, oʻz ishlar bazasi va haqiqiyligini QR-kod orqali tekshirsa boʻladigan hisobotlar.",
+                "An admin dashboard, your own paper database and reports with a QR code that proves they’re genuine.",
               )}
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
-              <Link href="/universities" className="btn btn-secondary">{L("Для вузов", "OTMlar uchun", "Universities")}</Link>
-              <Link href="/schools" className="btn btn-secondary">{L("Для школ", "Maktablar uchun", "Schools")}</Link>
+              <Link href="/universities" className="btn btn-secondary">{L("Вузам", "OTMlar uchun", "Universities")}</Link>
+              <Link href="/schools" className="btn btn-secondary">{L("Школам", "Maktablar uchun", "Schools")}</Link>
             </div>
           </div>
         </Card>
@@ -213,13 +204,13 @@ export function ReportSample() {
             <h3 className={cardTitle}>{L("API для бизнеса", "Biznes uchun API", "API for business")}</h3>
             <p className="mt-2 text-sm leading-6 text-gray-600 flex-1">
               {L(
-                "Встройте проверку в LMS, электронную библиотеку или сервис для студентов. REST API, вебхуки, оплата за проверку, 100 тестовых проверок бесплатно.",
-                "Tekshiruvni LMS, elektron kutubxona yoki talabalar servisiga joylang. REST API, vebxuklar, har bir tekshiruv uchun toʻlov, 100 ta test tekshiruvi bepul.",
-                "Build checks into your LMS, digital library or student service. REST API, webhooks, pay per check, 100 test checks free.",
+                "Встройте проверку в свою учебную платформу, библиотеку или сервис. Первые 100 проверок бесплатно, дальше — оплата за каждую.",
+                "Tekshiruvni oʻquv platformangiz, kutubxonangiz yoki servisingizga joylang. Dastlabki 100 ta tekshiruv bepul, keyin har biri uchun toʻlaysiz.",
+                "Add checks to your learning platform, library or service. The first 100 are free, then you pay per check.",
               )}
             </p>
             <Link href="/api" className="btn btn-secondary self-start mt-6">
-              {L("Документация API", "API hujjatlari", "API docs")}
+              {L("Рассчитать стоимость", "Narxni hisoblash", "Estimate the cost")}
             </Link>
           </div>
         </Card>
@@ -232,25 +223,25 @@ export function Faq() {
   const { L } = useT();
   const items = [
     [
-      L("Бесплатная проверка правда бесплатная?", "Bepul tekshiruv rostdan bepulmi?", "Is the free check really free?"),
+      L("Что входит в бесплатную проверку?", "Bepul tekshiruvga nima kiradi?", "What does the free check include?"),
       L(
-        "Да: без регистрации вы получаете общий процент ИИ для текста до 1000 слов, 3 раза в день. Полный отчёт с антиплагиатом — платный.",
-        "Ha: roʻyxatdan oʻtmasdan 1000 tagacha soʻzli matn uchun umumiy SI foizini kuniga 3 marta olasiz. Antiplagiatli toʻliq hisobot — pullik.",
-        "Yes. Without signing up you get the overall AI percentage for up to 1000 words, 3 times a day. The full report with the plagiarism check is paid.",
+        "Процент ИИ для текста до 1 000 слов, 3 раза в день. Антиплагиат и разбор по разделам — в платном отчёте.",
+        "1 000 tagacha soʻzli matn uchun SI foizi, kuniga 3 marta. Antiplagiat va boʻlimlar boʻyicha tahlil — pullik hisobotda.",
+        "The AI percentage for up to 1,000 words, 3 times a day. The plagiarism check and section breakdown are in the paid report.",
       ),
     ],
     [
       L("Попадёт ли моя работа в базу?", "Ishim bazaga tushadimi?", "Will my paper end up in the database?"),
       L(
-        "Нет. Работы, которые вы проверяете сами — бесплатно или за деньги, — никогда не добавляются в базу сравнения. В базу попадают только работы, загруженные преподавателем или вузом с согласия.",
-        "Yoʻq. Oʻzingiz tekshirgan ishlar — bepul yoki pullik — hech qachon solishtirish bazasiga qoʻshilmaydi. Bazaga faqat oʻqituvchi yoki OTM rozilik bilan yuklagan ishlar tushadi.",
-        "No. Papers you check yourself, free or paid, are never added to the comparison database. Only papers uploaded by a teacher or institution with consent go there.",
+        "Нет, если вы проверяете её сами — бесплатно или за деньги. В базу попадают только работы, которые с согласия загрузил преподаватель или вуз.",
+        "Yoʻq, agar uni oʻzingiz tekshirsangiz — bepul yoki pullik. Bazaga faqat oʻqituvchi yoki OTM rozilik bilan yuklagan ishlar tushadi.",
+        "Not if you check it yourself, free or paid. Only papers uploaded with consent by a teacher or institution go there.",
       ),
     ],
     [
-      L("Какие форматы поддерживаются?", "Qaysi formatlar qoʻllab-quvvatlanadi?", "Which file formats work?"),
+      L("Какие файлы можно загрузить?", "Qanday fayllarni yuklash mumkin?", "Which files can I upload?"),
       L(
-        "DOCX, PDF (включая сканы) и TXT, либо просто вставьте текст.",
+        "DOCX, PDF (в том числе сканы) и TXT. Или просто вставьте текст.",
         "DOCX, PDF (skanlar ham) va TXT yoki shunchaki matnni joylashtiring.",
         "DOCX, PDF (including scans) and TXT, or just paste the text.",
       ),
@@ -258,65 +249,48 @@ export function Faq() {
     [
       L("Сколько стоит проверка?", "Tekshiruv qancha turadi?", "How much does a check cost?"),
       L(
-        "Одна проверка — 5 000 сум, пакеты дешевле. Работа до 25 000 слов — одна проверка, больше — две. Проверки действуют 12 месяцев.",
-        "Bitta tekshiruv — 5 000 soʻm, paketlar arzonroq. 25 000 soʻzgacha ish — bitta tekshiruv, undan koʻp — ikkita. Tekshiruvlar 12 oy amal qiladi.",
-        "One check is 5,000 UZS, and packages cost less per check. A paper up to 25,000 words uses one check; anything longer uses two. Checks are valid for 12 months.",
+        "5 000 сум, в пакете дешевле. Работа длиннее 25 000 слов считается за две проверки. Купленные проверки действуют 12 месяцев.",
+        "5 000 soʻm, paketda arzonroq. 25 000 soʻzdan uzun ish ikkita tekshiruv hisoblanadi. Sotib olingan tekshiruvlar 12 oy amal qiladi.",
+        "5,000 UZS, or less in a package. A paper longer than 25,000 words counts as two checks. Purchased checks are valid for 12 months.",
       ),
     ],
     [
-      L("Как получить бесплатные проверки преподавателю?", "Oʻqituvchi bepul tekshiruvlarni qanday oladi?", "How do teachers get free checks?"),
+      L("Как преподавателю проверять бесплатно?", "Oʻqituvchi qanday bepul tekshiradi?", "How do teachers check for free?"),
       L(
-        "Зарегистрируйтесь как преподаватель и подтвердите статус: через почту вуза — сразу, через фото удостоверения — после ручной проверки, или по приглашению коллеги.",
-        "Oʻqituvchi sifatida roʻyxatdan oʻting va maqomingizni tasdiqlang: OTM pochtasi orqali — darhol, guvohnoma surati orqali — qoʻlda tekshirilgandan keyin yoki hamkasb taklifi bilan.",
-        "Sign up as a teacher and verify your status: instantly with a university email, after a manual review with a photo of your ID, or through a colleague’s invitation.",
+        "Зарегистрируйтесь как преподаватель и подтвердите статус. Быстрее всего — по почте вуза. Ещё можно по приглашению коллеги или по фото удостоверения, его мы проверим вручную.",
+        "Oʻqituvchi sifatida roʻyxatdan oʻting va maqomingizni tasdiqlang. Eng tezi — OTM pochtasi orqali. Hamkasb taklifi yoki guvohnoma surati bilan ham mumkin, suratni qoʻlda tekshiramiz.",
+        "Sign up as a teacher and verify your status. A university email is the fastest way. A colleague’s invitation or a photo of your ID also works; we review photos by hand.",
       ),
     ],
   ];
-  const groups: [string, number[]][] = [
-    [L("Проверка", "Tekshiruv", "Checking"), [0, 2]],
-    [L("Данные", "Maʼlumotlar", "Your data"), [1]],
-    [L("Оплата", "Toʻlov", "Payment"), [3, 4]],
-  ];
   const [open, setOpen] = useState<number | null>(0);
-  let n = 0;
   return (
     <Section id="faq">
       <SectionHead
         title={L("Частые вопросы", "Koʻp beriladigan savollar", "Frequently asked questions")}
-        lead={L("Коротко о проверке, ваших данных и оплате.", "Tekshiruv, maʼlumotlaringiz va toʻlov haqida qisqacha.", "The short version on checks, your data and payment.")}
       />
-      <div className="max-w-3xl mx-auto space-y-6">
-        {groups.map(([title, idx]) => (
-          <div key={title}>
-            <p className="font-pixel text-xs text-gray-500 mb-2 px-1">{title}</p>
-            <div className="space-y-2">
-              {idx.map((i) => {
-                const [q, a] = items[i];
-                const num = String(++n).padStart(2, "0");
-                const isOpen = open === i;
-                return (
-                  <div key={q} className="bg-surface rounded-[20px]">
-                    <button
-                      type="button"
-                      onClick={() => setOpen(isOpen ? null : i)}
-                      aria-expanded={isOpen}
-                      className="w-full flex items-center gap-4 px-5 md:px-6 py-4 md:py-5 text-left"
-                    >
-                      <span className="font-pixel text-sm text-gray-400 tabular w-6 shrink-0">{num}</span>
-                      <span className={`flex-1 text-base ${isOpen ? "text-gray-900 font-medium" : "text-gray-700"}`}>{q}</span>
-                      <Icon name="plus" className={`!w-[18px] !h-[18px] shrink-0 transition-transform duration-200 ${isOpen ? "rotate-45 text-gray-900" : "text-gray-400"}`} />
-                    </button>
-                    <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                      <div className="overflow-hidden">
-                        <p className="pl-[60px] md:pl-[64px] pr-5 md:pr-12 pb-5 md:pb-6 -mt-1 text-sm leading-6 text-gray-600">{a}</p>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+      <div className="max-w-3xl mx-auto space-y-2">
+        {items.map(([q, a], i) => {
+          const isOpen = open === i;
+          return (
+            <div key={q} className="bg-surface rounded-[20px]">
+              <button
+                type="button"
+                onClick={() => setOpen(isOpen ? null : i)}
+                aria-expanded={isOpen}
+                className="w-full flex items-center gap-4 px-5 md:px-6 py-4 md:py-5 text-left"
+              >
+                <span className={`flex-1 text-base ${isOpen ? "text-gray-900 font-medium" : "text-gray-700"}`}>{q}</span>
+                <Icon name="plus" className={`!w-[18px] !h-[18px] shrink-0 transition-transform duration-200 ${isOpen ? "rotate-45 text-gray-900" : "text-gray-400"}`} />
+              </button>
+              <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                <div className="overflow-hidden">
+                  <p className="pl-5 md:pl-6 pr-5 md:pr-12 pb-5 md:pb-6 -mt-1 text-sm leading-6 text-gray-600">{a}</p>
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </Section>
   );
@@ -328,7 +302,6 @@ export function BlogTeaser() {
     <Section className="!pt-0">
       <SectionHead
         title={L("Из блога", "Blogdan", "From the blog")}
-        lead={L("Об академической честности, ИИ и проверке работ.", "Akademik halollik, SI va ishlarni tekshirish haqida.", "On academic integrity, AI and checking written work.")}
       />
       <div className="grid md:grid-cols-3 gap-3">
         {POSTS.map((p, i) => (

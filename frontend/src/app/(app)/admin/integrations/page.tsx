@@ -227,9 +227,9 @@ export default function IntegrationsPage() {
                 <code className="text-xs text-gray-500 break-all">{data.api_public_url}</code>
               </div>
               {newSecret && (
-                <div className="p-3 bg-gray-50 border rounded-lg">
+                <div className="p-3 bg-gray-50 rounded-lg">
                   <p className="text-sm font-medium mb-2">Скопируйте секрет — показывается один раз</p>
-                  <code className="block font-mono text-xs break-all bg-surface border rounded px-2 py-1.5">
+                  <code className="block font-mono text-xs break-all bg-surface rounded px-2 py-1.5">
                     {newSecret}
                   </code>
                 </div>
@@ -403,7 +403,7 @@ export default function IntegrationsPage() {
                   Server-to-server: отправляете файл на API с ключом организации и{" "}
                   <code className="text-xs bg-gray-50 px-1 rounded">webhook_url</code>.
                 </p>
-                <pre className="bg-gray-50 border rounded-lg p-3 text-xs font-mono overflow-x-auto whitespace-pre">{`curl -X POST ${data.api_public_url}/api/v1/checks \\
+                <pre className="bg-gray-50 rounded-lg p-3 text-xs font-mono overflow-x-auto whitespace-pre">{`curl -X POST ${data.api_public_url}/api/v1/checks \\
   -H "X-API-Key: sk-..." \\
   -F "file=@work.docx" \\
   -F "student_id=lms-0152" \\

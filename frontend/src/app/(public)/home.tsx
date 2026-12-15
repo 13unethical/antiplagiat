@@ -17,36 +17,40 @@ export function HomeView({ mode }: { mode: "ai" | "antiplagiat" }) {
   const lead =
     mode === "ai"
       ? L(
-          "Вставьте текст или загрузите файл — покажем, какая часть похожа на ИИ.",
-          "Matnni joylashtiring yoki fayl yuklang — qaysi qismi SI ga oʻxshashini koʻrsatamiz.",
-          "Paste your text or upload a file to see how much of it looks AI-generated.",
+          "Покажем, какая часть текста похожа на ИИ. Регистрация не нужна.",
+          "Matnning qancha qismi SI ga oʻxshashini koʻrsatamiz. Roʻyxatdan oʻtish shart emas.",
+          "See how much of your text looks AI-written. No sign-up needed.",
         )
       : L(
-          "Сверяем работу с интернетом, научными публикациями и узбекскими источниками, находим перевод с русского и попытки обхода. Начните с бесплатной проверки на ИИ.",
-          "Ishni internet, ilmiy nashrlar va oʻzbek manbalari bilan solishtiramiz, rus tilidan tarjima va chetlab oʻtish urinishlarini topamiz. SI boʻyicha bepul tekshiruvdan boshlang.",
-          "We compare the paper with the web, academic publications and Uzbek sources, and catch translation from Russian and bypass tricks. Start with a free AI check.",
+          "Находим совпадения в интернете, научных и узбекских источниках, в том числе перевод с русского. Начните с бесплатной проверки на ИИ.",
+          "Internet, ilmiy va oʻzbek manbalaridagi mosliklarni, jumladan rus tilidan tarjimani topamiz. SI boʻyicha bepul tekshiruvdan boshlang.",
+          "We find matches on the web and in academic and Uzbek sources, including translation from Russian. Start with a free AI check.",
         );
 
   return (
     <>
       <div
         id="hero"
-        className="hero-shell [--hero-chrome:470px] dark:[--hero-chrome:490px] dark:-mt-14 dark:pt-14 dark:text-white md:dark:min-h-[100svh] md:dark:flex md:dark:flex-col md:dark:justify-center"
+        className="relative [--hero-chrome:470px] -mt-14 pt-14"
       >
-        <div id="check" className="relative w-full max-w-4xl mx-auto px-4 pt-10 md:pt-14 pb-12 md:pb-16 dark:pt-14 md:dark:pt-20 dark:pb-14 md:dark:pb-20 scroll-mt-20">
-          <p className="mx-auto w-fit flex items-center gap-2 h-8 px-3.5 rounded-full bg-surface font-pixel text-sm text-gray-700 dark:bg-white/10 dark:backdrop-blur dark:text-white/90">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-[#ff8a3d]" />
+        {/* Синее размытое пятно справа (#0371E0, 457×457, размытие как в макете) */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-x-clip">
+          <div className="absolute left-[75%] top-[47%] w-[457px] h-[457px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0371E0] blur-[300px] max-md:w-[300px] max-md:h-[300px] max-md:blur-[160px]" />
+        </div>
+        <div id="check" className="relative w-full max-w-4xl mx-auto px-4 pt-10 md:pt-14 pb-12 md:pb-16 scroll-mt-20">
+          <p className="mx-auto w-fit flex items-center gap-2 h-8 px-3.5 rounded-full bg-surface font-pixel text-sm text-gray-700">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
             Oʻzbek · Русский · English
           </p>
           <h1
-            className={`mt-5 text-[32px] md:text-[42px] lg:text-[46px] leading-[1.08] font-medium tracking-[-0.04em] text-center dark:text-[34px] dark:leading-[1.04] ${
-              oneLine ? "md:whitespace-nowrap md:dark:text-[44px] lg:dark:text-[56px] lg:dark:-mx-16" : "md:dark:text-[56px]"
+            className={`mt-5 text-[32px] md:text-[42px] lg:text-[46px] leading-[1.08] font-medium tracking-[-0.04em] text-center ${
+              oneLine ? "md:whitespace-nowrap" : ""
             }`}
           >
             {title}
           </h1>
-          <p className="mt-4 mb-8 text-base md:text-lg text-gray-600 dark:text-white/70 text-center max-w-2xl mx-auto">{lead}</p>
-          <DetectorTool mode={mode} />
+          <p className="mt-4 mb-8 text-base md:text-lg text-gray-600 text-center text-balance max-w-2xl mx-auto">{lead}</p>
+          <DetectorTool page={mode} />
         </div>
       </div>
       <ReportSample />
@@ -61,24 +65,24 @@ function ClosingCta() {
   const { L } = useT();
   return (
     <section className="max-w-6xl mx-auto px-4 pb-14 md:pb-20">
-      <div className="theme-light relative md:mt-24 bg-[#17181b] text-white rounded-[20px] px-6 py-8 md:px-10 md:py-12 lg:pr-[460px] flex flex-col items-start gap-6">
+      <div className="relative md:mt-24 bg-[#17181b] text-white rounded-[20px] px-6 py-8 md:px-10 md:py-12 lg:pr-[460px] flex flex-col items-start gap-6">
         <PhoneMock />
         <div className="max-w-xl">
-          <h2 className="font-pixel text-[26px] md:text-[34px] leading-[1.15]">
-            {L("Узнайте за минуту, похож ли текст на ИИ", "Matn SI ga oʻxshaydimi — bir daqiqada bilib oling", "Find out in a minute if a text looks AI-written")}
+          <h2 className="font-pixel text-[26px] md:text-[34px] leading-[1.15] text-balance">
+            {L("Узнайте, похож ли ваш текст на ИИ", "Matningiz SI ga oʻxshashini bilib oling", "Find out if your text looks AI-written")}
           </h2>
           <p className="mt-3 text-base leading-7 text-gray-300">
             {L(
-              "Бесплатно и без регистрации. Если нужны источники и разбор по разделам — закажите полный отчёт.",
-              "Bepul va roʻyxatdan oʻtmasdan. Manbalar va boʻlimlar boʻyicha tahlil kerak boʻlsa — toʻliq hisobot buyurtma qiling.",
-              "Free, no sign-up. Need sources and a section-by-section breakdown? Order the full report.",
+              "Бесплатно и без регистрации.",
+              "Bepul va roʻyxatdan oʻtmasdan.",
+              "Free, no sign-up.",
             )}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a href="#check" className="btn h-10 px-5 bg-surface text-gray-900 hover:bg-gray-200">{L("Проверить текст", "Matnni tekshirish", "Check a text")}</a>
           <Link href="/universities" className="btn h-10 px-5 bg-white/10 text-white hover:bg-white/15">
-            {L("Подключить вуз или школу", "OTM yoki maktabni ulash", "Set up for your institution")}
+            {L("Подключить вуз", "OTMni ulash", "Set up your university")}
           </Link>
         </div>
       </div>
@@ -141,7 +145,7 @@ function PhoneMock() {
               <span className="absolute inset-0 grid place-items-center text-[17px] font-semibold tabular text-amber-700">34%</span>
             </div>
             <div className="min-w-0">
-              <p className="text-[10.5px] font-semibold leading-tight">{L("Есть признаки ИИ-генерации", "SI belgilari bor", "Some signs of AI generation")}</p>
+              <p className="text-[10.5px] font-semibold leading-tight">{L("Часть текста похожа на ИИ", "Matnning bir qismi SI ga oʻxshaydi", "Some of this text looks like AI")}</p>
               <p className="mt-1 text-[8px] text-gray-500">Oʻzbek (lotin) · 214 {L("слов", "soʻz", "words")}</p>
             </div>
           </div>

@@ -109,7 +109,7 @@ export default function ModelsPage() {
 
   return (
     <>
-      <PageHeader title={t("Модели детектора")}>
+      <PageHeader title={t("Модели ИИ-детектора")}>
         <button onClick={() => setShowForm(!showForm)} className="btn btn-primary">
           <Icon name="plus" />
           {t("Добавить версию")}

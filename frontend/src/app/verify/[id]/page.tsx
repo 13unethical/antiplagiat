@@ -55,14 +55,14 @@ export default function VerifyPage() {
         </div>
 
         {error ? (
-          <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3 text-center">
+          <div className="bg-red-50 text-red-700 text-sm rounded-xl px-4 py-3 text-center">
             {t(error)}
           </div>
         ) : !result ? (
           <p className="text-center text-sm text-gray-400">{t("Загрузка...")}</p>
         ) : (
           <>
-            <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3 flex items-center gap-3">
+            <div className="bg-green-50 rounded-xl px-4 py-3 flex items-center gap-3">
               <span className="text-green-600 text-xl">✓</span>
               <div>
                 <p className="font-medium text-green-800 text-sm">{t("Отчёт подлинный")}</p>

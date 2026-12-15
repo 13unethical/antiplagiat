@@ -43,7 +43,7 @@ export default function AuditPage() {
 
   return (
     <>
-      <PageHeader title={t("Аудит действий")} />
+      <PageHeader title={t("Журнал действий")} />
       <div className="px-4 md:px-6 py-3 border-b">
         <select
           value={actionFilter}
