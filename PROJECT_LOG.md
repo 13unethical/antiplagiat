@@ -45,11 +45,11 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 
 | Ветка | SHA | Заметка |
 |---|---|---|
-| `main` / прод | `59700c8` | сайт v2 + API по услугам + ИНН; деплой backend `ops/deploy.sh`, frontend — build на Mac (`NEXT_PUBLIC_API_URL=https://api.markly.study`) + rsync + `systemctl restart markly-web` (бэкап `.next.prev` на сервере) |
+| `main` / прод | `380e810` | дизайн markly-design@3d55402 + archive documents API; backend `ops/deploy.sh`, frontend build+rsync |
 | `feature/own-index` | `57f3472` | index_service + `/stats` + embed watchdog |
 | `feature/ai-onnx-batch` | `9876667` | ONNX threads + batch API; дефолт `AI_BATCH_SIZE=1` |
 | `feature/super-index-stats` | merged | влита в main |
-| `feature/public-site-v2` | `59700c8`+журнал | = main + записи PROJECT_LOG |
+| `feature/public-site-v2` | `380e810` | = main |
 
 ---
 
