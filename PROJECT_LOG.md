@@ -10,7 +10,7 @@
 
 | Что | Статус |
 |---|---|
-| Прод | **сайт v2 задеплоен 2026-12-15** (`main` = `59700c8`, миграции до **031**, healthcheck OK); api/worker/web **active**. Оплата/SMS без боевых ключей **закрыты** (`ALLOW_MOCKS=false` → 503), капча пока mock, вход — email/пароль (персонал) |
+| Прод | **backend `1aa1bf3` (2026-12-17)** partner free API + ключ researcher.uz; сайт v2 ранее; api/worker/web **active**. Оплата/SMS без боевых ключей **закрыты** (`ALLOW_MOCKS=false` → 503), капча пока mock |
 | Index VM | **2 TB** data · ~1.19M+ pages · crawl/api/embed **active** · rare-shingle `/match` · fw-ru **failed** |
 | Веб-поиск | Serper + Brave — тормоз длинных работ |
 | ИИ | ru/uz: xlmr-v6-int8 (thr ru 0.9554 / uz-Latn 0.9718); en: DocMaxxing thr 0.35 |
@@ -120,6 +120,10 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 
 ## 7. Записи чатов
 
+### 2026-12-17 — Deploy + ключ researcher.uz
+**Сделано:** main `1aa1bf3` → `ops/deploy.sh` HEALTH_OK; аккаунт `api@researcher.uz` + API-ключ с `free_checks_left=-1`; handoff на Desktop (секреты не в git); смоук POST /checks → 201.
+**Трогал:** прод backend deploy; БД users/api_keys. Index не трогал.
+
 ### 2026-12-17 — PDF partner brief researcher.uz
 **Сделано:** `reports/partner_researcher_uz_api.pdf` из md.
 **Трогал:** reports/. Прод не трогал.
@@ -127,8 +131,8 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 ### 2026-12-17 — Researcher.uz API partner pack
 **Сделано:** brief `reports/partner_researcher_uz_api.md`; смоук `scripts/smoke_researcher_uz_api.sh`; безлимит `free_checks_left=-1` → billing `api_partner_free`; админ `POST /admin/developers/{id}/api-partner-free`; тест `test_api_partner_unlimited_free`.
 **Решения:** researcher.uz — все проверки бесплатно; ключ выдаём мы, интеграцию пишут сами; корпус статей не в этом этапе.
-**Не доделано:** выдача ключа на проде, совместный смоук (ждут аккаунт/email).
-**Трогал:** `checks.py`, `developer.py`, `admin_growth.py`, `api_key.py`, tests, reports/, scripts/, PROJECT_LOG. Прод не трогал.
+**Не доделано:** — (ключ на проде выдан 2026-12-17).
+**Трогал:** `checks.py`, `developer.py`, `admin_growth.py`, `api_key.py`, tests, reports/, scripts/, PROJECT_LOG.
 
 ### 2026-12-17 — Материал для бизнес-питча
 **Сделано:** собрал в чат полный пакет фактов для питча (продукт, сегменты, цены, юнит-экономика, конкуренты, статус прода, риски).
