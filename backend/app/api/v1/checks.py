@@ -272,7 +272,10 @@ async def create_check(
             from app.models.api_key import ApiKey
 
             key = await db.get(ApiKey, api_key_id)
-            if key and key.free_checks_left > 0:
+            # free_checks_left < 0 — партнёрский безлимит (не списываем баланс)
+            if key and key.free_checks_left < 0:
+                check.billing = "api_partner_free"
+            elif key and key.free_checks_left > 0:
                 key.free_checks_left -= 1
                 check.billing = "api_test"
             else:
@@ -1691,10 +1694,10 @@ def _assert_ai_highlight(check: Check, kind: str) -> None:
 
     if kind in ("ai", "full") and not ai_highlight_allowed(check):
         raise HTTPException(status_code=403, detail="ai_highlight_not_available")
-    # API: PDF — отдельная услуга (+5 сум); тестовые проверки бесплатны целиком
+    # API: PDF — отдельная услуга (+5 сум); тестовые и партнёрский безлимит — бесплатно целиком
     if (
         check.origin == "api"
-        and check.billing != "api_test"
+        and check.billing not in ("api_test", "api_partner_free")
         and "pdf" not in (check.api_services or "").split(",")
     ):
         raise HTTPException(status_code=402, detail="pdf_not_ordered")

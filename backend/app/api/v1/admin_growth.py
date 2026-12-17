@@ -6,6 +6,8 @@
   GET  /api/v1/admin/payments                      — платежи + продажи по пакетам
   GET  /api/v1/admin/leads                         — заявки вузов/школ/API/контакты
   PATCH /api/v1/admin/leads/{id}                   — статус/заметка (API: done = ключ одобрен)
+  POST /api/v1/admin/developers/{id}/api-balance   — пополнение баланса API
+  POST /api/v1/admin/developers/{id}/api-partner-free — безлимит бесплатных проверок (−1)
   GET  /api/v1/admin/analytics                     — воронка и удержание
 """
 from __future__ import annotations
@@ -291,6 +293,52 @@ async def api_topup(user_id: uuid.UUID, data: ApiTopup, db: AsyncSession = Depen
                     details={"amount_sum": data.amount_sum, "note": data.note, "balance": dev.api_balance_sum}))
     await db.commit()
     return {"user_id": str(dev.id), "api_balance_sum": dev.api_balance_sum}
+
+
+class PartnerFreeIn(BaseModel):
+    note: str = Field("", max_length=500)
+    # -1 = безлимит; >0 = конечный пул бесплатных; 0 = снять бесплатность (только баланс)
+    free_checks_left: int = Field(-1, ge=-1, le=10_000_000)
+
+
+@router.post("/developers/{user_id}/api-partner-free")
+async def api_partner_free(
+    user_id: uuid.UUID,
+    data: PartnerFreeIn,
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(superadmin_only),
+):
+    """Партнёрский режим: free_checks_left=-1 → все проверки API бесплатны (researcher.uz и т.п.)."""
+    from app.models.api_key import ApiKey
+
+    dev = await db.get(User, user_id)
+    if not dev:
+        raise HTTPException(status_code=404, detail="User not found")
+    keys = (await db.execute(
+        select(ApiKey).where(ApiKey.user_id == user_id, ApiKey.is_active == True)  # noqa: E712
+    )).scalars().all()
+    if not keys:
+        raise HTTPException(status_code=404, detail="no_active_api_key")
+    for k in keys:
+        k.free_checks_left = data.free_checks_left
+    db.add(AuditLog(
+        user_id=admin.id,
+        action="api_partner_free",
+        resource_type="user",
+        resource_id=dev.id,
+        details={
+            "free_checks_left": data.free_checks_left,
+            "note": data.note,
+            "keys": [str(k.id) for k in keys],
+        },
+    ))
+    await db.commit()
+    return {
+        "user_id": str(dev.id),
+        "free_checks_left": data.free_checks_left,
+        "unlimited_free": data.free_checks_left < 0,
+        "keys_updated": len(keys),
+    }
 
 
 # ── Аналитика ────────────────────────────────────────────────────────────────

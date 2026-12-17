@@ -120,6 +120,20 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 
 ## 7. Записи чатов
 
+### 2026-12-17 — PDF partner brief researcher.uz
+**Сделано:** `reports/partner_researcher_uz_api.pdf` из md.
+**Трогал:** reports/. Прод не трогал.
+
+### 2026-12-17 — Researcher.uz API partner pack
+**Сделано:** brief `reports/partner_researcher_uz_api.md`; смоук `scripts/smoke_researcher_uz_api.sh`; безлимит `free_checks_left=-1` → billing `api_partner_free`; админ `POST /admin/developers/{id}/api-partner-free`; тест `test_api_partner_unlimited_free`.
+**Решения:** researcher.uz — все проверки бесплатно; ключ выдаём мы, интеграцию пишут сами; корпус статей не в этом этапе.
+**Не доделано:** выдача ключа на проде, совместный смоук (ждут аккаунт/email).
+**Трогал:** `checks.py`, `developer.py`, `admin_growth.py`, `api_key.py`, tests, reports/, scripts/, PROJECT_LOG. Прод не трогал.
+
+### 2026-12-17 — Материал для бизнес-питча
+**Сделано:** собрал в чат полный пакет фактов для питча (продукт, сегменты, цены, юнит-экономика, конкуренты, статус прода, риски).
+**Трогал:** только PROJECT_LOG. Прод не трогал.
+
 ### 2026-12-16 — Дизайн + архивные работы API + деплой
 **Сделано:** импорт дизайна `3d55402`; бэкенд под DESIGN_NOTES — `GET/DELETE /org/archive/documents` (+ admin), лимит списка репозитория 500; UI «База работ» показывает и удаляет работы из архивов. Коммит → main → `ops/deploy.sh` + фронт rsync.
 **Трогал:** frontend (дизайн), `backend/app/api/v1/archive.py`, `org.py`, repository page, archive-panel.
@@ -457,3 +471,13 @@ UZ-only crawl **active** 20w: total **1.17M** pages; crawl **150k** (+~43k/6h, ~
 **Сделано:** по просьбе владельца страница «Проверить» (`/check`) и пункт «Счета» убраны; возвращены прежние файлы до Блока 2: `(app)/layout.tsx` (меню: Главная · Быстрая проверка ИИ · Новая проверка · История · …), `home/page.tsx` (с быстрой проверкой), `checks/page.tsx`, `checks/quick`, `quick-ai.tsx`, `admin/page.tsx`, `admin/teachers`. Оставлены «Баланс» (по партиям) и «Профиль» (`/settings`) в меню user и free-teacher, баннер «Вы преподаватель?» на главной, вход одним экраном, автозапуск проверки после оплаты (`/deep?go=1`), опрос статуса отчёта, лимиты и подсветка по ролям (Блок 1), название проверки из текста.
 **Не доделано:** тексты быстрой проверки на главной снова обещают «подсветку» (по факту подсветка только у преподавателей и организаций).
 **Трогал:** `frontend/src/app/(app)/*`, `(public)/deep`, `design/page.tsx`.
+
+## Записи чатов
+
+### 2026-12-17 — Правка цифр в Markly — Traction.docx
+**Сделано:** сверил с кодом/питч-брифом; исправил цены (5k/45k/400k, API 50/20/4930), убрал обещание uz-Cyrl, статус free-AI/teacher (уже на сайте), себестоимость (~260 сум + Index VM).
+**Трогал:** `/Users/nazirov/Desktop/Markly — Traction.docx` (+ backup рядом). Прод не трогал.
+
+### 2026-12-17 — PDF питч-брифа
+**Сделано:** `reports/pitch_brief_2026-12-17.md` + `reports/pitch_brief_2026-12-17.pdf` (весь пакет фактов для питча).
+**Трогал:** только reports/. Прод не трогал.

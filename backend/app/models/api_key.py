@@ -26,5 +26,6 @@ class ApiKey(Base):
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
     # Ключ разработчика API (не школы): запросы идут от его имени, origin=api
     user_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("users.id"), nullable=True)
-    # Остаток бесплатных тестовых проверок (API_TEST_FREE_CHECKS при выдаче)
+    # Остаток бесплатных тестовых проверок (API_TEST_FREE_CHECKS при выдаче).
+    # Значение < 0 (обычно -1) — безлимитный партнёрский ключ, баланс не трогаем.
     free_checks_left: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

@@ -50,6 +50,7 @@ async def api_key_status(db: AsyncSession = Depends(get_db), user: User = Depend
                 "prefix": k.key_prefix,
                 "active": k.is_active,
                 "free_checks_left": k.free_checks_left,
+                "unlimited_free": k.free_checks_left < 0,
                 "created_at": k.created_at.isoformat(),
                 "last_used_at": k.last_used_at.isoformat() if k.last_used_at else None,
             }
@@ -100,8 +101,11 @@ async def issue_key(db: AsyncSession = Depends(get_db), user: User = Depends(use
         select(ApiKey).where(ApiKey.user_id == user.id, ApiKey.is_active == True)  # noqa: E712
     )).scalars().all()
     had_any = (await db.execute(select(func.count()).where(ApiKey.user_id == user.id))).scalar() or 0
-    # Перевыпуск: старый ключ гасим, остаток тестовых переносим
-    carry = sum(k.free_checks_left for k in active)
+    # Перевыпуск: старый ключ гасим, остаток тестовых / безлимит переносим
+    if any(k.free_checks_left < 0 for k in active):
+        carry = -1
+    else:
+        carry = sum(k.free_checks_left for k in active)
     for k in active:
         k.is_active = False
         k.free_checks_left = 0

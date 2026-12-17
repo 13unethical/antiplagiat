@@ -96,6 +96,28 @@ async def test_api_check_balance_exact(client, db):
     assert dev.api_balance_sum == 0
 
 
+async def test_api_partner_unlimited_free(client, db):
+    """free_checks_left=-1: любые bundle без списания баланса."""
+    from app.models.api_key import ApiKey
+    from sqlalchemy import select
+
+    dev, key = await _developer(db, balance=0)
+    row = (await db.execute(select(ApiKey).where(ApiKey.user_id == dev.id))).scalar_one()
+    row.free_checks_left = -1
+    await db.commit()
+
+    r = await client.post(
+        "/api/v1/checks",
+        data={"text_content": unique_essay(13), "bundle": "full"},
+        headers={"X-API-Key": key},
+    )
+    assert r.status_code == 201, r.text
+    await db.refresh(dev)
+    assert dev.api_balance_sum == 0
+    await db.refresh(row)
+    assert row.free_checks_left == -1
+
+
 async def test_developer_request_needs_inn(client, db):
     dev, _ = await _developer(db, balance=0)
     h = auth_header(dev)
