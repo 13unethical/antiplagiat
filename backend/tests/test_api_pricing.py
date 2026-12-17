@@ -99,6 +99,7 @@ async def test_api_check_balance_exact(client, db):
 async def test_api_partner_unlimited_free(client, db):
     """free_checks_left=-1: любые bundle без списания баланса."""
     from app.models.api_key import ApiKey
+    from app.models.check import Check
     from sqlalchemy import select
 
     dev, key = await _developer(db, balance=0)
@@ -116,6 +117,49 @@ async def test_api_partner_unlimited_free(client, db):
     assert dev.api_balance_sum == 0
     await db.refresh(row)
     assert row.free_checks_left == -1
+    check = await db.get(Check, r.json()["id"])
+    assert check is not None
+    assert check.billing == "api_partner_free"
+
+
+async def test_partner_owner_gets_ai_highlight_flag(client, db):
+    """Владелец безлимитного ключа видит ai_highlight_allowed на своих проверках."""
+    from app.models.api_key import ApiKey
+    from app.models.check import Check
+    from sqlalchemy import select
+
+    from tests.conftest import auth_header
+
+    dev, key = await _developer(db, balance=0)
+    row = (await db.execute(select(ApiKey).where(ApiKey.user_id == dev.id))).scalar_one()
+    row.free_checks_left = -1
+    await db.commit()
+
+    # Готовая проверка origin=api без partner billing — всё равно allowed по ключу владельца
+    check = Check(
+        org_id=(await system_org(db, "api")).id,
+        submitted_by=dev.id,
+        origin="api",
+        filename="x.txt",
+        file_size=10,
+        file_path="/tmp/x.txt",
+        status="done",
+        billing="api_test",
+        language="ru",
+        ai_percent=10.0,
+    )
+    db.add(check)
+    await db.commit()
+
+    r = await client.get(f"/api/v1/checks/{check.id}", headers=auth_header(dev))
+    assert r.status_code == 200, r.text
+    assert r.json()["ai_highlight_allowed"] is True
+
+    # Чужой обычный API-юзер без безлимита — нет
+    other, _ = await _developer(db, balance=100)
+    r = await client.get(f"/api/v1/checks/{check.id}", headers=auth_header(other))
+    # чужой не имеет доступа к проверке
+    assert r.status_code in (403, 404)
 
 
 async def test_developer_request_needs_inn(client, db):

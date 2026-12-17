@@ -120,6 +120,10 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 
 ## 7. Записи чатов
 
+### 2026-12-17 — ИИ-PDF только для researcher.uz
+**Сделано:** `ai_pdf_allowed` / billing `api_partner_free` + владелец ключа `free_checks_left<0` → кнопка ИИ-PDF; кабинет партнёра тоже без списания кредитов. Тесты ok.
+**Трогал:** `ai_sections.py`, `checks.py`, tests. Деплой — следом.
+
 ### 2026-12-17 — Deploy + ключ researcher.uz
 **Сделано:** main `1aa1bf3` → `ops/deploy.sh` HEALTH_OK; аккаунт `api@researcher.uz` + API-ключ с `free_checks_left=-1`; handoff на Desktop (секреты не в git); смоук POST /checks → 201.
 **Трогал:** прод backend deploy; БД users/api_keys. Index не трогал.

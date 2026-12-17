@@ -101,5 +101,40 @@ def ai_sections(text: str, spans: list[tuple[int, int]]) -> list[dict]:
 
 
 def ai_highlight_allowed(check) -> bool:
-    """Подсветка ИИ по предложениям: преподаватели и вузы — да, самопроверка — по настройке."""
+    """Подсветка ИИ по предложениям: преподаватели и вузы — да; самопроверка/API — нет;
+    партнёрский безлимит (billing=api_partner_free, напр. researcher.uz) — да.
+    """
+    if getattr(check, "billing", None) == "api_partner_free":
+        return True
     return getattr(check, "origin", "org") not in ("self", "api") or settings.REPORT_AI_SENTENCE_HIGHLIGHT_PUBLIC
+
+
+async def partner_unlimited_owner(db, user_id) -> bool:
+    """Активный API-ключ с free_checks_left < 0 (researcher.uz и др. партнёры)."""
+    if not user_id:
+        return False
+    from sqlalchemy import select
+
+    from app.models.api_key import ApiKey
+
+    row = (
+        await db.execute(
+            select(ApiKey.id)
+            .where(
+                ApiKey.user_id == user_id,
+                ApiKey.is_active.is_(True),
+                ApiKey.free_checks_left < 0,
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    return row is not None
+
+
+async def ai_pdf_allowed(db, check) -> bool:
+    """Можно ли отдавать PDF ИИ / full с подсветкой (включая старые проверки партнёра)."""
+    if ai_highlight_allowed(check):
+        return True
+    if getattr(check, "origin", "org") not in ("self", "api"):
+        return True
+    return await partner_unlimited_owner(db, getattr(check, "submitted_by", None))

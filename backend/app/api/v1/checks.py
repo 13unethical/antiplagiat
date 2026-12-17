@@ -267,7 +267,13 @@ async def create_check(
 
     try:
         if origin == "self":
-            await _charge_credits(db, check, current_user, file_path)
+            from app.services.ai_sections import partner_unlimited_owner
+
+            # Партнёр с безлимитным ключом (researcher.uz): кабинет тоже бесплатно + ИИ-PDF
+            if await partner_unlimited_owner(db, current_user.id):
+                check.billing = "api_partner_free"
+            else:
+                await _charge_credits(db, check, current_user, file_path)
         elif origin == "api":
             from app.models.api_key import ApiKey
 
@@ -732,9 +738,9 @@ async def get_check(
     )
     out = _check_out_dict(check)
     out["flag_count"] = len(flags)
-    from app.services.ai_sections import ai_highlight_allowed, ai_sections
+    from app.services.ai_sections import ai_pdf_allowed, ai_sections
 
-    out["ai_highlight_allowed"] = ai_highlight_allowed(check)
+    out["ai_highlight_allowed"] = await ai_pdf_allowed(db, check)
     if full_text:
         import asyncio
 
@@ -1641,7 +1647,7 @@ async def _serve_pdf_report(
         raise HTTPException(status_code=400, detail="Check is not done yet")
 
     pdf_kind = normalize_pdf_kind(kind)
-    _assert_ai_highlight(check, pdf_kind)
+    await _assert_ai_highlight(db, check, pdf_kind)
     cached = get_cached_pdf(check_id, pdf_kind)
     if cached:
         return _pdf_file_response(check_id, pdf_kind, cached)
@@ -1688,11 +1694,11 @@ async def _serve_pdf_report(
     raise HTTPException(status_code=500, detail="Не удалось собрать PDF")
 
 
-def _assert_ai_highlight(check: Check, kind: str) -> None:
-    """Самопроверка: ИИ только по разделам — отчёты с подсветкой предложений закрыты."""
-    from app.services.ai_sections import ai_highlight_allowed
+async def _assert_ai_highlight(db: AsyncSession, check: Check, kind: str) -> None:
+    """Самопроверка: ИИ-PDF закрыт; партнёр с безлимитным ключом (researcher.uz) — открыт."""
+    from app.services.ai_sections import ai_pdf_allowed
 
-    if kind in ("ai", "full") and not ai_highlight_allowed(check):
+    if kind in ("ai", "full") and not await ai_pdf_allowed(db, check):
         raise HTTPException(status_code=403, detail="ai_highlight_not_available")
     # API: PDF — отдельная услуга (+5 сум); тестовые и партнёрский безлимит — бесплатно целиком
     if (
@@ -1717,7 +1723,7 @@ async def pdf_ticket(
     if check.status != "done":
         raise HTTPException(status_code=400, detail="Check is not done yet")
     pdf_kind = normalize_pdf_kind(kind)
-    _assert_ai_highlight(check, pdf_kind)
+    await _assert_ai_highlight(db, check, pdf_kind)
     return {
         "token": make_pdf_ticket(check_id, pdf_kind),
         "filename": _pdf_download_name(check_id, pdf_kind),

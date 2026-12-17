@@ -144,8 +144,21 @@ async def test_self_check_highlight_not_allowed():
 
     class C:
         origin = "self"
+        billing = None
 
     assert settings.REPORT_AI_SENTENCE_HIGHLIGHT_PUBLIC is False
     assert ai_highlight_allowed(C()) is False
     C.origin = "teacher"
+    assert ai_highlight_allowed(C()) is True
+
+
+async def test_partner_free_highlight_allowed():
+    from app.services.ai_sections import ai_highlight_allowed
+
+    class C:
+        origin = "api"
+        billing = "api_partner_free"
+
+    assert ai_highlight_allowed(C()) is True
+    C.origin = "self"
     assert ai_highlight_allowed(C()) is True
