@@ -103,7 +103,7 @@ def test_short_tail_window_not_scored(monkeypatch):
 
 def test_short_text_not_scored(monkeypatch):
     _load_v6(monkeypatch)
-    short = " ".join(["Ilmiy", "maqola", "annotatsiyasi"] * 20)  # < 200 слов
+    short = " ".join(["Ilmiy", "maqola", "annotatsiyasi"] * 20)  # < 100 слов
     assert len(short.split()) < AI_MIN_SCORE_WORDS
     assert ai_spans(normalize_text(short), "uz-Latn") == []
 

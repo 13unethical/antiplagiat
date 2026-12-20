@@ -102,7 +102,7 @@ export default function VerifyPage() {
               {result.ai_percent != null && (
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">{t("Вероятность ИИ")}</span>
-                  <span className="font-semibold text-gray-800">{pctHeadline(result.ai_percent)}%</span>
+                  <span className="font-semibold text-gray-800">{pctHeadline(result.ai_percent)}% <span className="text-[10px] uppercase tracking-wide text-amber-700">{t("бета")}</span></span>
                 </div>
               )}
               {result.completed_at && (

@@ -1036,7 +1036,7 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
         ('<div style="font-size:28px;font-weight:700;color:' + ("#f97316" if (check.ai_percent or 0) >= 50 else "#d97706" if (check.ai_percent or 0) >= 25 else "#374151") + ';">' + ai_pct_disp + '</div>'
          if check.ai_percent is not None else '<div style="font-size:28px;font-weight:700;color:#d1d5db;">—</div>')
       )}
-      <div style="font-size:11px;color:#6b7280;margin-top:4px;">Вероятный ИИ-текст</div>
+      <div style="font-size:11px;color:#6b7280;margin-top:4px;">Вероятный ИИ-текст · бета</div>
     </div>
     <div style="border:1px solid #e5e7eb;border-radius:8px;padding:14px;text-align:center;">
       <div style="font-size:28px;font-weight:700;color:{'#f97316' if flags else '#d1d5db'};">{len(flags)}</div>

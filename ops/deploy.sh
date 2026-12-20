@@ -14,6 +14,9 @@
 #   6) systemctl restart markly-api markly-worker
 #   7) healthcheck: короткая текстовая проверка → status=done
 #   8) при провале healthcheck — откат rsync из бэкапа + restart
+#   Перед выкладкой: регрессия ИИ на 40 текстах holdout. Деплой стоп,
+#   если средний % на ИИ-текстах < 60 или на человеческих > 20.
+#   Плюс гейт v7: на научных статьях до 2022-11 ложных ≥50% не больше 2%.
 #
 # Дальше деплой только через этот скрипт (не отдельными файлами).
 
@@ -65,6 +68,37 @@ trap cleanup EXIT
 
 git archive "$TARGET" backend | tar -x -C "$STAGING"
 test -d "$STAGING/backend" || die "git archive produced no backend/"
+
+AI_GATE_MODEL="${MARKLY_AI_MODEL_DIR:-$ROOT/backend/app/ml_model_v6_xlmr_int8}"
+AI_GATE_PY="$ROOT/backend/.venv/bin/python"
+test -x "$AI_GATE_PY" || die "нет $AI_GATE_PY для регрессии ИИ"
+test -f "$AI_GATE_MODEL/model.onnx" || die "нет модели для регрессии ИИ: $AI_GATE_MODEL"
+test -f "$STAGING/backend/scripts/ai_regression_gate.py" || die "в коммите нет scripts/ai_regression_gate.py"
+log "AI regression gate on $TARGET"
+if ! (
+  cd "$STAGING/backend"
+  AI_MODEL_DIR="$AI_GATE_MODEL" "$AI_GATE_PY" scripts/ai_regression_gate.py
+); then
+  die "deploy blocked: AI holdout gate failed"
+fi
+
+SCIENCE_CORPUS="$ROOT/backend/ml/data/v7_collect/science_human.jsonl"
+if [ -f "$STAGING/backend/scripts/science_fpr_gate.py" ] && [ -f "$SCIENCE_CORPUS" ]; then
+  SCIENCE_N="$(grep -c . "$SCIENCE_CORPUS" || true)"
+  if [ "${SCIENCE_N:-0}" -ge 50 ]; then
+    log "Science FPR gate on pre-2022-11 articles"
+    if ! (
+      cd "$STAGING/backend"
+      AI_MODEL_DIR="$AI_GATE_MODEL" "$AI_GATE_PY" scripts/science_fpr_gate.py --corpus "$SCIENCE_CORPUS"
+    ); then
+      die "deploy blocked: science FPR gate failed"
+    fi
+  else
+    log "Science FPR gate skipped: corpus has ${SCIENCE_N:-0} articles, need 50"
+  fi
+else
+  log "Science FPR gate skipped: script or corpus missing"
+fi
 
 PREV_SHA="$(ssh_r "cat $REMOTE_DIR/.deployed_commit 2>/dev/null || echo unknown")"
 BACKUP_NAME="backend.prev-${PREV_SHA}"

@@ -85,9 +85,9 @@ _STRINGS: dict[str, dict[ReportLang, str]] = {
         "en": "The number marks a source from page one; highlight colour matches the source. Quoted text and the bibliography were not excluded",
     },
     "ai_label": {
-        "ru": "похоже на текст ИИ",
-        "uz": "SI matniga o‘xshash",
-        "en": "looks like AI text",
+        "ru": "похоже на текст ИИ · бета",
+        "uz": "SI matniga o‘xshash · beta",
+        "en": "looks like AI text · beta",
     },
     "ai_hint": {
         "ru": "Насколько текст по стилю похож на написанный нейросетью. Это оценка вероятности, а не доказательство",

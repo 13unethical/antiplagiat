@@ -592,7 +592,7 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
     ai_pct_txt = format_percent_headline(ai_pct, "ru")
     pct_tbl = Table([[
         Paragraph(f"{ai_pct_txt}%", st["big_pct"]),
-        Paragraph("похоже на текст ИИ", st["big_label"]),
+        Paragraph("похоже на текст ИИ · бета", st["big_label"]),
     ]], colWidths=[32 * mm, 120 * mm])
     pct_tbl.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),

@@ -33,10 +33,11 @@ _MODEL_VERSION = "heuristic-v1"
 # Как в обучении v6: классификатор смотрит окно ~200 слов, не одно предложение.
 AI_WINDOW_WORDS = 200
 AI_WINDOW_MIN_TAIL = 40
-# Хвост короче этого модель не видела в train (~200) и часто даёт ложный плюс.
+# Хвост длинного текста короче этого не оцениваем: короткий хвост часто даёт ложный плюс.
 AI_WINDOW_MIN_WORDS = 120
-# Короче одного полного окна модель часто путает аннотации/лиды с ИИ — не обвиняем.
-AI_MIN_SCORE_WORDS = 200
+# Короткий цельный текст от 100 слов оцениваем одним окном. Порог 200 обнулял
+# holdout 100–199 слов, хотя модель на них даёт высокий скор.
+AI_MIN_SCORE_WORDS = 100
 
 
 def is_experimental_version(version: str | None) -> bool:
@@ -465,7 +466,7 @@ def report_ai_spans(
 ) -> tuple[list[tuple[int, int]], str]:
     """Спаны для шапки отчёта + база % (без аннотаций/литературы/авторов).
 
-    Если тела меньше одного окна ~200 слов — не обвиняем (пустые спаны).
+    Если тела меньше одного оцениваемого окна — не обвиняем (пустые спаны).
     """
     from app.services.match_rules import word_spans
     from app.services.text_structure import ai_exclude_spans, mask_spans
@@ -509,7 +510,11 @@ def _ai_spans_uncached(
         onnx_spans: list[tuple[int, int]] = []
         used_onnx = False
         for start, end, chunk in windows:
-            if len(_words(chunk)) < AI_WINDOW_MIN_WORDS:
+            n_words = len(_words(chunk))
+            # Короткий хвост длинного текста пропускаем. Цельный короткий текст — нет.
+            if n_words < AI_WINDOW_MIN_WORDS and not (
+                len(windows) == 1 and n_words >= AI_MIN_SCORE_WORDS
+            ):
                 continue
             p = predict_ai_prob(chunk, max_len=512)
             if p is None:
@@ -524,7 +529,10 @@ def _ai_spans_uncached(
 
     spans: list[tuple[int, int]] = []
     for start, end, chunk in windows:
-        if len(_words(chunk)) < AI_WINDOW_MIN_WORDS:
+        n_words = len(_words(chunk))
+        if n_words < AI_WINDOW_MIN_WORDS and not (
+            len(windows) == 1 and n_words >= AI_MIN_SCORE_WORDS
+        ):
             continue
         feats = _features(chunk)
         if feats and _score_from_features(feats) >= 0.5:

@@ -274,7 +274,7 @@ function AiSections({ sections }: { sections: AiSection[] }) {
                     style={{ width: `${Math.min(100, s.ai_percent)}%` }}
                   />
                 </span>
-                <span className="text-right tabular">{pctHeadline(s.ai_percent)}%</span>
+                <span className="text-right tabular">{pctHeadline(s.ai_percent)}% <span className="text-[10px] uppercase tracking-wide text-gray-400">{L("бета", "beta", "beta")}</span></span>
               </>
             )}
           </li>
@@ -603,8 +603,9 @@ export default function CheckDetailPage() {
             <div className="px-5 py-4">
               {aiPct !== null && aiPct !== undefined ? (
                 <>
-                  <p className="text-2xl font-semibold tracking-tight text-gray-900">
+                  <p className="text-2xl font-semibold tracking-tight text-gray-900 flex items-baseline gap-2">
                     {pctHeadline(aiPct)}%
+                    <span className="text-xs font-medium uppercase tracking-wide text-amber-700">{t("бета")}</span>
                   </p>
                   <p className="text-xs text-gray-500 mt-1">{t("Вероятный ИИ-текст")}</p>
                   {check.ai_model_version && (

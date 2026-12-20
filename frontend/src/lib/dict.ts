@@ -301,6 +301,7 @@ export const DICT: Record<string, [string, string]> = {
   "Отчёт ИИ-детектора": ["SI detektori hisoboti", "AI detector report"],
   "Отчёт по обходу": ["Chetlab o‘tish hisoboti", "Bypass report"],
   "Вероятный ИИ-текст": ["Ehtimoliy SI matni", "Likely AI text"],
+  "бета": ["beta", "beta"],
   "модель в разработке": ["model ishlab chiqilmoqda", "model in development"],
   "критичных: {n}": ["jiddiy: {n}", "critical: {n}"],
   "Оценка ИИ — это вероятность, а не доказательство. Перед выводами откройте подсвеченные фрагменты и поговорите со студентом.": ["SI bahosi — bu ehtimol, isbot emas. Xulosa qilishdan oldin belgilangan qismlarni oching va talaba bilan gaplashing.", "The AI score is a probability, not proof. Before drawing conclusions, open the highlighted fragments and talk to the student."],

@@ -307,6 +307,7 @@ export default function ChecksHistoryPage() {
                             <span className={c.ai_percent >= 50 ? "text-gray-900" : "text-gray-500"}>
                               {pctHeadline(c.ai_percent)}%
                             </span>
+                            <span className="text-[10px] uppercase tracking-wide text-amber-700">{t("бета")}</span>
                             {c.status === "done" && <ReportButton label={`${t("Скачать")}: ${t("Отчёт ИИ-детектора")}`} onClick={() => handleDownloadReport(c, "ai")} />}
                           </span>
                         ) : (

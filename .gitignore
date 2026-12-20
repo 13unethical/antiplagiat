@@ -24,6 +24,8 @@ backend/ml/data/human/*
 backend/ml/data/ai/*
 backend/ml/data/ai_*/
 backend/ml/data/v*/
+backend/ml/data/v7_collect/
+backend/ml/data/common_holdout/
 !backend/ml/data/human/.gitkeep
 !backend/ml/data/ai/.gitkeep
 backend/ml/export/

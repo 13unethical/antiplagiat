@@ -149,7 +149,7 @@ export function AiResultBody({
                 <span className={`${result.ai_percent >= 99.5 ? "text-[28px]" : "text-[34px]"} leading-none font-semibold tracking-tight tabular ${t.text}`}>
                   {Math.round(result.ai_percent)}%
                 </span>
-                <span className="text-xs text-gray-500 mt-1">{L("ИИ", "SI", "AI")}</span>
+                <span className="text-xs text-gray-500 mt-1">{L("ИИ · бета", "SI · beta", "AI · beta")}</span>
               </div>
             </div>
             <div className="space-y-1.5">
