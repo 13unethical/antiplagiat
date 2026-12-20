@@ -10,12 +10,12 @@
 
 | Что | Статус |
 |---|---|
-| Прод | сайт `https://markly.study` и `api.markly.study/health` **200**. VPS `76.13.248.62`. backend ранее `1aa1bf3`. Оплата/SMS без боевых ключей закрыты |
+| Прод | сайт `https://markly.study` и `api.markly.study/health` **200**. VPS `76.13.248.62`. backend `f728e65`, фронт `73ddac6`. Оплата/SMS без боевых ключей закрыты |
 | Index VM | `project-0b74eb58-fc2b-431d-b8d` · billing `018DC2-7AF69F-A9CD78` · `markly-index` RUNNING `34.90.186.38`. GPU квота **0**. Старый `34.187.8.253` VM ещё RUNNING, не удалять |
 | DocMaxxing | `docmaxxing-2` · billing `01E4A5-9C21E5-3C5D94` · `docmaxxing-infer` RUNNING Seoul `34.50.34.178` L4, `/healthz` cuda ok. **Не останавливать.** Квота GPU 1/1 занята infer |
 | Обучение | вторая L4 сейчас недоступна: кредитные проекты L4=0, заявки 2026-12-20 granted 0. `markly-train` RUNNING `34.50.20.25` на `project-d7302f8c` / billing `017E60` — не считать надёжным. Спасение: `gs://docmaxxing-models-seoul01/rescue-20261220/` |
 | Веб-поиск | Serper + Brave — тормоз длинных работ |
-| ИИ | прод: xlmr-v6-int8 thr ru 0.9554 / uz-Latn 0.9718, sentence+expand. Локально FPR0: окна ~200, хвост &lt;120 слов не оценивается, thr ru/uz-Latn **0.977**, тело &lt;200 слов не оценивается (не на проде). Coverage 2026-12-20: human/wiki/news scored **0/743**. Повтор bench 2026-12-17 (317 текстов): локально ≥50% **0**, из них 280 короче 200 слов. en: DocMaxxing thr 0.35 |
+| ИИ | прод `f728e65`: xlmr-v6-int8, окна ~200, хвост &lt;120 не оценивается, тело &lt;200 без %, пол порога ru/uz **0.977** (`FPR0_DOC_FLOOR`; `calibration.json` на диске прода ещё 0.9554/0.9718). Смоук прода: wiki 560 слов **0%**, короткий текст **0%**, AI ru 405 слов **100%**, AI uz 340 слов **58.8%**. Coverage до деплоя: human/wiki/news **0/743**. en: DocMaxxing thr 0.35 |
 | Бэкап | прод postgres timer **disabled**; Mac B2 **не гоняли** |
 | Отчёт | `reports/status_2026-12-06.md` |
 | Публичный сайт v2 | **на проде** + импорт дизайна `flieddi/markly-design@3d55402` (деплой 2026-12-16). Без боевых ключей оплата/SMS закрыты |
@@ -49,11 +49,11 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 
 | Ветка | SHA | Заметка |
 |---|---|---|
-| `main` / прод | `380e810` | дизайн markly-design@3d55402 + archive documents API; backend `ops/deploy.sh`, frontend build+rsync |
+| `main` / прод | `73ddac6` | backend `f728e65` (`ops/deploy.sh`) + фронт `73ddac6` (build на Mac + rsync). Детектор: окна ~200, FPR0 |
 | `feature/own-index` | `57f3472` | index_service + `/stats` + embed watchdog |
 | `feature/ai-onnx-batch` | `9876667` | ONNX threads + batch API; дефолт `AI_BATCH_SIZE=1` |
 | `feature/super-index-stats` | merged | влита в main |
-| `feature/public-site-v2` | `380e810` | = main |
+| `feature/public-site-v2` | `f728e65` | влита в main; type-fix фронта только на main `73ddac6` |
 
 ---
 
@@ -127,6 +127,12 @@ Own-index: crawl + FineWeb + wiki + CC → Postgres pages + MiniLM → Qdrant `p
 ---
 
 ## 7. Записи чатов
+
+### 2026-12-20 — Коммит и деплой детектора и правок отчёта
+**Сделано:** коммит `f728e65` → `main`, `ops/deploy.sh` HEALTH_OK. Фронт: type-fix `annotation` `73ddac6`, build на Mac, rsync, `markly-web` active. Смоук URL 200. На проде: thr floor 0.977, wiki 560 слов 0%, AI ru 100%, AI uz 58.8%. Публичная проверка на markly.study: вики-текст 378 слов → «Текст почти не похож на ИИ». Бэкап backend `backend.prev-8125f77…`, фронт `.next.prev`.
+**Решения:** выкатили всё локальное: детектор, отчёт/PDF, фронт страницы проверки. В git не клали PDF работ с прода (`reports/diag/*.pdf`). `calibration.json` скрипт не копирует — порог держит код.
+**Не доделано:** uz/wash TPR; локальный postgres для DB-тестов не был запущен.
+**Трогал:** `main` `f728e65`/`73ddac6`, прод backend+frontend, `PROJECT_LOG`. Index и DocMaxxing не трогал.
 
 ### 2026-12-20 — Почему остальные локальные правки «не пойдут»
 **Сделано:** сверка грязного дерева. Технического запрета нет: backend-правки отчёта/PDF могут уехать вместе с детектором, если их закоммитить в `main`. Не пойдут сами: фронт (`deploy.sh` его не собирает), `index_service/INFRA.md`, `reports/`. Детектор в `processor.py` завязан на `text_structure.py` и правки отчёта, отдельно вырезать его из дерева нельзя без ручного разделения.
