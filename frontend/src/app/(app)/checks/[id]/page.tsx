@@ -221,7 +221,7 @@ function HighlightedText({
 // ────────────────────────────────────────────────────────────────────────────
 
 interface AiSection {
-  kind: "intro" | "chapter" | "conclusion" | "refs" | "part" | "front";
+  kind: "intro" | "chapter" | "conclusion" | "refs" | "part" | "front" | "annotation";
   n: number | null;
   title: string;
   words: number;
