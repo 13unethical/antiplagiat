@@ -56,8 +56,8 @@
     </div>
 
     <div class="warn">
-      <div class="wt">{{ L.warn_title }}</div>
-      <div class="wb">{{ L.warn_body }}</div>
+      <div class="wt">{{ ai_disclaimer or L.warn_title }}</div>
+      <div class="wb">{{ L.warn_body }}{% if ai_model_version %} · {{ ai_model_version }}{% endif %}</div>
     </div>
 
     <div class="footer-line">

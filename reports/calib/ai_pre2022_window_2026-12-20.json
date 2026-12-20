@@ -1,0 +1,30 @@
+{
+  "n": 200,
+  "pipeline": "local window~200w + span_coverage, v6 calibration.json 2026-12-20",
+  "model": "xlmr-onnx-v6-int8",
+  "thr": {
+    "ru": 0.963,
+    "uz-Latn": 0.94
+  },
+  "window": {
+    "ge50": 50.0,
+    "ge70": 50.0,
+    "mean": 49.9,
+    "ru": {
+      "n": 159,
+      "ge50": 52.8,
+      "ge70": 52.8
+    },
+    "uz-Latn": {
+      "n": 41,
+      "ge50": 39.0,
+      "ge70": 39.0
+    }
+  },
+  "doc_percent_field": {
+    "ge50": 82.0,
+    "ge70": 79.5,
+    "mean": 79.0
+  },
+  "note": "corpus is abstracts ~100 words from inlibrary.uz; not full article bodies"
+}

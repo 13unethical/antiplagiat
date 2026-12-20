@@ -161,10 +161,10 @@ def _ocr_pdf_page(path: str, page_index: int) -> str | None:
 def _parse_pdf(path: str) -> ParseResult:
     from pypdf import PdfReader
 
+    from app.services.text_structure import merge_pdf_lines, strip_repeating_headers
+
     reader = PdfReader(path)
     pages: list[str] = []
-    position_map: list[dict] = []
-    char_offset = 0
     ocr_used = False
 
     for page_num, page in enumerate(reader.pages):
@@ -178,15 +178,25 @@ def _parse_pdf(path: str) -> ParseResult:
                 ocr_used = True
 
         if text.strip():
-            start = char_offset
-            end = char_offset + len(text)
-            position_map.append(
-                {"page": page_num + 1, "start": start, "end": end, "preview": text[:80]}
-            )
             pages.append(text)
-            char_offset = end + 1
 
-    raw_text = "\n".join(pages)
+    cleaned_pages = strip_repeating_headers(pages)
+    # Абзацы: сначала по страницам (сохраняем разрыв страницы как \n\n), потом склейка строк
+    merged_pages = [merge_pdf_lines(p) for p in cleaned_pages]
+    raw_text = "\n\n".join(p for p in merged_pages if p.strip())
+
+    position_map: list[dict] = []
+    char_offset = 0
+    for page_num, text in enumerate(merged_pages):
+        if not text.strip():
+            continue
+        start = char_offset
+        end = char_offset + len(text)
+        position_map.append(
+            {"page": page_num + 1, "start": start, "end": end, "preview": text[:80]}
+        )
+        char_offset = end + 2  # \n\n между страницами
+
     return ParseResult(
         raw_text=raw_text,
         position_map=position_map,

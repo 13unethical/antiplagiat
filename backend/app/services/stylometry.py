@@ -28,7 +28,7 @@ from typing import Optional
 
 @dataclass
 class StylometryResult:
-    score: float              # 0.0 – 1.0
+    score: Optional[float]  # 0.0–1.0; None — нет прошлых работ автора
     alert: bool
     details: dict = field(default_factory=dict)
 
@@ -115,21 +115,20 @@ def compute_stylometry(
 ) -> StylometryResult:
     """
     Compare current text features to previous works.
-    Returns StylometryResult.
+    Returns StylometryResult. score=None если нет достаточно прошлых работ автора.
     """
     if not previous_texts or len(previous_texts) < 2:
-        # Not enough history to draw conclusions
-        return StylometryResult(score=1.0, alert=False, details={"note": "insufficient_history"})
+        return StylometryResult(score=None, alert=False, details={"note": "insufficient_history"})
 
     current_features = _extract_features(current_text)
     if not current_features:
-        return StylometryResult(score=1.0, alert=False, details={"note": "empty_text"})
+        return StylometryResult(score=None, alert=False, details={"note": "empty_text"})
 
     # Average features across previous works
     prev_feature_list = [_extract_features(t) for t in previous_texts if t]
     prev_feature_list = [f for f in prev_feature_list if f]
     if not prev_feature_list:
-        return StylometryResult(score=1.0, alert=False, details={"note": "empty_history"})
+        return StylometryResult(score=None, alert=False, details={"note": "empty_history"})
 
     all_keys = set(current_features.keys())
     avg_prev: dict = {}

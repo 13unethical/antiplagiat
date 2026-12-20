@@ -23,6 +23,8 @@ class CheckOut(BaseModel):
     ai_model_version: Optional[str] = None
     # Язык без замера FPR — UI не показывает крупный % как основной результат
     ai_experimental: bool = False
+    # Для API-клиентов (Researcher.uz и др.): явная пометка + версия модели
+    ai_disclaimer: Optional[str] = None
     flagged_percent: Optional[float] = None
     mt_flag: Optional[bool] = None
     mt_percent: Optional[float] = None

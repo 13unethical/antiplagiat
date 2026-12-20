@@ -55,6 +55,9 @@ def _updated_banner_ru(check: Check) -> str | None:
     return updated_banner_text(check)
 
 
+_AI_DISCLAIMER = "ИИ-оценка — вероятность, не доказательство"
+
+
 def _check_out_dict(check: Check) -> dict:
     from app.services.ai_model import detector_version_for_display, is_experimental_lang
 
@@ -65,6 +68,8 @@ def _check_out_dict(check: Check) -> dict:
     out["ai_experimental"] = bool(
         is_experimental_version(stored) or is_experimental_lang(check.language)
     )
+    if check.ai_percent is not None:
+        out["ai_disclaimer"] = _AI_DISCLAIMER
     return out
 
 router = APIRouter(prefix="/checks", tags=["checks"])

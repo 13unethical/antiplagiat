@@ -21,7 +21,10 @@ def sign_payload(body: bytes, secret: str) -> str:
 
 
 def build_check_payload(check: Any) -> dict:
-    return {
+    from app.services.ai_model import detector_version_for_display
+
+    ai_ver = detector_version_for_display(getattr(check, "ai_model_version", None))
+    payload = {
         "id": str(check.id),
         "status": check.status,
         "filename": check.filename,
@@ -32,7 +35,7 @@ def build_check_payload(check: Any) -> dict:
         "similarity_percent": check.similarity_percent,
         "similarity_sources_count": check.similarity_sources_count,
         "ai_percent": check.ai_percent,
-        "ai_model_version": check.ai_model_version,
+        "ai_model_version": ai_ver,
         "mt_flag": check.mt_flag,
         "mt_percent": check.mt_percent,
         "word_count": check.word_count,
@@ -40,6 +43,10 @@ def build_check_payload(check: Any) -> dict:
         "error_message": check.error_message,
         "completed_at": check.completed_at.isoformat() if check.completed_at else None,
     }
+    if check.ai_percent is not None:
+        payload["ai_disclaimer"] = "ИИ-оценка — вероятность, не доказательство"
+        payload["ai_model_version"] = ai_ver
+    return payload
 
 
 async def fire_webhook(

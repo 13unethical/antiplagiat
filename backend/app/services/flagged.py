@@ -72,42 +72,146 @@ class FlagResult:
 # Проверки
 # ---------------------------------------------------------------------------
 
+# Латиница, которую подставляют вместо кириллицы (визуальные близнецы)
+_CONFUSABLE_LATIN = set("aAeEoOpPcCyYxXbBhHkKmMtT")
+_CONFUSABLE_MAP = str.maketrans(
+    {
+        "a": "а",
+        "A": "А",
+        "e": "е",
+        "E": "Е",
+        "o": "о",
+        "O": "О",
+        "p": "р",
+        "P": "Р",
+        "c": "с",
+        "C": "С",
+        "y": "у",
+        "Y": "У",
+        "x": "х",
+        "X": "Х",
+        "B": "В",
+        "H": "Н",
+        "K": "К",
+        "M": "М",
+        "T": "Т",
+    }
+)
+# Буквы, которых нет среди кириллических омографов → обычный английский (OECD, Framework)
+_LATIN_NON_CONFUSABLE = set("DdFfGgIiJjLlNnQqRrSsUuVvWwZz")
+
+
+def _paragraph_script_ratio(para: str) -> tuple[int, int]:
+    lat = cyr = 0
+    for c in para:
+        s = _char_script(c)
+        if s == "latin":
+            lat += 1
+        elif s == "cyrillic":
+            cyr += 1
+    return lat, cyr
+
+
 def _check_homoglyphs(text: str) -> FlagResult | None:
     """
-    Флаг: слово содержит буквы из обеих письменностей (латиница + кириллица).
-    Исключение: апострофы oʻ / gʻ не считаются смешением.
+    Флаг: подмена букв латиница↔кириллица.
+    1) Смешение письменностей внутри одного слова.
+    2) В кириллическом абзаце — латинские слова из confusable-букв
+       (o/e/a/c/p/y/x/… вместо кириллических омографов).
     """
-    # Ищем последовательности латинских и кириллических символов
     word_re = re.compile(r"[a-zA-Z\u00C0-\u024F\u0400-\u04FF\u02BB\u02BC]+")
     flagged: list[dict] = []
+    seen_pos: set[int] = set()
 
+    def add(word: str, pos: int, reason: str, chars: list[dict] | None = None) -> None:
+        if pos in seen_pos:
+            return
+        seen_pos.add(pos)
+        if chars is None:
+            chars = [
+                {"char": c, "cp": f"U+{ord(c):04X}", "script": _char_script(c)}
+                for c in word
+                if _char_script(c) in ("latin", "cyrillic")
+            ]
+        flagged.append(
+            {"word": word, "position": pos, "reason": reason, "chars": chars}
+        )
+
+    # (1) смешанные слова — по всему тексту
     for match in word_re.finditer(text):
         word = match.group()
-        # Убираем апострофы из анализа
         chars = [c for c in word if c not in UZ_APOSTROPHES]
-
         has_latin = any(_char_script(c) == "latin" for c in chars)
         has_cyrillic = any(_char_script(c) == "cyrillic" for c in chars)
-
         if has_latin and has_cyrillic:
             details_chars = [
                 {"char": c, "cp": f"U+{ord(c):04X}", "script": _char_script(c)}
                 for c in chars
                 if _char_script(c) in ("latin", "cyrillic")
             ]
-            flagged.append(
-                {"word": word, "position": match.start(), "chars": details_chars}
-            )
+            add(word, match.start(), "mixed_script", details_chars)
+
+    # (2) confusable Latin в кириллическом контексте (абзац)
+    for para in re.split(r"\n+", text):
+        if not para.strip():
+            continue
+        lat_n, cyr_n = _paragraph_script_ratio(para)
+        total = lat_n + cyr_n
+        if total < 20 or cyr_n / total < 0.55:
+            continue
+        para_start = text.find(para)
+        if para_start < 0:
+            continue
+        for match in word_re.finditer(para):
+            word = match.group()
+            letters = [c for c in word if c.isalpha() and c not in UZ_APOSTROPHES]
+            if len(letters) < 3:
+                continue
+            if any(_char_script(c) == "cyrillic" for c in letters):
+                # уже покрыто mixed, если есть латиница
+                continue
+            if not all(_char_script(c) == "latin" for c in letters):
+                continue
+            # Есть «настоящая» латиница (D, F, R…) — это EN/аббревиатура, не подмена
+            if any(c in _LATIN_NON_CONFUSABLE for c in letters):
+                continue
+            conf = sum(1 for c in letters if c in _CONFUSABLE_LATIN)
+            # все буквы — визуальные двойники кириллицы
+            if conf == len(letters) and conf >= 4:
+                mapped = word.translate(_CONFUSABLE_MAP)
+                add(
+                    word,
+                    para_start + match.start(),
+                    "latin_confusable_in_cyrillic",
+                    [
+                        {
+                            "char": c,
+                            "cp": f"U+{ord(c):04X}",
+                            "script": "latin",
+                            "maps_to": mapped[i] if i < len(mapped) else None,
+                        }
+                        for i, c in enumerate(word)
+                        if c.isalpha()
+                    ],
+                )
 
     if not flagged:
         return None
 
-    total_suspicious = sum(len(w["chars"]) for w in flagged)
+    total_suspicious = sum(max(1, len(w.get("chars") or [])) for w in flagged)
+    examples = sorted(flagged, key=lambda x: x["position"])[:25]
     return FlagResult(
         type="homoglyph",
         severity="high",
         count=total_suspicious,
-        details={"word_count": len(flagged), "examples": flagged[:10]},
+        details={
+            "word_count": len(flagged),
+            "examples": examples,
+            "note": (
+                f"Подмена букв: {len(flagged)} слов "
+                f"(смешение письменностей / латинские двойники в кириллическом тексте)."
+            ),
+        },
     )
 
 

@@ -41,12 +41,12 @@ from app.services.language import resolve_language
 from app.services.match_rules import (
     MatchOptions,
     drop_boilerplate_matches,
+    drop_insignificant_matches,
     drop_mostly_covered,
     quote_abuse_report_note,
     similarity_percent_by_words,
     span_coverage_percent,
 )
-from app.services.report_sources import expand_spans_to_paragraphs
 from app.services.mt_detector import detect_mt
 from app.services.normalizer import normalize_text
 from app.services.parser import parse_file
@@ -145,8 +145,10 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                 resolve_language, normalized, check.language
             )
 
-            # 5. Слова (простой подсчёт)
-            word_count = len(normalized.split())
+            # 5. Слова — тот же tokenizer, что в % ИИ / отчёте
+            from app.services.match_rules import word_spans as _word_spans
+
+            word_count = len(_word_spans(normalized))
             if check.billing == "credits":
                 await _settle_credits(db, check, word_count)
 
@@ -179,13 +181,11 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                 if not use_ai:
                     return SimpleNamespace(model_version="", docmaxxing_windows=0, spans=[]), [], 0
                 t0_ai = time.perf_counter()
-                # Шапка % ИИ = доля текста в предложениях выше порога (как до 5 дек / как Turnitin).
-                # score_document=False — не тратим ~2 мин на среднее окон; % берём из подсветки.
+                # Шапка % ИИ = доля слов в окнах ~200 слов выше порога документа.
                 result = detect_ai(normalized, language, score_document=False)
-                spans = result.spans
-                if spans is None:
-                    # Полный текст, без body-only: иначе % падает относительно старых отчётов.
-                    spans = ai_spans(normalized, language)
+                from app.services.ai_detector import report_ai_spans
+
+                spans, _base = report_ai_spans(normalized, language)
                 return result, spans, int((time.perf_counter() - t0_ai) * 1000)
 
             def _search_chain():
@@ -272,8 +272,11 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                 stage_ms["semantic_ms"], stage_ms["web_ms"],
                 stage_ms.get("own_index_ms", 0),
             )
-            # Подсветка = целые абзацы с ИИ-фрагментами; % = доля отмеченных слов
-            ai_span_ranges = expand_spans_to_paragraphs(normalized, ai_span_ranges or [])
+            # Подсветка = окна ~200 слов с ИИ; переводы аннотаций и литература — вне % ИИ
+            from app.services.text_structure import ai_exclude_spans, mask_spans
+
+            excl = ai_exclude_spans(normalized)
+            ai_span_ranges = mask_spans(ai_span_ranges, excl)
             try:
                 save_ai_spans(check_id, ai_span_ranges)
             except Exception:  # noqa: BLE001
@@ -288,6 +291,7 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
             all_matches = await asyncio.to_thread(
                 drop_boilerplate_matches, normalized, all_matches
             )
+            all_matches = drop_insignificant_matches(normalized, all_matches)
 
             # Дневной лимит Brave исчерпан → не молча без веба: отчёт готов
             # по базе, веб-часть уходит в ночную очередь и допишется сама.
@@ -437,20 +441,26 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
             else:
                 mt_result = SimpleNamespace(segments=[], mt_percent=0.0, wash_score=0.0)
 
-            # 10. Стилометрия — сравниваем с предыдущими работами того же автора
-            prev_texts_q = await db.execute(
-                select(CheckDocument.normalized_text)
-                .join(Check, Check.id == CheckDocument.check_id)
-                .where(
-                    Check.submitted_by == check.submitted_by,
-                    Check.id != check_id,
-                    Check.status == "done",
+            # 10. Стилометрия — только если у автора (student_name) есть прошлые работы.
+            # Для API/self без имени студента не сравниваем с чужими проверками аккаунта.
+            prev_texts: list[str] = []
+            if use_bypass and check.student_name and check.origin in ("teacher", "org"):
+                prev_texts_q = await db.execute(
+                    select(CheckDocument.normalized_text)
+                    .join(Check, Check.id == CheckDocument.check_id)
+                    .where(
+                        Check.org_id == check.org_id,
+                        Check.student_name == check.student_name,
+                        Check.id != check_id,
+                        Check.status == "done",
+                    )
+                    .order_by(Check.completed_at.desc())
+                    .limit(5)
                 )
-                .order_by(Check.completed_at.desc())
-                .limit(5)
-            )
-            prev_texts = list(prev_texts_q.scalars().all())
-            if use_bypass:
+                prev_texts = [t for t in prev_texts_q.scalars().all() if t]
+            # Стилометрия только при явном имени автора и ≥2 прошлых работах
+            author = (check.student_name or "").strip()
+            if use_bypass and author and prev_texts:
                 stylometry_result = await asyncio.to_thread(compute_stylometry, normalized, prev_texts)
             else:
                 stylometry_result = SimpleNamespace(score=None)
@@ -476,8 +486,18 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                     mt_kind=seg.mt_kind,
                 ))
 
-            # % ИИ = доля слов в отмеченных абзацах (подсветка = шапка), как до регрессии 5 дек.
-            ai_pct = span_coverage_percent(normalized, ai_span_ranges)
+            # % ИИ = доля слов тела (аннотации/refs уже вычтены в report_ai_spans)
+            from app.services.ai_detector import blank_excluded
+
+            _ai_base = blank_excluded(normalized, excl) if excl else normalized
+            from app.services.match_rules import word_spans as _ws_ai
+            from app.services.ai_detector import AI_MIN_SCORE_WORDS
+
+            if len(_ws_ai(_ai_base)) < AI_MIN_SCORE_WORDS:
+                ai_pct = 0.0
+                ai_span_ranges = []
+            else:
+                ai_pct = span_coverage_percent(_ai_base, ai_span_ranges)
             mt_pct = float(mt_result.mt_percent or 0.0)
             wash = float(getattr(mt_result, "wash_score", 0.0) or 0.0)
             ai_version = str(ai_result.model_version or "")[:50]

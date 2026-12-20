@@ -147,9 +147,9 @@ _STRINGS: dict[str, dict[ReportLang, str]] = {
         "en": "Blue highlights mark paragraphs whose style looks like AI text",
     },
     "flag_quotes": {
-        "ru": "Цитаты в кавычках",
-        "uz": "Qo‘shtirnoqdagi iqtiboslar",
-        "en": "Quoted text",
+        "ru": "Кавычки",
+        "uz": "Qo‘shtirnoqlar",
+        "en": "Quotes",
     },
     "flag_homoglyph": {
         "ru": "Подмена букв",
@@ -161,10 +161,30 @@ _STRINGS: dict[str, dict[ReportLang, str]] = {
         "uz": "Yashirin matn",
         "en": "Hidden text",
     },
+    "flag_invisible": {
+        "ru": "Невидимые символы",
+        "uz": "Ko‘rinmas belgilar",
+        "en": "Invisible characters",
+    },
+    "flag_spaced": {
+        "ru": "Разрядка",
+        "uz": "Harf oralig‘i",
+        "en": "Letter spacing",
+    },
+    "bypass_hint": {
+        "ru": "Список найденных признаков с уровнем риска. Процент обхода не выводится — смотрите признаки ниже.",
+        "uz": "Topilgan belgilar va xavf darajasi. Chetlab o‘tish foizi ko‘rsatilmaydi.",
+        "en": "Detected bypass signs with risk level. No bypass percentage is shown.",
+    },
     "sev_high": {"ru": "высокий риск", "uz": "yuqori xavf", "en": "high risk"},
     "sev_medium": {"ru": "средний риск", "uz": "o‘rtacha xavf", "en": "medium risk"},
     "sev_low": {"ru": "низкий риск", "uz": "past xavf", "en": "low risk"},
     "none": {"ru": "нет", "uz": "yo‘q", "en": "none"},
+    "ai_prob_disclaimer": {
+        "ru": "ИИ-оценка — вероятность, не доказательство",
+        "uz": "SI bahosi — ehtimollik, isbot emas",
+        "en": "AI score is a probability, not proof",
+    },
     "type_web": {"ru": "Интернет", "uz": "Internet", "en": "Internet"},
     "type_pub": {"ru": "Публикация", "uz": "Nashr", "en": "Publication"},
     "type_repo": {"ru": "Работа школы", "uz": "Maktab ishi", "en": "School paper"},

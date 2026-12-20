@@ -50,6 +50,7 @@ interface CheckDetail {
   ai_percent: number | null;
   ai_model_version: string | null;
   ai_experimental?: boolean;
+  ai_disclaimer?: string | null;
   flagged_percent?: number | null;
   mt_flag: boolean | null;
   mt_percent: number | null;
@@ -85,11 +86,11 @@ interface CheckDetail {
 }
 
 const FLAG_LABELS: Record<string, string> = {
-  homoglyph: "Подмена букв (гомоглифы)",
+  homoglyph: "Подмена букв",
   invisible_char: "Невидимые символы",
   hidden_text: "Скрытый текст",
-  spaced_text: "Разрядка (р а з р я д к а)",
-  quote_abuse: "Злоупотребление кавычками",
+  spaced_text: "Разрядка",
+  quote_abuse: "Кавычки",
 };
 
 const FLAG_HOW: Record<string, string> = {
@@ -112,9 +113,9 @@ const SEVERITY_STYLES: Record<string, string> = {
 };
 
 const SEVERITY_LABELS: Record<string, string> = {
-  high: "Высокая",
-  medium: "Средняя",
-  low: "Низкая",
+  high: "высокий риск",
+  medium: "средний риск",
+  low: "низкий риск",
 };
 
 const LANG_LABELS: Record<string, string> = {
@@ -235,6 +236,12 @@ function AiSections({ sections }: { sections: AiSection[] }) {
         return L("Введение", "Kirish", "Introduction");
       case "conclusion":
         return L("Заключение", "Xulosa", "Conclusion");
+      case "annotation":
+        return L(
+          "Аннотации (часто машинный перевод)",
+          "Annotatsiyalar (koʻpincha mashina tarjimasi)",
+          "Annotations (often machine translation)"
+        );
       case "refs":
         return L("Список литературы", "Adabiyotlar", "References");
       case "front":
@@ -414,7 +421,6 @@ export default function CheckDetailPage() {
     );
   }
 
-  const flagsHigh = check.flags.filter((f) => f.severity === "high");
   const simPct = check.similarity_percent ?? 0;
   const hasHighlight = check.full_text && check.matches.length > 0;
 
@@ -601,6 +607,9 @@ export default function CheckDetailPage() {
                     {pctHeadline(aiPct)}%
                   </p>
                   <p className="text-xs text-gray-500 mt-1">{t("Вероятный ИИ-текст")}</p>
+                  {check.ai_model_version && (
+                    <p className="text-[11px] text-gray-400 mt-0.5">{check.ai_model_version}</p>
+                  )}
                 </>
               ) : (
                 <>
@@ -610,28 +619,29 @@ export default function CheckDetailPage() {
               )}
             </div>
             <div className="px-5 py-4">
-              <p
-                className={`text-2xl font-semibold tracking-tight ${
-                  (check.flagged_percent ?? 0) > 0 || check.flags.length > 0
-                    ? "text-orange-700"
-                    : "text-gray-400"
-                }`}
-              >
-                {check.flagged_percent != null
-                  ? `${pctHeadline(check.flagged_percent)}%`
-                  : check.flags.length > 0
-                  ? check.flags.length
-                  : "0%"}
-              </p>
-              <p className="text-xs text-gray-500 mt-1">{t("Попытки обхода")}</p>
-              {check.flags.length > 0 && (
-                <p className="text-xs text-gray-400 mt-0.5">
-                  {t("признаков: {n}", { n: check.flags.length })}
-                  {flagsHigh.length > 0
-                    ? ` · ${t("критичных: {n}", { n: flagsHigh.length })}`
-                    : ""}
-                </p>
+              {check.flags.length > 0 ? (
+                <ul className="space-y-1">
+                  {check.flags.slice(0, 3).map((f) => (
+                    <li key={f.id} className="text-sm text-orange-800 leading-snug">
+                      {FLAG_LABELS[f.type] ? t(FLAG_LABELS[f.type]) : f.type}
+                      {": "}
+                      <span className="text-orange-700">
+                        {SEVERITY_LABELS[f.severity]
+                          ? t(SEVERITY_LABELS[f.severity])
+                          : f.severity}
+                      </span>
+                    </li>
+                  ))}
+                  {check.flags.length > 3 && (
+                    <li className="text-xs text-gray-400">
+                      {t("ещё {n}", { n: check.flags.length - 3 })}
+                    </li>
+                  )}
+                </ul>
+              ) : (
+                <p className="text-2xl font-semibold tracking-tight text-gray-400">—</p>
               )}
+              <p className="text-xs text-gray-500 mt-1">{t("Попытки обхода")}</p>
             </div>
           </div>
 
@@ -641,7 +651,10 @@ export default function CheckDetailPage() {
 
           {/* Disclaimer */}
           <p className="text-xs text-gray-600 bg-gray-50 rounded-xl px-4 py-3">
-            {t("Проценты — доля отмеченного текста (совпадения / ИИ / обход), не доказательство. Перед выводами откройте подсветку и поговорите со студентом.")}
+            {check.ai_disclaimer
+              ? `${check.ai_disclaimer}${check.ai_model_version ? ` · ${check.ai_model_version}` : ""}. `
+              : ""}
+            {t("Проценты совпадений — доля отмеченного текста, не доказательство. Перед выводами откройте подсветку и поговорите со студентом.")}
           </p>
 
           {/* MT flag */}

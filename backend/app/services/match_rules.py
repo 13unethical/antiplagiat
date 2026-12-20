@@ -256,6 +256,29 @@ def drop_boilerplate_matches(text: str, matches: list) -> list:
     return [m for m in matches if id(m) not in drop]
 
 
+# Короткие «совпадения» (название источника в списке литературы и т.п.)
+# не показываем и не считаем в % — иначе источник с 0% в списке.
+_MIN_REPORT_MATCH_CHARS = 80
+_MIN_REPORT_MATCH_WORDS = 12
+
+
+def drop_insignificant_matches(text: str, matches: list) -> list:
+    """Убрать слишком короткие матчи, которые дают 0% доли в отчёте."""
+    if not matches:
+        return matches
+    kept = []
+    for m in matches:
+        start = max(0, int(getattr(m, "start_char", 0) or 0))
+        end = min(len(text or ""), int(getattr(m, "end_char", 0) or 0))
+        if end <= start:
+            continue
+        frag = (text or "")[start:end]
+        if len(frag) < _MIN_REPORT_MATCH_CHARS and count_words(frag) < _MIN_REPORT_MATCH_WORDS:
+            continue
+        kept.append(m)
+    return kept
+
+
 def quote_abuse_report_note(quoted_percent: float) -> str:
     return (
         f"Исключение цитат отключено: в кавычках около {quoted_percent:.0f}% текста "

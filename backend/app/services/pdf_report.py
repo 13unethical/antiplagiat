@@ -810,7 +810,9 @@ def render_pdf_report(
         story.extend(_ai_page1(check, mt_segments, full_text, st, esc, ai_ranges))
         if full_text:
             story.append(PageBreak())
-            para_ranges = _expand_spans_to_paragraphs(full_text, ai_ranges)
+            para_ranges = ai_ranges
+            if ai_ranges and max(e - s for s, e in ai_ranges) < 400:
+                para_ranges = _expand_spans_to_paragraphs(full_text, ai_ranges)
             spans = [(s, e, AI_HL, "Похоже на ИИ", None) for s, e in para_ranges]
             story.extend(_highlighted_body(
                 full_text, spans, seg_fn, st, esc, prefix_nums=False,

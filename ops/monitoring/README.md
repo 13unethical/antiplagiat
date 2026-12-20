@@ -29,7 +29,7 @@ crontab -e
 # * * * * * /opt/markly-monitor/uptime_telegram.sh >> /var/log/markly-uptime.log 2>&1
 ```
 
-Сейчас к `root@34.187.8.253` (index VM) нет SSH-ключа с этой машины — нужен доступ или установка на другой хост.
+Index VM сейчас `markly@34.90.186.38` (ключ `~/.ssh/markly_gcp`). Старый адрес `34.187.8.253` оставлен только как выключенный откат.
 
 ## Telegram: что сделать в @BotFather
 

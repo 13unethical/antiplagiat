@@ -1,19 +1,19 @@
 # Markly Index — инфраструктура GCP
 
-Создано: 2026-12-04. Секреты и приватные ключи сюда не пишутся.
+Секреты и приватные ключи сюда не пишутся.
+
+Перенесено 2026-12-19: прод ходит на новый индекс. Старая VM сохранена как откат, сервисы на ней выключены.
 
 ## Аккаунт и проект
 
 | Параметр | Значение |
 |---|---|
-| GCP-аккаунт | `hesuszdec999@gmail.com` |
-| Проект | `markly-index` (номер `138115625753`) |
-| Billing | `017E60-299AC0-61F9C7` (My Billing Account) |
-| Бюджет | `markly-limit` — **$150/мес**, пороги 50% / 90% / 100% (уведомления billing-админам) |
+| Владелец проекта | `azizbekobidov9178@gmail.com` |
+| Оператор | `sharapovruss4@gmail.com` |
+| Проект | `project-0b74eb58-fc2b-431d-b8d` (номер `278859306229`) |
+| Billing | `018DC2-7AF69F-A9CD78` |
 
-При создании проекта освободили слот биллинга: отвязали пустой
-`project-575c0cde-1e43-485a-921` («My First Project») — у пробного аккаунта
-лимит на число проектов с биллингом.
+Старый проект `markly-index` (аккаунт `hesuszdec999`, billing `017E60-299AC0-61F9C7`) больше не обслуживает прод.
 
 ## VM
 
@@ -22,31 +22,24 @@
 | Имя | `markly-index` |
 | Зона | `europe-west4-a` |
 | Тип | `e2-standard-4` (4 vCPU, 16 GB RAM), provisioning **STANDARD** |
-| ОС | Ubuntu 24.04 LTS (`ubuntu-2404-lts-amd64`) |
-| Диск | **300 GB `pd-standard`** (см. оговорку ниже) |
-| Внешний IP | `34.187.8.253` (резерв `markly-index-ip`, регион `europe-west4`) |
-| Внутренний IP | `10.164.0.5` |
+| ОС | Ubuntu 24.04 LTS |
+| Boot | 100 GB `pd-balanced` |
+| Data | 700 GB `pd-standard` → `/mnt/markly-data` |
+| Внешний IP | `34.90.186.38` (резерв `markly-index-ip`) |
+| Внутренний IP | `10.164.0.2` |
 | Тег сети | `markly-index` |
 
-### Оговорка по диску
+Данные: `/mnt/markly-data/{markly-index,postgresql,qdrant}`. Симлинки: `/var/lib/markly-index`, `/var/lib/postgresql`, `/var/lib/qdrant`.
 
-Запрошен был `pd-balanced` 300 GB. В `europe-west4` квота
-`SSD_TOTAL_GB` = **250 GB** — balanced не влез. Поставлен `pd-standard`
-300 GB (тот же объём). Чтобы вернуться к balanced: запросить повышение
-квоты SSD в Console → Quotas, затем сменить тип диска.
+Порог остановки ingest по data-диску: **620 GB**. Сейчас занято около 404 GB из 688 GB.
 
 ## SSH
 
 | Параметр | Значение |
 |---|---|
 | Пользователь | `markly` |
-| Ключ (приватный, только на Mac) | `~/.ssh/markly_gcp` |
-| Публичный ключ | `~/.ssh/markly_gcp.pub` |
-| Команда | `ssh -i ~/.ssh/markly_gcp markly@34.187.8.253` |
-
-Приватный ключ никуда не копировался.
-
-Проверка 2026-12-04: `uname` ок, `/` ≈ 288 GB свободно, RAM 15 GiB available.
+| Ключ | `~/.ssh/markly_gcp` |
+| Команда | `ssh -i ~/.ssh/markly_gcp markly@34.90.186.38` |
 
 ## Firewall (сеть `default`)
 
@@ -55,29 +48,6 @@
 | `default-allow-ssh` | tcp/22 | `0.0.0.0/0` | все |
 | `markly-index-8443-from-prod` | tcp/8443 | `76.13.248.62/32` (прод Hostinger) | tag `markly-index` |
 | `default-allow-internal` | всё | `10.128.0.0/9` | VPC |
-
-Удалены мировые правила: `default-allow-rdp`, `default-allow-icmp`.
-
-## Оценка стоимости (europe-west4, ≈730 ч/мес)
-
-| Статья | ≈ $/мес |
-|---|---:|
-| e2-standard-4 | ~98 |
-| pd-standard 300 GB | ~12 |
-| Статический IP (в использовании) | ~4 |
-| **Итого** | **~$114** |
-
-Если бы был `pd-balanced` 300 GB — ещё ≈+$18 → **~$132/мес**.
-Бюджет `markly-limit` = $150/мес — запас небольшой.
-
-## Остаток кредитов
-
-CLI остаток Free Trial / промо-кредитов не отдаёт одной командой.
-Смотреть: [Google Cloud Console → Billing → Credits](https://console.cloud.google.com/billing/017E60-299AC0-61F9C7/credits)
-под аккаунтом `hesuszdec999@gmail.com`.
-
-При бюджете $150/мес и ~$114 фактических — ориентир **~2–2,5 месяца**
-на каждые $300 кредитов (если кредиты ещё не потрачены на GPU-обучение).
 
 ## API (порт 8443, TLS, только с прод-IP)
 
@@ -89,14 +59,27 @@ CLI остаток Free Trial / промо-кредитов не отдаёт о
 | POST | `/match` | шинглы + эмбеддинги → источники (без текста работы) |
 | POST | `/discover` | `{"urls":["https://…"]}` → очередь краула (+ sitemap для новых доменов) |
 
-На проде Markly: `OWN_INDEX_URL=https://34.187.8.253:8443`, `OWN_INDEX_TOKEN=<тот же токен>`.
+На проде Markly: `OWN_INDEX_URL=https://34.90.186.38:8443`, `OWN_INDEX_TOKEN=<тот же токен>`.
 После каждой проверки API шлёт только URL (совпадения + сноски), без текста работы.
+
+Проверка 2026-12-19: `/health` с прода ок; страниц ~3.11M; Qdrant `page_chunks` 7.70M точек.
+
+## Старый индекс (откат, не удалять)
+
+| Параметр | Значение |
+|---|---|
+| Проект | `markly-index` |
+| IP | `34.187.8.253` |
+| Data disk | 2000 GB, данные на месте (~404 GB) |
+| Сервисы | выключены и disabled, чтобы не было двух писателей |
+
+Откат: включить сервисы на старой VM и вернуть `OWN_INDEX_URL=https://34.187.8.253:8443`. Пока billing старого аккаунта закрыт, эта VM может быть остановлена GCP.
 
 ## Полезные команды
 
 ```bash
-gcloud config set account hesuszdec999@gmail.com
-gcloud config set project markly-index
+gcloud config set account sharapovruss4@gmail.com
+gcloud config set project project-0b74eb58-fc2b-431d-b8d
 gcloud compute instances describe markly-index --zone=europe-west4-a
-ssh -i ~/.ssh/markly_gcp markly@34.187.8.253
+ssh -i ~/.ssh/markly_gcp markly@34.90.186.38
 ```

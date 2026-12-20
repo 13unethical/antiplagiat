@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-20",
+  "pipeline": "windows ~200 + FPR0 floors + skip body <200 words + exclude annotations",
+  "thresholds": {"ru": 0.97, "uz-Latn": 0.976},
+  "human": {
+    "pre2022_abstracts": {"n": 200, "ge50": 0},
+    "human_ru_500w": {"n": 40, "ge50": 0},
+    "human_uz_500w": {"n": 60, "ge50": 0}
+  },
+  "ai": {
+    "qwen_ru": {"n": 5, "ge50": 5, "coverage": [100, 100, 100, 100, 100]},
+    "qwen_uz": {"n": 3, "ge50": 2, "coverage": [100.0, 0.0, 59.4]}
+  },
+  "prod_deployed": false,
+  "note": "Локально. На прод не выкладывали: правки не в main; ops/deploy.sh не копирует ml_model*."
+}

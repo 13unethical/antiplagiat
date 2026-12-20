@@ -98,16 +98,14 @@ def _extract_text(content: bytes, filename: str) -> str:
 
 
 def _score_ai(text: str, language: str) -> tuple[float, str, list[list[int]]]:
-    """Тот же расчёт, что шапка полного отчёта: доля слов в отмеченных абзацах."""
-    from app.services.ai_detector import ai_spans, detect_ai
+    """Тот же расчёт, что шапка полного отчёта: доля слов в окнах ~200 слов."""
+    from app.services.ai_detector import detect_ai, report_ai_spans
     from app.services.match_rules import span_coverage_percent
-    from app.services.report_sources import expand_spans_to_paragraphs
 
     result = detect_ai(text, language, score_document=False)
-    spans = result.spans if result.spans is not None else ai_spans(text, language)
-    spans = expand_spans_to_paragraphs(text, spans or [])
-    packed = [[int(s), int(e)] for s, e in spans if e > s]
-    return round(span_coverage_percent(text, spans), 1), str(result.model_version or ""), packed
+    spans, base = report_ai_spans(text, language)
+    packed = [[int(s), int(e)] for s, e in (spans or []) if e > s]
+    return round(span_coverage_percent(base, spans or []), 1), str(result.model_version or ""), packed
 
 
 async def prepare_input(

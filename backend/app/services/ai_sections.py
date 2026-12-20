@@ -27,13 +27,9 @@ _ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii":
 
 
 def _paragraphs(text: str) -> list[tuple[int, int, str]]:
-    out, pos = [], 0
-    for part in text.split("\n"):
-        start, end = pos, pos + len(part)
-        pos = end + 1
-        if part.strip():
-            out.append((start, end, part.strip()))
-    return out
+    from app.services.text_structure import paragraphs_with_spans
+
+    return paragraphs_with_spans(text)
 
 
 def _heading(para: str) -> tuple[str, int | None] | None:
@@ -72,18 +68,50 @@ def ai_sections(text: str, spans: list[tuple[int, int]]) -> list[dict]:
             end = marks[i + 1][0] if i + 1 < len(marks) else len(text)
             sections.append((start, end, kind, n, title))
     else:
-        words = len(text.split())
-        parts = max(1, min(5, words // 1500))
-        cut_points = [0]
-        for k in range(1, parts):
-            target = len(text) * k // parts
-            nxt = next((s for s, _e, _p in paras if s >= target), len(text))
-            cut_points.append(nxt)
-        cut_points.append(len(text))
-        for k in range(parts):
-            sections.append((cut_points[k], cut_points[k + 1], "part", k + 1, ""))
+        # Нет явных заголовков — окна ≥ 90 слов (не каждая строка PDF)
+        from app.services.text_structure import windows_for_ai
+
+        wins = windows_for_ai(text, min_words=90)
+        if wins:
+            for k, (s, e, _t) in enumerate(wins, start=1):
+                sections.append((s, e, "part", k, ""))
+        else:
+            words = len(text.split())
+            parts = max(1, min(5, words // 1500))
+            cut_points = [0]
+            for k in range(1, parts):
+                target = len(text) * k // parts
+                nxt = next((s for s, _e, _p in paras if s >= target), len(text))
+                cut_points.append(nxt)
+            cut_points.append(len(text))
+            for k in range(parts):
+                sections.append((cut_points[k], cut_points[k + 1], "part", k + 1, ""))
 
     out = []
+    # Отдельная строка: аннотации / ключевые слова (часто машинный перевод) — не в общий %
+    from app.services.text_structure import annotation_ai_spans
+
+    ann_spans = annotation_ai_spans(text)
+    if ann_spans:
+        ann_start = min(s for s, _ in ann_spans)
+        ann_end = max(e for _, e in ann_spans)
+        ann_chunk = text[ann_start:ann_end]
+        ann_wc = len(ann_chunk.split())
+        if ann_wc > 0:
+            local_ann = [
+                (max(s, ann_start) - ann_start, min(e, ann_end) - ann_start)
+                for s, e in spans
+                if e > ann_start and s < ann_end
+            ]
+            out.append({
+                "kind": "annotation",
+                "n": None,
+                "title": "",
+                "words": ann_wc,
+                "ai_percent": round(span_coverage_percent(ann_chunk, local_ann), 1),
+                "note": "annotations_often_mt",
+            })
+
     for start, end, kind, n, title in sections:
         chunk = text[start:end]
         wc = len(chunk.split())
@@ -95,7 +123,7 @@ def ai_sections(text: str, spans: list[tuple[int, int]]) -> list[dict]:
             "n": n,
             "title": title,
             "words": wc,
-            "ai_percent": None if kind == "refs" else round(span_coverage_percent(chunk, local), 1),
+            "ai_percent": None if kind in ("refs", "annotation") else round(span_coverage_percent(chunk, local), 1),
         })
     return out
 

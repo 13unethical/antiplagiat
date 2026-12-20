@@ -30,6 +30,14 @@ class AiDetectorResult:
 
 _MODEL_VERSION = "heuristic-v1"
 
+# Как в обучении v6: классификатор смотрит окно ~200 слов, не одно предложение.
+AI_WINDOW_WORDS = 200
+AI_WINDOW_MIN_TAIL = 40
+# Хвост короче этого модель не видела в train (~200) и часто даёт ложный плюс.
+AI_WINDOW_MIN_WORDS = 120
+# Короче одного полного окна модель часто путает аннотации/лиды с ИИ — не обвиняем.
+AI_MIN_SCORE_WORDS = 200
+
 
 def is_experimental_version(version: str | None) -> bool:
     return bool(version) and "experimental" in str(version).lower()
@@ -271,7 +279,7 @@ def ai_body_ranges(text: str) -> list[tuple[int, int]]:
 
 def detect_ai(text: str, language: str = "unknown", score_document: bool = True) -> AiDetectorResult:
     """score_document=False — только версия модели без оконного прохода:
-    процесс проверки считает % по подсветке предложений (ai_spans)."""
+    процесс проверки считает % по окнам ~200 слов (ai_spans)."""
     if not text or len(text.strip()) < 100:
         return AiDetectorResult(ai_percent=0.0, model_version=_MODEL_VERSION)
 
@@ -377,17 +385,36 @@ def load_ai_spans(check_id) -> list[tuple[int, int]] | None:
         return None
 
 
+def _ai_windows(text: str) -> list[tuple[int, int, str]]:
+    """Непересекающиеся окна ~200 слов с символьными границами."""
+    from app.services.match_rules import word_spans
+
+    spans = word_spans(text)
+    if not spans:
+        return []
+    n = len(spans)
+    out: list[tuple[int, int, str]] = []
+    i = 0
+    while i < n:
+        j = min(i + AI_WINDOW_WORDS, n)
+        if n - j < AI_WINDOW_MIN_TAIL:
+            j = n
+        start, end = spans[i][0], spans[j - 1][1]
+        out.append((start, end, text[start:end]))
+        i = j
+    return out
+
+
 def ai_spans(
     text: str,
     language: str = "unknown",
     check_id=None,
     ranges: list[tuple[int, int]] | None = None,
 ) -> list[tuple[int, int]]:
-    """Char-спаны предложений, похожих на ИИ-текст — для подсветки в отчёте.
+    """Char-спаны окон, похожих на ИИ-текст — шапка % и подсветка в отчёте.
 
-    Если есть ONNX-модель — оцениваем каждое предложение ею (как общий %).
-    Иначе — эвристика heuristic-v1. ranges — оценивать только предложения
-    внутри этих диапазонов (тело работы, см. ai_body_ranges).
+    ONNX оценивает окна ~200 слов порогом документа. Иначе — эвристика.
+    ranges — оценивать только окна внутри этих диапазонов.
     """
     if check_id is not None:
         disk = load_ai_spans(check_id)
@@ -395,6 +422,10 @@ def ai_spans(
             return disk
 
     if not text or len(text.strip()) < 100:
+        return []
+    from app.services.match_rules import word_spans as _ws
+
+    if len(_ws(text)) < AI_MIN_SCORE_WORDS:
         return []
 
     import hashlib
@@ -418,6 +449,36 @@ def ai_spans(
     return list(result)
 
 
+def blank_excluded(text: str, exclude: list[tuple[int, int]]) -> str:
+    if not text or not exclude:
+        return text
+    chars = list(text)
+    for s, e in exclude:
+        for i in range(max(0, s), min(e, len(chars))):
+            if not chars[i].isspace():
+                chars[i] = " "
+    return "".join(chars)
+
+
+def report_ai_spans(
+    text: str, language: str = "unknown", check_id=None
+) -> tuple[list[tuple[int, int]], str]:
+    """Спаны для шапки отчёта + база % (без аннотаций/литературы/авторов).
+
+    Если тела меньше одного окна ~200 слов — не обвиняем (пустые спаны).
+    """
+    from app.services.match_rules import word_spans
+    from app.services.text_structure import ai_exclude_spans, mask_spans
+
+    excl = ai_exclude_spans(text or "")
+    base = blank_excluded(text or "", excl)
+    if len(word_spans(base)) < AI_MIN_SCORE_WORDS:
+        return [], base
+    spans = ai_spans(text, language, check_id=check_id)
+    spans = mask_spans(spans, excl)
+    return spans, base
+
+
 def _ai_spans_uncached(
     text: str, language: str, ranges: list[tuple[int, int]] | None = None
 ) -> list[tuple[int, int]]:
@@ -430,51 +491,42 @@ def _ai_spans_uncached(
         except Exception:  # noqa: BLE001
             pass
 
-    sents = _sentences(text)
+    windows = _ai_windows(text)
     if ranges is not None:
-        import bisect
-
-        starts = [a for a, _ in ranges]
-
-        def _inside(pos: int) -> bool:
-            k = bisect.bisect_right(starts, pos) - 1
-            return k >= 0 and pos < ranges[k][1]
-
-        def _first_char(a: int, b: int) -> int:
-            seg = text[a:b]
-            return a + len(seg) - len(seg.lstrip())
-
-        sents = [x for x in sents if _inside(_first_char(x[0], x[1]))]
-    if len(sents) < 2:
+        windows = [
+            w for w in windows
+            if any(not (w[1] <= rs or w[0] >= re) for rs, re in ranges)
+        ]
+    if not windows:
         return []
 
-    # ONNX по предложениям (порог по языку из calibration.json).
+    # ONNX по окнам ~200 слов (порог документа из calibration.json).
     # Важно: predict_ai_prob по одному — int8-батч даёт другие логиты и ломает %.
     try:
-        from app.services.ai_model import predict_ai_prob, sent_threshold_for_lang
+        from app.services.ai_model import doc_threshold_for_lang, predict_ai_prob
 
-        sent_thr = sent_threshold_for_lang(language)
+        doc_thr = doc_threshold_for_lang(language)
         onnx_spans: list[tuple[int, int]] = []
         used_onnx = False
-        for start, end, s in sents:
-            if len(_words(s)) < 8:
+        for start, end, chunk in windows:
+            if len(_words(chunk)) < AI_WINDOW_MIN_WORDS:
                 continue
-            p = predict_ai_prob(s, max_len=256)
+            p = predict_ai_prob(chunk, max_len=512)
             if p is None:
                 break
             used_onnx = True
-            if p >= sent_thr:
+            if p >= doc_thr:
                 onnx_spans.append((start, end))
         if used_onnx:
             return onnx_spans
     except Exception:  # noqa: BLE001
         pass
 
-    lens = [len(_words(s)) for _, _, s in sents]
-    mean_len = statistics.mean(lens) if lens else 1
-    doc_cv = (statistics.pstdev(lens) / mean_len) if mean_len else 1.0
     spans: list[tuple[int, int]] = []
-    for start, end, s in sents:
-        if _sentence_ai_score(s, doc_cv) >= 0.5:
+    for start, end, chunk in windows:
+        if len(_words(chunk)) < AI_WINDOW_MIN_WORDS:
+            continue
+        feats = _features(chunk)
+        if feats and _score_from_features(feats) >= 0.5:
             spans.append((start, end))
     return spans

@@ -27,9 +27,17 @@ _calib: dict[str, Any] = {}
 _loaded = False
 _available = False
 
-# Прод-пороги по умолчанию (совпадают с подсветкой предложений в ai_detector.ai_spans)
+# Прод-пороги по умолчанию (doc — окна ~200 слов в ai_detector.ai_spans)
 DEFAULT_DOC_THRESHOLD = 0.50
 DEFAULT_SENT_THRESHOLD = 0.45
+# Нижняя граница: выше max полного окна (~200 слов) на human ru/uz, wiki и новостях.
+# Старый calibration.json на проде не должен опустить порог ниже этих значений.
+FPR0_DOC_FLOOR = {
+    "ru": 0.977,
+    "uz-Latn": 0.977,
+    "uz-Cyrl": 0.977,
+    "mixed": 0.977,
+}
 
 # Языки с измеренным FPR≤1% на holdout (остальные — «экспериментальная оценка»)
 MEASURED_LANGS_DEFAULT = ("ru", "uz-Latn")
@@ -204,12 +212,17 @@ def is_experimental_lang(language: str | None) -> bool:
 def doc_threshold_for_lang(language: str | None) -> float:
     info = get_model_info()
     entry = lang_threshold_entry(language)
+    thr = float(info.doc_threshold)
     if entry.get("doc") is not None:
         try:
-            return float(entry["doc"])
+            thr = float(entry["doc"])
         except (TypeError, ValueError):
             pass
-    return float(info.doc_threshold)
+    key = _norm_lang_key(language)
+    floor = FPR0_DOC_FLOOR.get(key)
+    if floor is not None:
+        return max(thr, float(floor))
+    return thr
 
 
 def sent_threshold_for_lang(language: str | None) -> float:

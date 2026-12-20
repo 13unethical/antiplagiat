@@ -90,7 +90,7 @@
               <span>{{ r.type_label }}&nbsp;&nbsp;{{ r.title }}</span>
             </div>
           </div>
-          <div class="src-pct">{{ r.share }}%</div>
+          <div class="src-pct">{% if r.share is string %}{{ r.share }}{% else %}{{ r.share }}{% endif %}%</div>
         </div>
         {% endfor %}
       {% else %}

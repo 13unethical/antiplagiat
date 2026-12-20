@@ -87,6 +87,7 @@ class SourceRow:
     share_percent: float  # доля текста работы
     badge: str
     highlight: str
+    fragment: str = ""  # совпавший фрагмент (для <1% / отладки)
 
 
 def _largest_remainder_ints(weights: list[float], total: int) -> list[int]:
@@ -124,15 +125,19 @@ def build_source_rows(text: str, matches: list) -> list[SourceRow]:
         if end <= start:
             continue
         length = end - start
+        frag = (text or "")[start:end]
         if key not in meta:
             meta[key] = {
                 "source_type": st,
                 "title": title,
                 "url": url,
                 "max_len": length,
+                "fragment": frag[:240],
             }
         else:
-            meta[key]["max_len"] = max(meta[key]["max_len"], length)
+            if length > meta[key]["max_len"]:
+                meta[key]["max_len"] = length
+                meta[key]["fragment"] = frag[:240]
             if not meta[key]["url"] and url:
                 meta[key]["url"] = url
             if title and (not meta[key]["title"] or len(title) > len(meta[key]["title"])):
@@ -158,10 +163,18 @@ def build_source_rows(text: str, matches: list) -> list[SourceRow]:
     weights = [float(counts[k]) for k in keys_sorted]
     ints = _largest_remainder_ints(weights, overall)
 
+    # Источник с 0% после округления не показываем (иначе zenodo «0%» без фрагмента).
+    # Если overall=0, но покрытие есть — оставляем с share 0 и фрагментом для «<1%».
     rows: list[SourceRow] = []
+    num = 0
     for idx, key in enumerate(keys_sorted):
-        num = idx + 1
+        share = float(ints[idx])
         info = meta.get(key, {})
+        if share <= 0 and overall > 0:
+            continue
+        if share <= 0 and overall == 0 and not info.get("fragment"):
+            continue
+        num += 1
         url = info.get("url")
         title = info.get("title") or "Источник"
         st = info.get("source_type") or SOURCE_TYPE_PUB
@@ -172,9 +185,10 @@ def build_source_rows(text: str, matches: list) -> list[SourceRow]:
             domain=display_domain(url, title),
             title=title,
             url=url if url and (url.startswith("http://") or url.startswith("https://")) else None,
-            share_percent=float(ints[idx]),
+            share_percent=share,
             badge=source_badge_color(num),
             highlight=source_hl_color(num),
+            fragment=str(info.get("fragment") or ""),
         ))
     return rows
 
@@ -252,46 +266,42 @@ def estimate_pages(chars: int, page_count: int | None = None) -> int:
 
 
 def expand_spans_to_paragraphs(text: str, spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
-    """Если в абзаце есть отмеченный фрагмент — помечаем весь абзац (как в PDF/отчёте)."""
+    """Если в абзаце/окне ≥~90 слов есть ИИ-фрагмент — помечаем весь блок."""
     if not text or not spans:
         return []
-    paras: list[tuple[int, int]] = []
-    start = 0
-    while start <= len(text):
-        nl = text.find("\n", start)
-        end = len(text) if nl < 0 else nl
-        if end > start and text[start:end].strip():
-            paras.append((start, end))
-        if nl < 0:
-            break
-        start = nl + 1
+    from app.services.text_structure import windows_for_ai
+
+    windows = windows_for_ai(text, min_words=90)
+    if not windows:
+        # fallback: абзацы по пустым строкам
+        from app.services.text_structure import paragraphs_with_spans
+
+        windows = [(s, e, t) for s, e, t in paragraphs_with_spans(text)]
     hit: list[tuple[int, int]] = []
-    for ps, pe in paras:
+    for ps, pe, _t in windows:
         if any(not (e <= ps or s >= pe) for s, e in spans):
             hit.append((ps, pe))
     return hit
 
 
 def count_ai_paragraphs(text: str, ai_span_ranges: list[tuple[int, int]]) -> tuple[int, int]:
-    """(ai_paragraphs, total_paragraphs)."""
+    """(ai_paragraphs, total_paragraphs) — те же окна, что для подсветки."""
     if not text:
         return 0, 0
-    paras: list[tuple[int, int]] = []
-    offset = 0
-    for part in text.split("\n"):
-        end = offset + len(part)
-        if part.strip():
-            paras.append((offset, end))
-        offset = end + 1
-    if not paras:
+    from app.services.text_structure import windows_for_ai, paragraphs_with_spans
+
+    windows = windows_for_ai(text, min_words=90)
+    if not windows:
+        windows = [(s, e, t) for s, e, t in paragraphs_with_spans(text)]
+    if not windows:
         return 0, 0
     ai = 0
-    for ps, pe in paras:
+    for ps, pe, _t in windows:
         for s, e in ai_span_ranges:
             if e > ps and s < pe:
                 ai += 1
                 break
-    return ai, len(paras)
+    return ai, len(windows)
 
 
 def count_ai_words(text: str, ai_span_ranges: list[tuple[int, int]]) -> tuple[int, int]:

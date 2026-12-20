@@ -100,34 +100,45 @@ def _meta(check, full_text: Optional[str], lang: str):
     ]
 
 
-def _flag_rows(flags, lang: str) -> list[dict]:
-    defs = [
+def _flag_defs() -> list[tuple[str, str, str]]:
+    return [
         ("quote_abuse", "chat-square-quote", "flag_quotes"),
         ("homoglyph", "text-square", "flag_homoglyph"),
         ("hidden_text", "eye-closed", "flag_hidden"),
+        ("invisible_char", "eye-closed", "flag_invisible"),
+        ("spaced_text", "text-square", "flag_spaced"),
     ]
+
+
+def _flag_rows(flags, lang: str, *, only_found: bool = False) -> list[dict]:
+    """Строки признаков обхода. only_found=True — только сработавшие (PDF обхода)."""
     sev_map = {
         "high": tr("sev_high", lang),
         "medium": tr("sev_medium", lang),
         "low": tr("sev_low", lang),
     }
+    by_type = {f.type: f for f in (flags or [])}
     out = []
-    for ftype, icon, label_key in defs:
-        found = next((f for f in flags if f.type == ftype), None)
+    for ftype, icon, label_key in _flag_defs():
+        found = by_type.get(ftype)
+        if only_found and not found:
+            continue
         label = tr(label_key, lang)
         if found:
             out.append({
                 "icon": _icon_uri(icon),
                 "label": label,
-                "value": str(found.count),
+                "value": f"{label}: {sev_map.get(found.severity, found.severity)}",
                 "sev": sev_map.get(found.severity, found.severity),
+                "found": True,
             })
-        else:
+        elif not only_found:
             out.append({
                 "icon": _icon_uri(icon),
                 "label": label,
                 "value": tr("none", lang),
                 "sev": None,
+                "found": False,
             })
     return out
 
@@ -255,6 +266,7 @@ def _labels(lang: str, kind: str) -> dict:
         "similarity_hint": tr("similarity_hint", lang),
         "by_source_type": tr("by_source_type", lang),
         "bypass_signs": tr("bypass_signs", lang),
+        "bypass_hint": tr("bypass_hint", lang),
         "sources_heading": tr("sources_heading", lang),
         "no_matches": tr("no_matches", lang),
         "verify": tr("verify", lang, url="{url}"),
@@ -266,6 +278,7 @@ def _labels(lang: str, kind: str) -> dict:
         "warn_title": tr("warn_title", lang),
         "warn_body": tr("warn_body", lang),
         "ai_body_hint": tr("ai_body_hint", lang),
+        "ai_prob_disclaimer": tr("ai_prob_disclaimer", lang),
         "none": tr("none", lang),
     }
 
@@ -347,6 +360,7 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
             "ai_heuristic": heuristic,
             "ai_experimental": experimental,
             "ai_model_version": model_ver,
+            "ai_disclaimer": tr("ai_prob_disclaimer", lang),
             "ai_n": ai_words,
             "total_n": total_words,
             "ai_paras_of": tr("ai_paras_of", lang, n=n_fmt, total=total_fmt),
@@ -374,16 +388,25 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
     sim_display = format_percent_headline(sim_val, lang)
     src_rows = []
     for r in rows:
+        # 0% после округления при overall <1% — показываем «<1» + фрагмент
+        share_disp = format_percent_headline(
+            r.share_percent if r.share_percent > 0 else (0.1 if r.fragment else 0.0),
+            lang,
+        )
+        title = (r.title or "")[:80]
+        if r.share_percent <= 0 and r.fragment:
+            title = f"{title} — «{r.fragment[:100]}»"
         src_rows.append({
             "num": r.num,
             "badge": r.badge,
             "domain": r.domain,
             "url": r.url,
-            "title": (r.title or "")[:80],
+            "title": title,
             "type_label": source_type_label(r.source_type, lang),
-            "share": int(r.share_percent),
-            "bar_pct": max(1.5, 100.0 * r.share_percent / total_share),
+            "share": share_disp,
+            "bar_pct": max(1.5, 100.0 * max(r.share_percent, 0.5) / total_share) if rows else 0,
             "icon": _source_icon(r.source_type),
+            "fragment": r.fragment,
         })
     body = _highlight_plagiarism_html(full_text, matches) if full_text else ""
     base.update({
@@ -401,6 +424,14 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
     return base
 
 
+def _template_name(kind: str) -> str:
+    if kind == "ai":
+        return "ai.html"
+    if kind == "flagged":
+        return "flagged.html"
+    return "plagiarism.html"
+
+
 def _render_html(kind: str, ctx: dict) -> str:
     from jinja2 import Environment, FileSystemLoader, select_autoescape
 
@@ -408,11 +439,7 @@ def _render_html(kind: str, ctx: dict) -> str:
         loader=FileSystemLoader(str(_TEMPLATES)),
         autoescape=select_autoescape(["html"]),
     )
-    name = "ai.html" if kind == "ai" else "plagiarism.html"
-    if kind == "flagged":
-        # простой flagged — через plagiarism каркас без источников
-        name = "plagiarism.html"
-    return env.get_template(name).render(**ctx)
+    return env.get_template(_template_name(kind)).render(**ctx)
 
 
 def _get_browser():
@@ -498,25 +525,10 @@ def render_html_pdf(
 
     if k == "flagged":
         ctx = _build_context(check, flags, [], mt_segments, full_text, "flagged")
-        ctx["sim"] = format_percent_headline(0, lang)
-        ctx["sim_value"] = 0.0
-        ctx["sources_count"] = 0
-        ctx["rows"] = []
-        ctx["types"] = _type_rows([], lang)
         ctx["kind_title"] = kind_title
-        lines = "".join(
-            f"<p>• {html_lib.escape(f['label'])}: "
-            f"{html_lib.escape(f['sev'] + ' · ' if f['sev'] else '')}"
-            f"{html_lib.escape(f['value'])}</p>"
-            for f in ctx["flags"]
-        )
-        empty = tr("none", lang)
-        heading = tr("bypass_signs", lang)
-        ctx["body_html"] = (
-            f"<h2>{html_lib.escape(heading)}</h2>"
-            f"{lines or f'<p class=\"empty\">{html_lib.escape(empty)}</p>'}"
-        )
-        html = _render_html("plagiarism", ctx)
+        ctx["found_flags"] = _flag_rows(flags, lang, only_found=True)
+        ctx["flags"] = ctx["found_flags"]
+        html = _render_html("flagged", ctx)
     else:
         ctx = _build_context(check, flags, matches, mt_segments, full_text, k)
         html = _render_html(k, ctx)
