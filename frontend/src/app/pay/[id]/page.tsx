@@ -75,9 +75,9 @@ function MockCheckout({ id }: { id: string }) {
               <>
                 <p className="text-sm text-gray-600">
                   {L(
-                    "Это имитация платёжной страницы. Реальные карты не запрашиваются, деньги не списываются.",
-                    "Bu toʻlov sahifasining imitatsiyasi. Haqiqiy kartalar soʻralmaydi, pul yechilmaydi.",
-                    "This simulates the payment page. No real card is requested and no money is charged.",
+                    "Оплату подключим после регистрации ООО. Это тестовая касса: карты не запрашиваются, деньги не списываются.",
+                    "Toʻlov MChJ roʻyxatdan oʻtgach ulanadi. Bu test kassasi: kartalar soʻralmaydi, pul yechilmaydi.",
+                    "Payment will be connected after the company is registered. This is a test checkout: no card is requested and no money is charged.",
                   )}
                 </p>
                 <div className="grid gap-2">

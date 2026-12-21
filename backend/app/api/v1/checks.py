@@ -118,7 +118,12 @@ async def create_check(
         origin, check_org_id = "self", (await bl.system_org(db, "public")).id
         save_to_repository = False
     elif current_user.role == "teacher" and not current_user.org_id:
-        origin, check_org_id = "teacher", (await bl.system_org(db, "teachers")).id
+        if current_user.verification_status == "verified":
+            origin, check_org_id = "teacher", (await bl.system_org(db, "teachers")).id
+        else:
+            # До одобрения суперадмином — обычный бесплатный/платный режим самопроверки
+            origin, check_org_id = "self", (await bl.system_org(db, "public")).id
+            save_to_repository = False
     else:
         origin = "teacher" if current_user.role == "teacher" else "org"
         # Если у пользователя нет организации (например, дефолтный суперадмин),

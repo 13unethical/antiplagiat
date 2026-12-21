@@ -93,9 +93,9 @@ export default function NewCheckPage() {
     const u = getUser();
     setMe(u);
     if (u && (u.role === "user" || (u.role === "teacher" && !u.org_id))) {
-      getSummary().then(setBilling).catch(() => {});
+      router.replace("/home");
     }
-  }, []);
+  }, [router]);
 
   function uploadError(err: unknown) {
     const ins = parseInsufficient(err);

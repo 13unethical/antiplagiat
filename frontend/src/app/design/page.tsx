@@ -86,7 +86,7 @@ const SECTIONS: Section[] = [
       {
         title: ["Проверка", "Tekshiruv", "Checking"],
         screens: [
-          s("/checks/new", NEW_CHECK),
+          s("/home", ["Главная кабинета", "Kabinet bosh sahifasi", "Cabinet home"]),
           s("/checks", HISTORY),
           s("/checks/demo-1", REPORT, ["ИИ по разделам, без подсветки в тексте", "Boʻlimlar boʻyicha SI, matnda belgilashsiz", "AI by section, no highlighting in the text"]),
           s("/deep", ["Полный отчёт после пробной проверки", "Sinov tekshiruvidan keyingi toʻliq hisobot", "Full report after the free check"]),
@@ -96,7 +96,7 @@ const SECTIONS: Section[] = [
         title: ["Оплата", "Toʻlov", "Payment"],
         screens: [
           s("/account", BALANCE),
-          s("/account/buy?package=pack10", ["Покупка проверок", "Tekshiruv sotib olish", "Buying checks"]),
+          s("/account/buy?package=pack3", ["Покупка проверок", "Tekshiruv sotib olish", "Buying checks"]),
           s("/pay/pay-demo", ["Касса Payme и Click", "Payme va Click kassasi", "Payme and Click checkout"], ["Тестовая, деньги не списываются", "Sinov rejimi, pul yechilmaydi", "Test mode, no money is charged"]),
           s("/account/payments/pay-1", ["Чек", "Chek", "Receipt"]),
         ],
@@ -124,7 +124,7 @@ const SECTIONS: Section[] = [
       {
         screens: [
           s("/teacher", ["Мой статус", "Mening maqomim", "My status"], ["Подтверждение по почте вуза или документу", "OTM pochtasi yoki hujjat orqali tasdiqlash", "Verify by university email or document"]),
-          s("/checks/new", NEW_CHECK, ["Просит сначала подтвердить статус", "Avval maqomni tasdiqlashni soʻraydi", "Asks to verify first"]),
+          s("/home", NEW_CHECK, ["Просит сначала подтвердить статус", "Avval maqomni tasdiqlashni soʻraydi", "Asks to verify first"]),
           s("/settings", PROFILE),
         ],
       },
@@ -137,7 +137,7 @@ const SECTIONS: Section[] = [
       {
         title: ["Проверка", "Tekshiruv", "Checking"],
         screens: [
-          s("/checks/new", NEW_CHECK, ["С недельным лимитом", "Haftalik limit bilan", "With a weekly limit"]),
+          s("/home", NEW_CHECK, ["С недельным лимитом", "Haftalik limit bilan", "With a weekly limit"]),
           s("/checks", HISTORY, ["С очередью и временем ожидания", "Navbat va kutish vaqti bilan", "With the queue and waiting time"]),
           s("/checks/demo-1", REPORT, ["С подсветкой ИИ в тексте", "Matnda SI belgilangan", "AI highlighted in the text"]),
         ],

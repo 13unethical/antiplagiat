@@ -26,7 +26,7 @@ export default function AccountPage() {
   return (
     <>
       <PageHeader title={L("Баланс", "Balans", "Balance")}>
-        <Link href="/checks/new" className="btn btn-primary">{L("Новая проверка", "Yangi tekshiruv", "New check")}</Link>
+        <Link href="/home" className="btn btn-primary">{L("Проверить работу", "Ishni tekshirish", "Check a paper")}</Link>
       </PageHeader>
       {error && <Notice kind="err">{error}</Notice>}
 
@@ -77,24 +77,46 @@ export default function AccountPage() {
         </div>
         <div>
           <p className="text-xs font-medium text-gray-500 mb-2">{L("Купить проверки", "Tekshiruv sotib olish", "Buy checks")}</p>
+          <p className="text-xs text-gray-500 mb-3">
+            {L(
+              "Пакеты 1 / 3 / 10. Онлайн-оплату подключим после регистрации ООО.",
+              "Paketlar 1 / 3 / 10. Onlayn toʻlov MChJ roʻyxatdan oʻtgach ulanadi.",
+              "Packages of 1 / 3 / 10. Online payment will be connected after the company is registered.",
+            )}
+          </p>
           <div className="grid sm:grid-cols-3 gap-2">
-            {(summary?.packages ?? []).map((p) => (
-              <Link
-                key={p.code}
-                href={`/account/buy?package=${p.code}`}
-                className="block border rounded-xl p-4 hover:border-blue-400 hover:bg-blue-50/40 transition-colors"
-              >
-                <span className="block text-sm font-medium">{packageName(p.code, p.credits, L)}</span>
-                <span className="block mt-1 text-lg font-semibold tabular">
-                  {formatSum(p.price, locale)} <span className="text-xs font-normal text-gray-500">{sum}</span>
-                </span>
-                {p.credits > 1 && (
-                  <span className="block text-xs text-gray-500">
-                    {formatSum(Math.round(p.price / p.credits), locale)} {sum} / {L("шт.", "dona", "each")}
+            {(summary?.packages ?? []).map((p) => {
+              const open = summary?.payments_open !== false;
+              const inner = (
+                <>
+                  <span className="block text-sm font-medium">{packageName(p.code, p.credits, L)}</span>
+                  <span className="block mt-1 text-lg font-semibold tabular">
+                    {formatSum(p.price, locale)} <span className="text-xs font-normal text-gray-500">{sum}</span>
                   </span>
-                )}
-              </Link>
-            ))}
+                  {p.credits > 1 && (
+                    <span className="block text-xs text-gray-500">
+                      {formatSum(Math.round(p.price / p.credits), locale)} {sum} / {L("шт.", "dona", "each")}
+                    </span>
+                  )}
+                  {!open && (
+                    <span className="block mt-2 text-xs text-gray-500">{L("Оплата скоро", "Toʻlov tez orada", "Payment coming soon")}</span>
+                  )}
+                </>
+              );
+              return open ? (
+                <Link
+                  key={p.code}
+                  href={`/account/buy?package=${p.code}`}
+                  className="block border rounded-xl p-4 hover:border-blue-400 hover:bg-blue-50/40 transition-colors"
+                >
+                  {inner}
+                </Link>
+              ) : (
+                <div key={p.code} className="block border rounded-xl p-4">
+                  {inner}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

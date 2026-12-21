@@ -172,7 +172,11 @@ export default function VerificationsPage() {
                 <p className="text-sm text-gray-500">{L("Загрузка документа…", "Hujjat yuklanmoqda…", "Loading document…")}</p>
               )
             ) : (
-              <p className="text-sm text-gray-500">{L("Документа нет", "Hujjat yoʻq", "No document")}</p>
+              <p className="text-sm text-gray-500">
+                {open.method === "email" && open.verification_email
+                  ? L(`Почта вуза: ${open.verification_email}`, `OTM pochtasi: ${open.verification_email}`, `University email: ${open.verification_email}`)
+                  : L("Документа нет", "Hujjat yoʻq", "No document")}
+              </p>
             )}
             {open.status !== "verified" && (
               <div className="space-y-2 pt-2 border-t">

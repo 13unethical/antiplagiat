@@ -1,8 +1,9 @@
 """Durable queues via Redis lists.
 
 Keys:
-  markly:checks   — UUID проверки
+  markly:checks   — UUID проверки (платные и преподаватели — выше демо)
   markly:archive  — UUID archive batch
+  markly:demo     — UUID бесплатной проверки с главной
 
 Prod: Redis обязателен (иначе enqueue → False, API отдаёт 503).
 Dev: при недоступном Redis вызывающий может упасть на BackgroundTasks
@@ -18,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 QUEUE_KEY = os.environ.get("MARKLY_CHECK_QUEUE", "markly:checks")
 ARCHIVE_QUEUE_KEY = os.environ.get("MARKLY_ARCHIVE_QUEUE", "markly:archive")
+DEMO_QUEUE_KEY = os.environ.get("MARKLY_DEMO_QUEUE", "markly:demo")
 WEB_QUEUE_KEY = os.environ.get("MARKLY_WEB_QUEUE", "markly:web-deferred")
 
 
@@ -59,6 +61,16 @@ def enqueue_check(check_id: uuid.UUID) -> bool:
         return True
     except Exception as exc:  # noqa: BLE001
         logger.warning("Redis enqueue check failed: %s", exc)
+        return False
+
+
+def enqueue_demo(demo_id: uuid.UUID) -> bool:
+    try:
+        r = _client()
+        r.rpush(DEMO_QUEUE_KEY, str(demo_id))
+        return True
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Redis enqueue demo failed: %s", exc)
         return False
 
 

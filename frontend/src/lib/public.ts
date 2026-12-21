@@ -24,6 +24,8 @@ export interface PublicConfig {
   captcha: { provider: "mock" | "turnstile"; site_key: string };
   packages?: Package[];
   limits?: Limits;
+  dev?: boolean;
+  payments_open?: boolean;
 }
 
 export interface Package {
@@ -105,12 +107,12 @@ export function matchBundle(codes: ApiServiceCode[]): ApiBundle | null {
 }
 
 export const DEFAULT_CONFIG: PublicConfig = {
-  demo: { max_words: 1000, daily_limit: 3 },
-  captcha: { provider: "mock", site_key: "" },
+  demo: { max_words: 3000, daily_limit: 5 },
+  captcha: { provider: "turnstile", site_key: "" },
   packages: [
-    { code: "single", credits: 1, price: 5000 },
-    { code: "pack10", credits: 10, price: 45000 },
-    { code: "pack100", credits: 100, price: 400000 },
+    { code: "single", credits: 1, price: 20000 },
+    { code: "pack3", credits: 3, price: 50000 },
+    { code: "pack10", credits: 10, price: 140000 },
   ],
   limits: {
     words_per_credit: 25000,
@@ -120,6 +122,8 @@ export const DEFAULT_CONFIG: PublicConfig = {
     teacher_invites_limit: 10,
     api_test_free_checks: 100,
   },
+  dev: false,
+  payments_open: false,
 };
 
 export async function getPublicConfig(): Promise<PublicConfig> {
@@ -135,6 +139,9 @@ export async function getPublicConfig(): Promise<PublicConfig> {
 }
 
 export interface DemoResult {
+  id?: string;
+  status?: "pending" | "processing" | "done" | "failed";
+  beta?: boolean;
   ai_percent: number;
   language: string;
   total_words: number;
@@ -182,7 +189,18 @@ export async function runDemo(input: { text?: string; file?: File | null; captch
   else fd.append("text", input.text ?? "");
   const res = await fetch(`${BASE_URL}/api/v1/public/demo`, { method: "POST", body: fd });
   if (!res.ok) return readError(res);
-  return res.json();
+  const posted = (await res.json()) as DemoResult;
+  if (posted.status === "done" || typeof posted.ai_percent === "number") return posted;
+  if (!posted.id) throw new ApiError(500, "demo_failed");
+  for (let i = 0; i < 120; i++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    const poll = await fetch(`${BASE_URL}/api/v1/public/demo/${posted.id}?device_id=${deviceId()}`);
+    if (!poll.ok) return readError(poll);
+    const body = (await poll.json()) as DemoResult;
+    if (body.status === "done") return { ...posted, ...body, remaining: posted.remaining };
+    if (body.status === "failed") throw new ApiError(500, "demo_failed");
+  }
+  throw new ApiError(504, "demo_timeout");
 }
 
 // Быстрая проверка ИИ в кабинете (вошедшие): без капчи и устройства, кредиты не списываются

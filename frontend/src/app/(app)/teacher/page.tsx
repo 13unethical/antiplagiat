@@ -98,7 +98,7 @@ export default function TeacherPage() {
     <>
       <PageHeader title={L("Мой статус", "Mening maqomim", "My status")}>
         {v?.status === "verified" && (
-          <Link href="/checks/new" className="btn btn-primary">{L("Новая проверка", "Yangi tekshiruv", "New check")}</Link>
+          <Link href="/home" className="btn btn-primary">{L("Проверить работу", "Ishni tekshirish", "Check a paper")}</Link>
         )}
       </PageHeader>
       {error && <Notice kind="err" onClose={() => setError("")}>{error}</Notice>}
@@ -123,10 +123,10 @@ export default function TeacherPage() {
                         : L("По документу", "Hujjat orqali", "By document")) +
                     (v.verified_at ? ` · ${date(v.verified_at, { day: "numeric", month: "long", year: "numeric" })}` : "")
                   : v.status === "pending"
-                    ? L("Документ отправлен, обычно проверяем в течение рабочего дня.", "Hujjat yuborildi, odatda ish kuni davomida tekshiramiz.", "Your document has been sent. We usually review it within one business day.")
+                    ? L("Заявка на проверке, обычно отвечаем в течение рабочего дня. До одобрения доступен обычный режим.", "Ariza tekshiruvda, odatda ish kuni davomida javob beramiz. Tasdiqlanguncha oddiy rejim ishlaydi.", "Your request is under review; we usually reply within one business day. Until then the regular mode stays available.")
                     : v.status === "rejected"
                       ? L(`Причина: ${v.note ?? "—"}. Попробуйте ещё раз.`, `Sabab: ${v.note ?? "—"}. Qayta urinib koʻring.`, `Reason: ${v.note ?? "—"}. Please try again.`)
-                      : L("Подтвердите статус — и получите бесплатные проверки.", "Maqomni tasdiqlang — bepul tekshiruvlarni oling.", "Verify your status to get free checks.")}
+                      : L("Загрузите справку с работы или подтвердите почту вуза. До одобрения — обычный бесплатный режим.", "Ish joyidan maʼlumotnoma yuklang yoki OTM pochtasini tasdiqlang. Tasdiqlanguncha — oddiy bepul rejim.", "Upload a work certificate or confirm a university email. Until approval you stay in the regular free mode.")}
               </p>
             </div>
             <div>
@@ -156,9 +156,9 @@ export default function TeacherPage() {
           {v.status !== "verified" && (
             <div className="grid lg:grid-cols-2 border-b">
               <div className="px-4 md:px-6 py-6 lg:border-r space-y-3">
-                <h2 className="text-base font-semibold">{L("Почта вуза — сразу", "OTM pochtasi — darhol", "University email: instant")}</h2>
+                <h2 className="text-base font-semibold">{L("Корпоративная почта вуза", "OTM korporativ pochtasi", "University email")}</h2>
                 <p className="text-sm text-gray-600">
-                  {L("Отправим код на рабочую почту. Подходят домены:", "Ish pochtangizga kod yuboramiz. Mos domenlar:", "We’ll send a code to your work email. Accepted domains:")}{" "}
+                  {L("Отправим код на рабочую почту. После кода заявку одобрит администратор. Подходят домены:", "Ish pochtangizga kod yuboramiz. Koddan keyin arizani administrator tasdiqlaydi. Mos domenlar:", "We’ll send a code to your work email. After the code, an administrator reviews the request. Accepted domains:")}{" "}
                   <span className="text-gray-500">{data.domains.slice(0, 8).join(", ")}{data.domains.length > 8 ? "…" : ""}</span>
                 </p>
                 <form
@@ -170,7 +170,7 @@ export default function TeacherPage() {
                     else
                       act(
                         () => apiFetch("/api/v1/teacher/verify/email/confirm", { method: "POST", body: JSON.stringify({ email: uniEmail, code }) }),
-                        L("Статус подтверждён!", "Maqom tasdiqlandi!", "You’re verified!"),
+                        L("Заявка отправлена на проверку.", "Ariza tekshiruvga yuborildi.", "Request sent for review."),
                       );
                   }}
                 >
@@ -200,17 +200,17 @@ export default function TeacherPage() {
                 )}
               </div>
               <div className="px-4 md:px-6 py-6 space-y-3">
-                <h2 className="text-base font-semibold">{L("Фото удостоверения или справки", "Guvohnoma yoki maʼlumotnoma surati", "Photo of your ID or a certificate")}</h2>
+                <h2 className="text-base font-semibold">{L("Справка с работы", "Ish joyidan maʼlumotnoma", "Work certificate")}</h2>
                 <p className="text-sm text-gray-600">
                   {L(
-                    "Служебное удостоверение или справка с места работы. Проверим вручную. Ещё вариант — попросите подтверждённого коллегу прислать приглашение.",
-                    "Xizmat guvohnomasi yoki ish joyidan maʼlumotnoma. Qoʻlda tekshiramiz. Yana bir yoʻl — tasdiqlangan hamkasbdan taklif soʻrang.",
-                    "A staff ID or a certificate from your employer. We review it by hand. Or ask a verified colleague to send you an invitation.",
+                    "Справка с места работы или служебное удостоверение. Документ хранится только у нас, его видит администратор. Ещё вариант — приглашение подтверждённого коллеги.",
+                    "Ish joyidan maʼlumotnoma yoki xizmat guvohnomasi. Hujjat faqat bizda saqlanadi, uni administrator koʻradi. Yana bir yoʻl — tasdiqlangan hamkasb taklifi.",
+                    "A certificate from your employer or a staff ID. The file stays with us and only an administrator can open it. Or ask a verified colleague for an invitation.",
                   )}
                 </p>
                 {v.status === "pending" ? (
                   <p className="text-sm text-amber-800 bg-amber-50 rounded-lg px-3 py-2">
-                    {L("Документ на проверке.", "Hujjat tekshiruvda.", "Your document is under review.")}
+                    {L("Заявка на проверке.", "Ariza tekshiruvda.", "Your request is under review.")}
                   </p>
                 ) : (
                   <form

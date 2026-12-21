@@ -82,6 +82,7 @@ export function PricingView() {
   const config = useConfig();
   const packages = config.packages ?? DEFAULT_CONFIG.packages!;
   const limits = config.limits ?? DEFAULT_CONFIG.limits!;
+  const paymentsOpen = config.payments_open !== false;
   const sum = L("сум", "soʻm", "UZS");
   const months = Math.round(limits.credits_valid_days / 30);
   const [aud, setAud] = useState<Audience>("student");
@@ -101,8 +102,8 @@ export function PricingView() {
   };
   const names: Record<string, string> = {
     single: L("1 проверка", "1 ta tekshiruv", "1 check"),
+    pack3: L("3 проверки", "3 ta tekshiruv", "3 checks"),
     pack10: L("10 проверок", "10 ta tekshiruv", "10 checks"),
-    pack100: L("100 проверок", "100 ta tekshiruv", "100 checks"),
   };
   return (
     <>
@@ -168,12 +169,18 @@ export function PricingView() {
                             <span className="font-pixel text-[34px] leading-none tabular">{formatSum(p.price, locale)}</span>
                             <span className="text-sm text-gray-500">{sum}</span>
                           </p>
-                          <Link
-                            href={`/account/buy?package=${p.code}`}
-                            className={`btn w-full mt-3 h-10 ${featured ? "bg-gray-900 text-canvas hover:bg-gray-800" : "btn-secondary"}`}
-                          >
-                            {L("Купить", "Sotib olish", "Buy")}
-                          </Link>
+                          {paymentsOpen ? (
+                            <Link
+                              href={`/account/buy?package=${p.code}`}
+                              className={`btn w-full mt-3 h-10 ${featured ? "bg-gray-900 text-canvas hover:bg-gray-800" : "btn-secondary"}`}
+                            >
+                              {L("Купить", "Sotib olish", "Buy")}
+                            </Link>
+                          ) : (
+                            <span className={`btn w-full mt-3 h-10 pointer-events-none opacity-70 ${featured ? "bg-gray-900 text-canvas" : "btn-secondary"}`}>
+                              {L("Оплата скоро", "Toʻlov tez orada", "Payment coming soon")}
+                            </span>
+                          )}
                         </div>
                       </div>
                       <ul className="px-3.5 pt-4 pb-3 space-y-2.5">
@@ -188,9 +195,9 @@ export function PricingView() {
               </div>
               <p className="mt-6 text-sm text-gray-500 text-center">
                 {L(
-                  `1 проверка — до ${num(limits.words_per_credit)} слов · действует ${months} месяцев · Payme или Click`,
-                  `1 tekshiruv — ${num(limits.words_per_credit)} soʻzgacha · ${months} oy amal qiladi · Payme yoki Click`,
-                  `1 check covers up to ${num(limits.words_per_credit)} words · valid for ${months} months · Payme or Click`,
+                  `1 проверка — до ${num(limits.words_per_credit)} слов · действует ${months} месяцев. Онлайн-оплату подключим после регистрации ООО.`,
+                  `1 tekshiruv — ${num(limits.words_per_credit)} soʻzgacha · ${months} oy amal qiladi. Onlayn toʻlov MChJ roʻyxatdan oʻtgach ulanadi.`,
+                  `1 check covers up to ${num(limits.words_per_credit)} words · valid for ${months} months. Online payment will be connected after the company is registered.`,
                 )}
               </p>
             </>
@@ -1151,22 +1158,51 @@ export function LegalView({ kind }: { kind: "privacy" | "terms" }) {
   const title =
     kind === "privacy"
       ? L("Политика конфиденциальности", "Maxfiylik siyosati", "Privacy policy")
-      : L("Условия использования", "Foydalanish shartlari", "Terms of use");
+      : L("Публичная оферта", "Ommaviy oferta", "Public offer");
+  const lawyer = L(
+    "Черновик. На проверку юристу. Текст не является окончательным и может измениться.",
+    "Qoralama. Yurist tekshiruvi uchun. Matn yakuniy emas va oʻzgarishi mumkin.",
+    "Draft. For lawyer review. This text is not final and may change.",
+  );
   return (
     <>
-      <PageHero title={title} lead={L("Черновик — окончательный текст готовится юристом.", "Qoralama — yakuniy matnni yurist tayyorlamoqda.", "Draft: a lawyer is preparing the final text.")} />
+      <PageHero title={title} lead={lawyer} />
       <Section className="!pt-8">
+        <p className="max-w-3xl mx-auto mb-6 px-4 py-3 rounded-[12px] bg-amber-50 text-sm text-amber-950">
+          {lawyer}
+        </p>
         <Prose>
           {kind === "privacy" ? (
             <>
+              <h2>{L("1. Кто обрабатывает данные", "1. Maʼlumotlarni kim qayta ishlaydi", "1. Who processes the data")}</h2>
+              <p>{L("Сервис Markly проверяет тексты на заимствования и признаки генерации ИИ. Оператор сервиса будет указан после регистрации юридического лица в Узбекистане.", "Markly xizmati matnlarni koʻchirma va SI belgilari boʻyicha tekshiradi. Operator Oʻzbekistonda yuridik shaxs roʻyxatdan oʻtgach koʻrsatiladi.", "Markly checks texts for copied passages and signs of AI generation. The operator will be named after a legal entity is registered in Uzbekistan.")}</p>
+              <h2>{L("2. Какие данные собираем", "2. Qanday maʼlumot yigʻamiz", "2. What we collect")}</h2>
+              <p>{L("При входе: номер телефона, данные аккаунта Telegram или Google, имя. При проверке: загруженный файл или текст, язык, результат. Технические данные: дата, устройство, журналы ошибок.", "Kirishda: telefon raqami, Telegram yoki Google akkaunti, ism. Tekshiruvda: yuklangan fayl yoki matn, til, natija. Texnik maʼlumot: sana, qurilma, xato jurnallari.", "On sign-in: phone number, Telegram or Google account data, name. On a check: the uploaded file or text, language and result. Technical data: date, device and error logs.")}</p>
+              <h2>{L("3. Зачем", "3. Nima uchun", "3. Why")}</h2>
+              <p>{L("Чтобы создать аккаунт, выполнить проверку, показать отчёт, вести баланс проверок и отвечать на обращения. Бесплатный ИИ-детектор на главной доступен без входа.", "Akkaunt yaratish, tekshiruv oʻtkazish, hisobot koʻrsatish, tekshiruv balansini yuritish va murojaatlarga javob berish uchun. Bosh sahifadagi bepul SI detektori kirishsiz ishlaydi.", "To create an account, run a check, show a report, keep a check balance and answer requests. The free AI detector on the homepage works without signing in.")}</p>
+              <h2>{L("4. Хранение работ", "4. Ishlarni saqlash", "4. How papers are stored")}</h2>
               <p>{L("Тексты, проверенные бесплатно без входа, не сохраняются: мы храним только служебные данные (дата, язык, процент).", "Kirishsiz bepul tekshirilgan matnlar saqlanmaydi: faqat xizmat maʼlumotlari (sana, til, foiz) saqlanadi.", "Texts checked for free without signing in aren’t stored. We keep only service data: the date, language and percentage.")}</p>
               <p>{L("Работы, проверенные пользователями для себя, не добавляются в базу сравнения.", "Foydalanuvchilar oʻzi uchun tekshirgan ishlar solishtirish bazasiga qoʻshilmaydi.", "Papers users check for themselves aren’t added to the comparison database.")}</p>
               <p>{L("Работы, загруженные преподавателем или вузом, попадают в базу только при включённом согласии.", "Oʻqituvchi yoki OTM yuklagan ishlar faqat rozilik yoqilgan boʻlsa bazaga tushadi.", "Papers uploaded by a teacher or institution go into the database only when consent is turned on.")}</p>
+              <h2>{L("5. Передача третьим лицам", "5. Uchinchi shaxslarga berish", "5. Sharing with third parties")}</h2>
+              <p>{L("SMS-коды планируется отправлять через Eskiz. Онлайн-оплату подключим после регистрации ООО. До этого реальные SMS и списания не выполняются. Мы не продаём персональные данные.", "SMS kodlar Eskiz orqali yuborilishi rejalashtirilgan. Onlayn toʻlov MChJ roʻyxatdan oʻtgach ulanadi. Ungacha haqiqiy SMS va yechimlar boʻlmaydi. Shaxsiy maʼlumotlarni sotmaymiz.", "SMS codes are planned via Eskiz. Online payment will be connected after the company is registered. Until then no real SMS or charges are made. We do not sell personal data.")}</p>
+              <h2>{L("6. Права пользователя", "6. Foydalanuvchi huquqlari", "6. User rights")}</h2>
+              <p>{L("Можно запросить доступ, исправление или удаление данных аккаунта через контакты на сайте. Срок хранения отчётов и платежей будет уточнён юристом.", "Saytdagi kontaktlar orqali akkaunt maʼlumotlariga kirish, tuzatish yoki oʻchirishni soʻrash mumkin. Hisobot va toʻlovlarni saqlash muddatini yurist aniqlaydi.", "You can ask to access, correct or delete account data via the contacts on the site. How long reports and payments are kept will be set after lawyer review.")}</p>
             </>
           ) : (
             <>
-              <p>{L("Результаты проверки носят вероятностный характер и не являются доказательством нарушения.", "Tekshiruv natijalari ehtimoliy xususiyatga ega va qoidabuzarlik isboti hisoblanmaydi.", "Check results are probabilistic and don’t prove a violation.")}</p>
-              <p>{L("Купленные проверки действуют 12 месяцев с даты оплаты.", "Sotib olingan tekshiruvlar toʻlov sanasidan boshlab 12 oy amal qiladi.", "Purchased checks are valid for 12 months from the payment date.")}</p>
+              <h2>{L("1. Предмет", "1. Predmet", "1. Subject")}</h2>
+              <p>{L("Настоящий документ — черновик публичной оферты сервиса Markly: проверка работ на плагиат и признаки ИИ. Акцепт — регистрация или оплата пакета после подключения оплаты.", "Ushbu hujjat — Markly xizmatining ommaviy oferta qoralamasi: ishlarni plagiat va SI belgilari boʻyicha tekshirish. Aksept — roʻyxatdan oʻtish yoki toʻlov ulangach paketni toʻlash.", "This document is a draft public offer for Markly: checking papers for plagiarism and signs of AI. Acceptance is registration, or paying for a package once payment is connected.")}</p>
+              <h2>{L("2. Что входит в услугу", "2. Xizmatga nima kiradi", "2. What the service includes")}</h2>
+              <p>{L("Бесплатно на главной: процент ИИ для короткого текста, без входа. В кабинете: загрузка работы, отчёт, история и баланс проверок. Результат носит вероятностный характер и не является доказательством нарушения.", "Bosh sahifada bepul: qisqa matn uchun SI foizi, kirishsiz. Kabinetda: ish yuklash, hisobot, tarix va tekshiruv balansi. Natija ehtimoliy va qoidabuzarlik isboti emas.", "Free on the homepage: an AI percentage for a short text, without signing in. In the cabinet: upload, report, history and check balance. The result is probabilistic and is not proof of a violation.")}</p>
+              <h2>{L("3. Лимиты и цены", "3. Limitlar va narxlar", "3. Limits and prices")}</h2>
+              <p>{L("Преподаватель после подтверждения статуса получает 10 полных проверок в неделю. Платные пакеты: 1 проверка — 20 000 сум, 3 — 50 000 сум, 10 — 140 000 сум. Купленные проверки действуют 12 месяцев с даты оплаты.", "Maqomi tasdiqlangan oʻqituvchi haftasiga 10 ta toʻliq tekshiruv oladi. Pullik paketlar: 1 ta — 20 000 soʻm, 3 ta — 50 000 soʻm, 10 ta — 140 000 soʻm. Sotib olingan tekshiruvlar toʻlov sanasidan 12 oy amal qiladi.", "A verified teacher gets 10 full checks a week. Paid packages: 1 check for 20,000 UZS, 3 for 50,000 UZS, 10 for 140,000 UZS. Purchased checks are valid for 12 months from payment.")}</p>
+              <h2>{L("4. Оплата", "4. Toʻlov", "4. Payment")}</h2>
+              <p>{L("Онлайн-оплату подключим после регистрации ООО. До этого страница покупки показывает пакеты и тестовую кассу без списания денег.", "Onlayn toʻlov MChJ roʻyxatdan oʻtgach ulanadi. Ungacha xarid sahifasi paketlarni va pulsiz test kassasini koʻrsatadi.", "Online payment will be connected after the company is registered. Until then the purchase page shows packages and a test checkout that does not charge money.")}</p>
+              <h2>{L("5. Вход", "5. Kirish", "5. Sign-in")}</h2>
+              <p>{L("Основной вход — Telegram. Также Google и SMS-код. Отправка SMS через Eskiz пока не подключена: локально код показывается без реальной отправки.", "Asosiy kirish — Telegram. Google va SMS kodi ham bor. Eskiz orqali SMS hozircha ulanmagan: mahalliy rejimda kod haqiqiy yuborishsiz koʻrsatiladi.", "Telegram is the main sign-in. Google and an SMS code are also available. Eskiz SMS is not connected yet: locally the code is shown without a real send.")}</p>
+              <h2>{L("6. Ответственность", "6. Javobgarlik", "6. Liability")}</h2>
+              <p>{L("Пользователь сам решает, как использовать отчёт. Сервис не заменяет решение преподавателя или комиссии. Ограничения ответственности и порядок возврата будут уточнены юристом.", "Hisobotdan qanday foydalanishni foydalanuvchi oʻzi hal qiladi. Xizmat oʻqituvchi yoki komissiya qarorini almashtirmaydi. Javobgarlik cheklovi va qaytarish tartibini yurist aniqlaydi.", "The user decides how to use the report. The service does not replace a teacher’s or committee’s decision. Liability limits and refunds will be set after lawyer review.")}</p>
             </>
           )}
         </Prose>

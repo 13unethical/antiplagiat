@@ -45,7 +45,7 @@ export const PAGE_META: Record<string, Meta> = {
   "/contacts": { title: { ru: "Контакты — Markly", uz: "Aloqa — Markly", en: "Contacts — Markly" } },
   "/about": { title: { ru: "О Markly", uz: "Markly haqida", en: "About Markly" } },
   "/privacy": { title: { ru: "Конфиденциальность — Markly", uz: "Maxfiylik — Markly", en: "Privacy — Markly" } },
-  "/terms": { title: { ru: "Оферта и условия — Markly", uz: "Oferta va shartlar — Markly", en: "Terms of use — Markly" } },
+  "/terms": { title: { ru: "Публичная оферта — Markly", uz: "Ommaviy oferta — Markly", en: "Public offer — Markly" } },
   "/login": { title: { ru: "Вход — Markly", uz: "Kirish — Markly", en: "Sign in — Markly" } },
 };
 

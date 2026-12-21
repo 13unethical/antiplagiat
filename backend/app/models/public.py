@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -20,6 +20,11 @@ class DemoCheck(Base):
     language: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     word_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     ai_percent: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    # pending | processing | done | failed
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="done")
+    error: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    total_words: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    truncated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # landing | antiplagiat — с какой страницы пришла проверка
     page: Mapped[str] = mapped_column(String(30), nullable=False, default="landing")
     created_at: Mapped[datetime] = mapped_column(

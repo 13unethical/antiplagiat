@@ -80,9 +80,17 @@ async def list_verifications(
 @router.get("/verifications/{user_id}/document")
 async def verification_document(user_id: uuid.UUID, db: AsyncSession = Depends(get_db), _: User = Depends(superadmin_only)):
     u = await db.get(User, user_id)
-    if not u or not u.verification_doc_path or not Path(u.verification_doc_path).is_file():
+    if not u or not u.verification_doc_path:
         raise HTTPException(status_code=404, detail="Document not found")
-    return FileResponse(u.verification_doc_path, headers={"Cache-Control": "private, no-store"})
+    root = (Path(settings.UPLOAD_DIR) / "verification").resolve()
+    path = Path(u.verification_doc_path).resolve()
+    try:
+        path.relative_to(root)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Document not found")
+    return FileResponse(path, headers={"Cache-Control": "private, no-store"})
 
 
 class DecisionIn(BaseModel):
@@ -94,7 +102,7 @@ async def _decide(db: AsyncSession, admin: User, user_id: uuid.UUID, approve: bo
     if not u or u.account_type != "teacher":
         raise HTTPException(status_code=404, detail="Teacher not found")
     if approve:
-        method = u.verification_method if u.verification_method == "document" else "admin"
+        method = u.verification_method if u.verification_method in ("document", "email") else "admin"
         mark_verified(u, method)
     else:
         if not reason.strip():

@@ -55,8 +55,8 @@ export default function SuperPaymentsPage() {
               { label: L("Оплаченных платежей", "Toʻlangan toʻlovlar", "Paid payments"), value: num(data.totals.paid_count) },
               { label: L("1 проверка", "1 ta tekshiruv", "1 check"), value: num(pkgCount("single")?.count ?? 0) },
               {
-                label: L("Пакеты 10 / 100", "Paketlar 10 / 100", "Packs of 10 / 100"),
-                value: `${num(pkgCount("pack10")?.count ?? 0)} / ${num(pkgCount("pack100")?.count ?? 0)}`,
+                label: L("Пакеты 3 / 10", "Paketlar 3 / 10", "Packs of 3 / 10"),
+                value: `${num(pkgCount("pack3")?.count ?? 0)} / ${num(pkgCount("pack10")?.count ?? 0)}`,
                 note: data.by_provider.map((p) => `${p.provider === "payme" ? "Payme" : "Click"}: ${num(p.count)}`).join(" · ") || undefined,
               },
             ]}

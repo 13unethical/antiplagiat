@@ -204,9 +204,9 @@ export function ReportSample() {
             <h3 className={cardTitle}>{L("API для бизнеса", "Biznes uchun API", "API for business")}</h3>
             <p className="mt-2 text-sm leading-6 text-gray-600 flex-1">
               {L(
-                "Встройте проверку в свою учебную платформу, библиотеку или сервис. Первые 100 проверок бесплатно, дальше — оплата за каждую.",
-                "Tekshiruvni oʻquv platformangiz, kutubxonangiz yoki servisingizga joylang. Dastlabki 100 ta tekshiruv bepul, keyin har biri uchun toʻlaysiz.",
-                "Add checks to your learning platform, library or service. The first 100 are free, then you pay per check.",
+                "Встройте проверку в свою платформу, библиотеку или сервис. Первые 100 проверок бесплатно, дальше — оплата за каждую.",
+                "Tekshiruvni platformangiz, kutubxonangiz yoki servisingizga joylang. Dastlabki 100 ta tekshiruv bepul, keyin har biri uchun toʻlaysiz.",
+                "Add checks to your platform, library or service. The first 100 are free, then you pay per check.",
               )}
             </p>
             <Link href="/api" className="btn btn-secondary self-start mt-6">
@@ -225,9 +225,9 @@ export function Faq() {
     [
       L("Что входит в бесплатную проверку?", "Bepul tekshiruvga nima kiradi?", "What does the free check include?"),
       L(
-        "Процент ИИ для текста до 1 000 слов, 3 раза в день. Антиплагиат и разбор по разделам — в платном отчёте.",
-        "1 000 tagacha soʻzli matn uchun SI foizi, kuniga 3 marta. Antiplagiat va boʻlimlar boʻyicha tahlil — pullik hisobotda.",
-        "The AI percentage for up to 1,000 words, 3 times a day. The plagiarism check and section breakdown are in the paid report.",
+        "Процент ИИ для текста до 3 000 слов, 5 раз в день. Результат помечен как бета. Антиплагиат и разбор по разделам — в платном отчёте.",
+        "3 000 tagacha soʻzli matn uchun SI foizi, kuniga 5 marta. Natija beta deb belgilangan. Antiplagiat va boʻlimlar boʻyicha tahlil — pullik hisobotda.",
+        "The AI percentage for up to 3,000 words, 5 times a day. The result is marked as beta. The plagiarism check and section breakdown are in the paid report.",
       ),
     ],
     [
@@ -249,17 +249,17 @@ export function Faq() {
     [
       L("Сколько стоит проверка?", "Tekshiruv qancha turadi?", "How much does a check cost?"),
       L(
-        "5 000 сум, в пакете дешевле. Работа длиннее 25 000 слов считается за две проверки. Купленные проверки действуют 12 месяцев.",
-        "5 000 soʻm, paketda arzonroq. 25 000 soʻzdan uzun ish ikkita tekshiruv hisoblanadi. Sotib olingan tekshiruvlar 12 oy amal qiladi.",
-        "5,000 UZS, or less in a package. A paper longer than 25,000 words counts as two checks. Purchased checks are valid for 12 months.",
+        "20 000 сум за одну проверку, в пакетах 3 и 10 — дешевле. Работа длиннее 25 000 слов считается за две проверки. Купленные проверки действуют 12 месяцев.",
+        "Bitta tekshiruv 20 000 soʻm, 3 va 10 talik paketlarda arzonroq. 25 000 soʻzdan uzun ish ikkita tekshiruv hisoblanadi. Sotib olingan tekshiruvlar 12 oy amal qiladi.",
+        "20,000 UZS for one check, less in packs of 3 and 10. A paper longer than 25,000 words counts as two checks. Purchased checks are valid for 12 months.",
       ),
     ],
     [
       L("Как преподавателю проверять бесплатно?", "Oʻqituvchi qanday bepul tekshiradi?", "How do teachers check for free?"),
       L(
-        "Зарегистрируйтесь как преподаватель и подтвердите статус. Быстрее всего — по почте вуза. Ещё можно по приглашению коллеги или по фото удостоверения, его мы проверим вручную.",
-        "Oʻqituvchi sifatida roʻyxatdan oʻting va maqomingizni tasdiqlang. Eng tezi — OTM pochtasi orqali. Hamkasb taklifi yoki guvohnoma surati bilan ham mumkin, suratni qoʻlda tekshiramiz.",
-        "Sign up as a teacher and verify your status. A university email is the fastest way. A colleague’s invitation or a photo of your ID also works; we review photos by hand.",
+        "Загрузите справку с работы или подтвердите корпоративную почту вуза. Заявку одобряет администратор. До одобрения доступен обычный бесплатный режим. По приглашению коллеги статус подтверждается сразу.",
+        "Ish joyidan maʼlumotnoma yuklang yoki OTM korporativ pochtasini tasdiqlang. Arizani administrator tasdiqlaydi. Tasdiqlanguncha oddiy bepul rejim ishlaydi. Hamkasb taklifi bilan maqom darhol tasdiqlanadi.",
+        "Upload a work certificate or confirm a university email. An administrator reviews the request. Until then you stay in the regular free mode. A colleague’s invitation verifies you straight away.",
       ),
     ],
   ];

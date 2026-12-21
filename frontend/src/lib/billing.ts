@@ -24,6 +24,7 @@ export interface BillingSummary {
   packages: Package[];
   limits: Limits;
   payments_mode: "mock" | "live";
+  payments_open?: boolean;
   teacher?: TeacherUsage;
 }
 

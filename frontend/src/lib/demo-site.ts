@@ -22,7 +22,7 @@ export const DEMO_PRESETS: { key: string; label: string; hint: string; home: str
     key: "user",
     label: "Обычный пользователь",
     hint: "Проверяет свои работы",
-    home: "/account",
+    home: "/home",
     user: { id: "demo-user", email: "student@example.uz", phone: "+998901112233", full_name: "Дилноза Рахимова", role: "user", account_type: "individual", verification_status: "none", org_id: null, status: "active" },
   },
   {
@@ -43,7 +43,7 @@ export const DEMO_PRESETS: { key: string; label: string; hint: string; home: str
     key: "teacher-verified",
     label: "Преподаватель",
     hint: "Статус подтверждён",
-    home: "/checks/new",
+    home: "/home",
     user: { id: "demo-t-ok", email: "karimov@nuu.uz", full_name: "Анвар Каримов", role: "teacher", account_type: "teacher", verification_status: "verified", org_id: null, status: "active" },
   },
   {
@@ -70,9 +70,9 @@ export const DEMO_PRESETS: { key: string; label: string; hint: string; home: str
 ];
 
 const packages = [
-  { code: "single", credits: 1, price: 5000 },
-  { code: "pack10", credits: 10, price: 45000 },
-  { code: "pack100", credits: 100, price: 400000 },
+  { code: "single", credits: 1, price: 20000 },
+  { code: "pack3", credits: 3, price: 50000 },
+  { code: "pack10", credits: 10, price: 140000 },
 ];
 
 const limits = {
@@ -85,9 +85,9 @@ const limits = {
 };
 
 const payments = [
-  { id: "pay-1", package_code: "pack10", credits: 10, amount: 45000, currency: "UZS", provider: "payme", status: "paid", receipt_no: "MK-20261205-A1B2C3D4", created_at: ago(4), paid_at: ago(4) },
-  { id: "pay-2", package_code: "single", credits: 1, amount: 5000, currency: "UZS", provider: "click", status: "paid", receipt_no: "MK-20261201-E5F6A7B8", created_at: ago(8), paid_at: ago(8) },
-  { id: "pay-3", package_code: "pack100", credits: 100, amount: 400000, currency: "UZS", provider: "payme", status: "pending", receipt_no: null, created_at: ago(0, 2), paid_at: null },
+  { id: "pay-1", package_code: "pack10", credits: 10, amount: 140000, currency: "UZS", provider: "payme", status: "paid", receipt_no: "MK-20261205-A1B2C3D4", created_at: ago(4), paid_at: ago(4) },
+  { id: "pay-2", package_code: "single", credits: 1, amount: 20000, currency: "UZS", provider: "click", status: "paid", receipt_no: "MK-20261201-E5F6A7B8", created_at: ago(8), paid_at: ago(8) },
+  { id: "pay-3", package_code: "pack3", credits: 3, amount: 50000, currency: "UZS", provider: "payme", status: "pending", receipt_no: null, created_at: ago(0, 2), paid_at: null },
 ];
 
 const aiSections = [
@@ -146,22 +146,24 @@ function session(accountType: string | undefined) {
 /** undefined — путь не наш, пусть отвечает основной demoData. */
 export function demoSite(p: string, method: string, payload: Record<string, unknown>, query: URLSearchParams): unknown {
   // Публичный сайт
-  if (p === "/api/v1/public/config") return { demo: { max_words: 1000, daily_limit: 3 }, captcha: { provider: "mock", site_key: "" }, packages, limits };
-  if (p === "/api/v1/public/demo/quota") return { limit: 3, remaining: 3 };
+  if (p === "/api/v1/public/config") return { demo: { max_words: 3000, daily_limit: 5 }, captcha: { provider: "mock", site_key: "" }, packages, limits, dev: true, payments_open: true };
+  if (p === "/api/v1/public/demo/quota") return { limit: 5, remaining: 5 };
   if (p === "/api/v1/public/demo") {
     return {
       ai_percent: 37.4,
       language: "uz-Latn",
       total_words: 1200,
-      analyzed_words: 1000,
-      truncated: true,
-      remaining: 2,
+      analyzed_words: 1200,
+      truncated: false,
+      remaining: 4,
+      beta: true,
+      status: "done",
     };
   }
   if (p === "/api/v1/public/leads") return { id: "lead-demo" };
 
   // Вход и регистрация
-  if (p === "/api/v1/auth/providers") return { mock: true, telegram_bot: "", google_client_id: "", sms: "mock" };
+  if (p === "/api/v1/auth/providers") return { mock: true, telegram_bot: "", google_client_id: "", sms: "eskiz" };
   if (p === "/api/v1/auth/otp/request") return { phone: payload.phone, ttl: 300, exists: false, dev_code: "123456" };
   if (["/api/v1/auth/otp/verify", "/api/v1/auth/register", "/api/v1/auth/mock-social", "/api/v1/auth/telegram", "/api/v1/auth/google"].includes(p)) {
     return session(payload.invite_code ? "teacher" : undefined);
@@ -179,6 +181,7 @@ export function demoSite(p: string, method: string, payload: Record<string, unkn
       packages,
       limits,
       payments_mode: "mock",
+      payments_open: true,
     };
     if (u?.role === "teacher" && !u.org_id) out.teacher = teacherStatus().usage;
     return out;
@@ -195,13 +198,13 @@ export function demoSite(p: string, method: string, payload: Record<string, unkn
     const found = payments.find((x) => x.id === id);
     return found
       ? { ...found, payer: "Дилноза Рахимова", payments_mode: "mock" }
-      : { id, package_code: "single", credits: 1, amount: 5000, currency: "UZS", provider: "payme", status: "pending", receipt_no: null, created_at: new Date().toISOString(), paid_at: null, payer: "Дилноза Рахимова", payments_mode: "mock" };
+      : { id, package_code: "single", credits: 1, amount: 20000, currency: "UZS", provider: "payme", status: "pending", receipt_no: null, created_at: new Date().toISOString(), paid_at: null, payer: "Дилноза Рахимова", payments_mode: "mock" };
   }
 
   // Преподаватель
   if (p === "/api/v1/teacher/status") return teacherStatus();
   if (p === "/api/v1/teacher/verify/email/request") return { sent: true, dev_code: "123456" };
-  if (p === "/api/v1/teacher/verify/email/confirm") return { status: "verified" };
+  if (p === "/api/v1/teacher/verify/email/confirm") return { status: "pending" };
   if (p === "/api/v1/teacher/verify/document") return { status: "pending" };
   if (p === "/api/v1/teacher/invites" && method === "POST") return { id: "i3", url: "http://localhost:3000/register?invite=demo3", email: payload.email ?? null };
 
@@ -228,8 +231,8 @@ export function demoSite(p: string, method: string, payload: Record<string, unkn
       totals: { paid_count: 41, revenue: 1_270_000 },
       by_package: [
         { package_code: "single", count: 22, revenue: 440000 },
-        { package_code: "pack10", count: 13, revenue: 585000 },
-        { package_code: "pack100", count: 6, revenue: 2400000 },
+        { package_code: "pack3", count: 13, revenue: 650000 },
+        { package_code: "pack10", count: 6, revenue: 840000 },
       ],
       by_provider: [
         { provider: "payme", count: 27, revenue: 830000 },
@@ -261,8 +264,8 @@ export function demoSite(p: string, method: string, payload: Record<string, unkn
       teachers: { verified_total: 71, verified_in_period: 38, pending: 2, by_method: { email: 41, invite: 19, document: 11 } },
       purchases: [
         { package_code: "single", count: 22, revenue: 440000 },
-        { package_code: "pack10", count: 13, revenue: 585000 },
-        { package_code: "pack100", count: 6, revenue: 2400000 },
+        { package_code: "pack3", count: 13, revenue: 650000 },
+        { package_code: "pack10", count: 6, revenue: 840000 },
       ],
       conversion: { demo_devices: 1215, registered_devices: 183, paid_devices: 39, demo_to_registration: 15.1, demo_to_payment: 3.2 },
       teacher_retention: { week2: { cohort: 54, retained: 31, rate: 57.4 }, week4: { cohort: 32, retained: 14, rate: 43.8 } },
