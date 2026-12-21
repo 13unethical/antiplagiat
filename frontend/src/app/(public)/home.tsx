@@ -130,7 +130,7 @@ function PhoneMock() {
             <span className="bg-[#fde68a] rounded-[2px]">Kichik va oʻrta biznes mamlakat iqtisodiyotining asosiy harakatlantiruvchi kuchi hisoblanadi.</span>{" "}
             Ularning barqaror rivojlanishi uchun aniq hisobot ham zarur.
             <div className="mt-2.5 flex items-center justify-between">
-              <span className="text-[8px] text-gray-500 tabular">214 / 1000 {L("слов", "soʻz", "words")}</span>
+              <span className="text-[8px] text-gray-500 tabular">214 / 3000 {L("слов", "soʻz", "words")}</span>
               <span className="h-5 px-2 rounded-[6px] bg-blue-600 text-white text-[8px] font-medium grid place-items-center">
                 {L("Проверить на ИИ", "SI ga tekshirish", "Check for AI")}
               </span>

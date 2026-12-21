@@ -21,6 +21,17 @@ from app.models.user import User
 
 
 @pytest_asyncio.fixture(autouse=True)
+def _dev_defaults(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "DEV", True)
+    monkeypatch.setattr(settings, "ALLOW_MOCKS", True)
+    monkeypatch.setattr(settings, "CAPTCHA_PROVIDER", "mock")
+    monkeypatch.setattr(settings, "PAYMENTS_MODE", "mock")
+    monkeypatch.setattr(settings, "AUTH_MOCK_PROVIDERS", True)
+
+
+@pytest_asyncio.fixture(autouse=True)
 async def _fresh_engine():
     """Каждый тест — свой event loop: пул соединений глобального engine пересоздаём."""
     from app.database import engine

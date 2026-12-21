@@ -177,6 +177,7 @@ async def test_mocks_closed_without_allow_mocks(client, db, monkeypatch):
     """Прод без боевых ключей: код SMS не отдаётся в ответе, мок-оплата закрыта."""
     from app.config import settings
 
+    monkeypatch.setattr(settings, "DEV", False)
     monkeypatch.setattr(settings, "ALLOW_MOCKS", False)
     r = await client.post("/api/v1/auth/otp/request", json={"phone": "+998901234567"})
     assert r.status_code == 503 and r.json()["detail"] == "sms_unavailable"

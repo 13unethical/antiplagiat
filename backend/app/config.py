@@ -151,9 +151,13 @@ class Settings(BaseSettings):
     # Таймзона организации для PDF/отчётов (UI обычно совпадает с браузером пользователя)
     DEFAULT_ORG_TIMEZONE: str = "Asia/Tashkent"
 
+    # Локальная разработка: код SMS на экране, тестовая касса, мок-капча и мок-вход.
+    # На проде false: SMS через Eskiz, кнопка покупки «Оплата скоро», Turnstile.
+    DEV: bool = False
+
     # Публичный сайт: бесплатный демо-детектор ИИ (без входа)
-    DEMO_MAX_WORDS: int = 1000
-    DEMO_DAILY_LIMIT: int = 3
+    DEMO_MAX_WORDS: int = 3000
+    DEMO_DAILY_LIMIT: int = 5
     # Бесплатная быстрая проверка ИИ — лимиты по ролям (гость = DEMO_*, только общий %)
     # Обычный пользователь: только общий %, без подсветки
     FREE_USER_WORDS: int = 1000
@@ -171,13 +175,16 @@ class Settings(BaseSettings):
     # Аккаунты: вход по телефону (SMS-код), Telegram, Google, email
     # true — Telegram/Google/SMS работают как мок (локально, без ключей)
     AUTH_MOCK_PROVIDERS: bool = False
-    # Моки (код SMS в ответе API, «оплата» без денег) работают только при ALLOW_MOCKS=true — локально.
-    # На проде без боевых ключей эти функции закрыты (503), а не открыты по умолчанию.
+    # Не открывает моки. Тестовый режим только при DEV=true.
     ALLOW_MOCKS: bool = False
     OTP_TTL_SEC: int = 300
     OTP_MAX_ATTEMPTS: int = 5
-    # SMS-провайдер: mock | eskiz. Eskiz пока заглушка: SMS не уходит.
+    # SMS-провайдер: mock | eskiz. Без DEV уходит через Eskiz (ESKIZ_* в .env).
     SMS_PROVIDER: str = "eskiz"
+    ESKIZ_EMAIL: str = ""
+    ESKIZ_PASSWORD: str = ""
+    ESKIZ_TOKEN: str = ""
+    ESKIZ_FROM: str = "4546"
     TELEGRAM_LOGIN_BOT_TOKEN: str = ""
     TELEGRAM_LOGIN_BOT_NAME: str = ""
     GOOGLE_CLIENT_ID: str = ""
@@ -206,7 +213,7 @@ class Settings(BaseSettings):
     # Free Teacher: бесплатных полных проверок в неделю (неделя с понедельника, DEMO_TZ)
     TEACHER_FREE_WEEKLY: int = 10
     TEACHER_INVITES_LIMIT: int = 10
-    # Почта вуза → подтверждение сразу. Домен совпадает или является поддоменом.
+    # Почта вуза: код подтверждает ящик, статус одобряет суперадмин. Домен совпадает или поддомен.
     TEACHER_EMAIL_DOMAINS: str = (
         "edu.uz,nuu.uz,tdtu.uz,tsue.uz,tsul.uz,tdpu.uz,tuit.uz,uzswlu.uz,samdu.uz,"
         "buxdu.uz,fdu.uz,andmiu.uz,urdu.uz,tma.uz,tdiu.uz,wiut.uz,inha.uz,mdis.uz,ttpu.uz"

@@ -29,7 +29,10 @@ async def test_email_register_without_type(client):
     assert r.json()["user"]["role"] == "user"
 
 
-async def test_user_becomes_teacher_after_email_verification(client, monkeypatch):
+async def test_user_becomes_teacher_after_email_verification(client, db, monkeypatch):
+    from app.core.security import hash_password
+    from app.models.user import User
+
     monkeypatch.setattr(settings, "AUTH_MOCK_PROVIDERS", True)
     monkeypatch.setattr(settings, "TEACHER_EMAIL_DOMAINS", "nuu.uz")
     monkeypatch.setattr(settings, "SMTP_HOST", "")
@@ -49,6 +52,27 @@ async def test_user_becomes_teacher_after_email_verification(client, monkeypatch
     code = req.json()["dev_code"]
     ok = await client.post("/api/v1/teacher/verify/email/confirm", json={"email": mail, "code": code}, headers=h)
     assert ok.status_code == 200, ok.text
+    assert ok.json()["status"] == "pending"
+
+    me = (await client.get("/api/v1/auth/me", headers=h)).json()
+    assert me["role"] == "user"
+    assert me["verification_status"] == "pending"
+
+    admin = User(
+        email=f"sa-{uuid.uuid4().hex[:8]}@test.uz",
+        hashed_password=hash_password("testpass123"),
+        full_name="Super",
+        role="superadmin",
+        status="active",
+    )
+    db.add(admin)
+    await db.commit()
+    await db.refresh(admin)
+    approved = await client.post(
+        f"/api/v1/admin/verifications/{me['id']}/approve",
+        headers=auth_header(admin),
+    )
+    assert approved.status_code == 200, approved.text
 
     me = (await client.get("/api/v1/auth/me", headers=h)).json()
     assert me["role"] == "teacher"

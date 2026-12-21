@@ -9,14 +9,22 @@ from __future__ import annotations
 import logging
 
 from app.config import settings
+from app.services.devmode import is_dev
 
 logger = logging.getLogger(__name__)
 
 MOCK_TOKEN = "mock-ok"
 
 
-def captcha_public_config() -> dict:
+def captcha_provider() -> str:
+    if not is_dev():
+        return "turnstile"
     provider = settings.CAPTCHA_PROVIDER.strip().lower()
+    return provider if provider in ("mock", "turnstile") else "mock"
+
+
+def captcha_public_config() -> dict:
+    provider = captcha_provider()
     return {
         "provider": provider,
         "site_key": settings.TURNSTILE_SITE_KEY if provider == "turnstile" else "",
@@ -24,7 +32,7 @@ def captcha_public_config() -> dict:
 
 
 async def verify_captcha(token: str | None, remote_ip: str | None = None) -> bool:
-    provider = settings.CAPTCHA_PROVIDER.strip().lower()
+    provider = captcha_provider()
     if not token:
         return False
     if provider == "mock":

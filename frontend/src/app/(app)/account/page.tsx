@@ -85,23 +85,38 @@ export default function AccountPage() {
             )}
           </p>
           <div className="grid sm:grid-cols-3 gap-2">
-            {(summary?.packages ?? []).map((p) => (
-              <Link
-                key={p.code}
-                href={`/account/buy?package=${p.code}`}
-                className="block border rounded-xl p-4 hover:border-blue-400 hover:bg-blue-50/40 transition-colors"
-              >
-                <span className="block text-sm font-medium">{packageName(p.code, p.credits, L)}</span>
-                <span className="block mt-1 text-lg font-semibold tabular">
-                  {formatSum(p.price, locale)} <span className="text-xs font-normal text-gray-500">{sum}</span>
-                </span>
-                {p.credits > 1 && (
-                  <span className="block text-xs text-gray-500">
-                    {formatSum(Math.round(p.price / p.credits), locale)} {sum} / {L("шт.", "dona", "each")}
+            {(summary?.packages ?? []).map((p) => {
+              const open = summary?.payments_open !== false;
+              const inner = (
+                <>
+                  <span className="block text-sm font-medium">{packageName(p.code, p.credits, L)}</span>
+                  <span className="block mt-1 text-lg font-semibold tabular">
+                    {formatSum(p.price, locale)} <span className="text-xs font-normal text-gray-500">{sum}</span>
                   </span>
-                )}
-              </Link>
-            ))}
+                  {p.credits > 1 && (
+                    <span className="block text-xs text-gray-500">
+                      {formatSum(Math.round(p.price / p.credits), locale)} {sum} / {L("шт.", "dona", "each")}
+                    </span>
+                  )}
+                  {!open && (
+                    <span className="block mt-2 text-xs text-gray-500">{L("Оплата скоро", "Toʻlov tez orada", "Payment coming soon")}</span>
+                  )}
+                </>
+              );
+              return open ? (
+                <Link
+                  key={p.code}
+                  href={`/account/buy?package=${p.code}`}
+                  className="block border rounded-xl p-4 hover:border-blue-400 hover:bg-blue-50/40 transition-colors"
+                >
+                  {inner}
+                </Link>
+              ) : (
+                <div key={p.code} className="block border rounded-xl p-4">
+                  {inner}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

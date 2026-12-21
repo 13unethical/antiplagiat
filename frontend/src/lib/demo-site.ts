@@ -146,16 +146,18 @@ function session(accountType: string | undefined) {
 /** undefined — путь не наш, пусть отвечает основной demoData. */
 export function demoSite(p: string, method: string, payload: Record<string, unknown>, query: URLSearchParams): unknown {
   // Публичный сайт
-  if (p === "/api/v1/public/config") return { demo: { max_words: 1000, daily_limit: 3 }, captcha: { provider: "mock", site_key: "" }, packages, limits };
-  if (p === "/api/v1/public/demo/quota") return { limit: 3, remaining: 3 };
+  if (p === "/api/v1/public/config") return { demo: { max_words: 3000, daily_limit: 5 }, captcha: { provider: "mock", site_key: "" }, packages, limits, dev: true, payments_open: true };
+  if (p === "/api/v1/public/demo/quota") return { limit: 5, remaining: 5 };
   if (p === "/api/v1/public/demo") {
     return {
       ai_percent: 37.4,
       language: "uz-Latn",
       total_words: 1200,
-      analyzed_words: 1000,
-      truncated: true,
-      remaining: 2,
+      analyzed_words: 1200,
+      truncated: false,
+      remaining: 4,
+      beta: true,
+      status: "done",
     };
   }
   if (p === "/api/v1/public/leads") return { id: "lead-demo" };
@@ -179,6 +181,7 @@ export function demoSite(p: string, method: string, payload: Record<string, unkn
       packages,
       limits,
       payments_mode: "mock",
+      payments_open: true,
     };
     if (u?.role === "teacher" && !u.org_id) out.teacher = teacherStatus().usage;
     return out;
@@ -201,7 +204,7 @@ export function demoSite(p: string, method: string, payload: Record<string, unkn
   // Преподаватель
   if (p === "/api/v1/teacher/status") return teacherStatus();
   if (p === "/api/v1/teacher/verify/email/request") return { sent: true, dev_code: "123456" };
-  if (p === "/api/v1/teacher/verify/email/confirm") return { status: "verified" };
+  if (p === "/api/v1/teacher/verify/email/confirm") return { status: "pending" };
   if (p === "/api/v1/teacher/verify/document") return { status: "pending" };
   if (p === "/api/v1/teacher/invites" && method === "POST") return { id: "i3", url: "http://localhost:3000/register?invite=demo3", email: payload.email ?? null };
 

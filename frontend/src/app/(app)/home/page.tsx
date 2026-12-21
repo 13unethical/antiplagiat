@@ -95,7 +95,7 @@ export default function CabinetHomePage() {
   }
 
   async function start() {
-    if (!ready || busy || unverified) return;
+    if (!ready || busy) return;
     setBusy(true);
     setError("");
     const form = new FormData();
@@ -152,10 +152,10 @@ export default function CabinetHomePage() {
 
       {unverified && (
         <div role="alert" className="mx-4 md:mx-6 my-4 px-4 py-3 rounded-lg bg-amber-50 text-sm text-amber-900">
-          {t("Подтвердите статус преподавателя, чтобы проверять работы")} —{" "}
+          {L("Статус преподавателя ещё не одобрен. Пока можно проверять работы в обычном режиме.", "Oʻqituvchi maqomi hali tasdiqlanmagan. Hozircha ishlarni oddiy rejimda tekshirish mumkin.", "Your teacher status is not approved yet. You can still check papers in the regular mode.")}{" "}
           <Link href="/teacher" className="link">{t("Мой статус")}</Link>
           {". "}
-          {L("После подтверждения — 10 полных проверок в неделю.", "Tasdiqlangach — haftasiga 10 ta toʻliq tekshiruv.", "After verification — 10 full checks a week.")}
+          {L("После одобрения — 10 полных проверок в неделю.", "Tasdiqlangach — haftasiga 10 ta toʻliq tekshiruv.", "After approval — 10 full checks a week.")}
         </div>
       )}
 
@@ -250,7 +250,7 @@ export default function CabinetHomePage() {
               </p>
             )}
 
-            <button type="button" className="btn btn-primary mt-5 h-11 px-6" disabled={!ready || busy || !!unverified} onClick={start}>
+            <button type="button" className="btn btn-primary mt-5 h-11 px-6" disabled={!ready || busy} onClick={start}>
               {busy || checkId
                 ? L("Проверяем… отчёт откроется сам", "Tekshirilmoqda… hisobot oʻzi ochiladi", "Checking… the report will open")
                 : L("Проверить", "Tekshirish", "Check")}

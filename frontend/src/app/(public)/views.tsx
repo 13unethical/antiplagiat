@@ -82,6 +82,7 @@ export function PricingView() {
   const config = useConfig();
   const packages = config.packages ?? DEFAULT_CONFIG.packages!;
   const limits = config.limits ?? DEFAULT_CONFIG.limits!;
+  const paymentsOpen = config.payments_open !== false;
   const sum = L("сум", "soʻm", "UZS");
   const months = Math.round(limits.credits_valid_days / 30);
   const [aud, setAud] = useState<Audience>("student");
@@ -168,12 +169,18 @@ export function PricingView() {
                             <span className="font-pixel text-[34px] leading-none tabular">{formatSum(p.price, locale)}</span>
                             <span className="text-sm text-gray-500">{sum}</span>
                           </p>
-                          <Link
-                            href={`/account/buy?package=${p.code}`}
-                            className={`btn w-full mt-3 h-10 ${featured ? "bg-gray-900 text-canvas hover:bg-gray-800" : "btn-secondary"}`}
-                          >
-                            {L("Купить", "Sotib olish", "Buy")}
-                          </Link>
+                          {paymentsOpen ? (
+                            <Link
+                              href={`/account/buy?package=${p.code}`}
+                              className={`btn w-full mt-3 h-10 ${featured ? "bg-gray-900 text-canvas hover:bg-gray-800" : "btn-secondary"}`}
+                            >
+                              {L("Купить", "Sotib olish", "Buy")}
+                            </Link>
+                          ) : (
+                            <span className={`btn w-full mt-3 h-10 pointer-events-none opacity-70 ${featured ? "bg-gray-900 text-canvas" : "btn-secondary"}`}>
+                              {L("Оплата скоро", "Toʻlov tez orada", "Payment coming soon")}
+                            </span>
+                          )}
                         </div>
                       </div>
                       <ul className="px-3.5 pt-4 pb-3 space-y-2.5">

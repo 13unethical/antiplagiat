@@ -3,6 +3,7 @@
   GET  /api/v1/public/config        — лимиты демо, капча
   GET  /api/v1/public/demo/quota    — сколько демо-проверок осталось сегодня
   POST /api/v1/public/demo          — бесплатная проверка: только общий % ИИ
+  GET  /api/v1/public/demo/{id}     — статус и результат демо-проверки
   POST /api/v1/public/leads         — заявка вуза / школы / API / контакт
 """
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import tempfile
+import uuid
 from datetime import datetime, time, timezone
 from pathlib import Path
 from typing import Optional
@@ -17,13 +19,16 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database import get_db
 from app.models.public import DemoCheck, Lead
 from app.services.captcha import captcha_public_config, verify_captcha
+from app.services.demo_jobs import schedule_demo, store_demo_text
+from app.services.devmode import is_dev
+from app.services.payments import payments_open
 
 router = APIRouter(prefix="/public", tags=["public"])
 
@@ -32,10 +37,18 @@ DEMO_MAX_FILE = 20 * 1024 * 1024
 
 
 def client_ip(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for", "")
-    if fwd:
-        return fwd.split(",")[0].strip()
-    return request.client.host if request.client else "0.0.0.0"
+    peer = request.client.host if request.client else "0.0.0.0"
+    # Заголовок клиента принимаем только от локального прокси: иначе лимит по IP обходится.
+    if peer in ("127.0.0.1", "::1"):
+        real = request.headers.get("x-real-ip", "").strip()
+        if real:
+            return real
+        fwd = request.headers.get("x-forwarded-for", "")
+        if fwd:
+            hops = [h.strip() for h in fwd.split(",") if h.strip()]
+            if hops:
+                return hops[-1]
+    return peer
 
 
 def _ip_hash(ip: str) -> str:
@@ -78,6 +91,8 @@ async def public_config():
         "captcha": captcha_public_config(),
         "packages": [p.__dict__ for p in packages()],
         "limits": limits_public(),
+        "dev": is_dev(),
+        "payments_open": payments_open(),
     }
 
 
@@ -174,26 +189,56 @@ async def demo_check(
     normalized, total_words, truncated, language = await prepare_input(
         file, text, settings.DEMO_MAX_WORDS
     )
-    ai_percent, _version, _spans = await asyncio.to_thread(_score_ai, normalized, language)
-
-    db.add(DemoCheck(
+    analyzed = min(total_words, settings.DEMO_MAX_WORDS)
+    row = DemoCheck(
         device_id=device,
         ip_hash=ip_h,
         language=language,
-        word_count=min(total_words, settings.DEMO_MAX_WORDS),
-        ai_percent=ai_percent,
+        word_count=analyzed,
+        ai_percent=None,
+        status="pending",
+        total_words=total_words,
+        truncated=truncated,
         page=page if page in ("landing", "antiplagiat") else "landing",
-    ))
+    )
+    db.add(row)
+    await db.flush()
+    store_demo_text(row.id, normalized)
     await db.commit()
+    schedule_demo(row.id)
 
     return {
-        "ai_percent": ai_percent,
+        "id": str(row.id),
+        "status": "pending",
+        "beta": True,
         "language": language,
         "total_words": total_words,
-        "analyzed_words": min(total_words, settings.DEMO_MAX_WORDS),
+        "analyzed_words": analyzed,
         "truncated": truncated,
         "remaining": max(0, settings.DEMO_DAILY_LIMIT - used - 1),
     }
+
+
+@router.get("/demo/{demo_id}")
+async def demo_status(demo_id: uuid.UUID, device_id: str, db: AsyncSession = Depends(get_db)):
+    device = _clean_device(device_id)
+    row = await db.get(DemoCheck, demo_id)
+    if not row or row.device_id != device or row.page == "cabinet":
+        raise HTTPException(status_code=404, detail="not_found")
+    out = {
+        "id": str(row.id),
+        "status": row.status,
+        "beta": True,
+        "language": row.language,
+        "total_words": row.total_words or row.word_count,
+        "analyzed_words": row.word_count,
+        "truncated": bool(row.truncated),
+    }
+    if row.status == "done":
+        out["ai_percent"] = row.ai_percent
+    if row.status == "failed":
+        raise HTTPException(status_code=500, detail=row.error or "demo_failed")
+    return out
 
 
 class LeadIn(BaseModel):

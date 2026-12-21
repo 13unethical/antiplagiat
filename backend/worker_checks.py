@@ -7,7 +7,7 @@ import logging
 import signal
 import uuid
 
-from app.services.check_queue import ARCHIVE_QUEUE_KEY, QUEUE_KEY, REDIS_URL, _client
+from app.services.check_queue import ARCHIVE_QUEUE_KEY, DEMO_QUEUE_KEY, QUEUE_KEY, REDIS_URL, _client
 from app.services.processor import process_check
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -73,10 +73,12 @@ async def main() -> None:
     await _reclaim_checks(all_processing=True)
     await _reclaim_archives()
     r = _client()
-    log.info("worker listening on %s + %s (%s)", QUEUE_KEY, ARCHIVE_QUEUE_KEY, REDIS_URL)
+    log.info("worker listening on %s + %s + %s (%s)", QUEUE_KEY, ARCHIVE_QUEUE_KEY, DEMO_QUEUE_KEY, REDIS_URL)
     idle_ticks = 0
     while not _stop:
-        item = await asyncio.to_thread(r.blpop, [QUEUE_KEY, ARCHIVE_QUEUE_KEY], 5)
+        item = await asyncio.to_thread(r.blpop, [QUEUE_KEY], 1)
+        if not item:
+            item = await asyncio.to_thread(r.blpop, [ARCHIVE_QUEUE_KEY, DEMO_QUEUE_KEY], 4)
         if not item:
             idle_ticks += 1
             if idle_ticks >= 12:
@@ -93,6 +95,17 @@ async def main() -> None:
             job_id = uuid.UUID(raw)
         except ValueError:
             log.error("bad job id: %s", raw)
+            continue
+
+        if key == DEMO_QUEUE_KEY:
+            log.info("demo check %s", job_id)
+            try:
+                from app.services.demo_jobs import process_demo
+
+                await process_demo(job_id)
+                log.info("demo done %s", job_id)
+            except Exception:
+                log.exception("demo failed %s", job_id)
             continue
 
         if key == ARCHIVE_QUEUE_KEY:

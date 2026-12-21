@@ -22,6 +22,12 @@ def is_mock() -> bool:
     return settings.PAYMENTS_MODE.strip().lower() != "live"
 
 
+def payments_open() -> bool:
+    from app.services.devmode import is_dev
+
+    return is_dev()
+
+
 def checkout_url(payment: Payment) -> str:
     return_url = f"{settings.FRONTEND_URL}/account/payments/{payment.id}"
     if is_mock():

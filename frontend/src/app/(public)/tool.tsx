@@ -153,7 +153,10 @@ export function AiResultBody({
               </div>
             </div>
             <div className="space-y-1.5">
-              <p className="text-xl font-semibold">{verdict}</p>
+              <p className="text-xl font-semibold">
+                {verdict}{" "}
+                <span className="align-middle text-[10px] uppercase tracking-wide text-amber-700">{L("бета", "beta", "beta")}</span>
+              </p>
               <p className="text-sm text-gray-600">
                 {L("Проверено слов", "Tekshirilgan soʻzlar", "Words checked")}: {num(result.analyzed_words)}
                 {result.truncated && (
@@ -262,9 +265,9 @@ export function DetectorTool({ page }: { page: "ai" | "antiplagiat" }) {
     switch (code) {
       case "demo_limit":
         return L(
-          "Бесплатные проверки на сегодня закончились. Завтра будет ещё 3 — или получите полный отчёт.",
-          "Bugungi bepul tekshiruvlar tugadi. Ertaga yana 3 ta boʻladi — yoki toʻliq hisobot oling.",
-          "You’ve used today’s free checks. You get 3 more tomorrow, or you can order a full report.",
+          `Бесплатные проверки на сегодня закончились. Завтра будет ещё ${config.demo.daily_limit} — или получите полный отчёт.`,
+          `Bugungi bepul tekshiruvlar tugadi. Ertaga yana ${config.demo.daily_limit} ta boʻladi — yoki toʻliq hisobot oling.`,
+          `You’ve used today’s free checks. You get ${config.demo.daily_limit} more tomorrow, or you can order a full report.`,
         );
       case "captcha_failed":
         return L("Подтвердите, что вы не робот.", "Robot emasligingizni tasdiqlang.", "Please confirm you’re not a robot.");

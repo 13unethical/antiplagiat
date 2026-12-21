@@ -2,8 +2,8 @@
 Преподаватель без вуза (Free Teacher):
   GET  /api/v1/teacher/status                — статус подтверждения, недельная квота, приглашения
   POST /api/v1/teacher/verify/email/request  — код на почту вуза (домен из TEACHER_EMAIL_DOMAINS)
-  POST /api/v1/teacher/verify/email/confirm  — код верный → подтверждён сразу
-  POST /api/v1/teacher/verify/document       — фото удостоверения/справки → pending (ручная проверка)
+  POST /api/v1/teacher/verify/email/confirm  — код верный → pending (одобряет суперадмин)
+  POST /api/v1/teacher/verify/document       — справка/удостоверение → pending (ручная проверка)
   POST /api/v1/teacher/invites               — пригласить коллегу (до TEACHER_INVITES_LIMIT)
 """
 from __future__ import annotations
@@ -26,6 +26,7 @@ from app.database import get_db
 from app.models.billing import OtpCode, TeacherInvite
 from app.models.user import User
 from app.services import teachers as tch
+from app.services.devmode import is_dev
 from app.services.email import send_notice_email
 
 router = APIRouter(prefix="/teacher", tags=["teacher"])
@@ -93,7 +94,7 @@ async def verify_email_request(data: EmailRequestIn, db: AsyncSession = Depends(
     await db.commit()
     await send_notice_email(email, "Код подтверждения Markly", [f"Ваш код: {code}", "Код действует 30 минут."])
     out = {"sent": True}
-    if not settings.SMTP_HOST:
+    if is_dev() and not settings.SMTP_HOST:
         out["dev_code"] = code
     return out
 
@@ -120,9 +121,16 @@ async def verify_email_confirm(data: EmailConfirmIn, db: AsyncSession = Depends(
         otp.attempts += 1
         await db.commit()
         raise HTTPException(status_code=400, detail="otp_wrong")
+    if user.verification_status == "verified":
+        raise HTTPException(status_code=400, detail="already_verified")
     otp.used = True
     user.verification_email = email
-    tch.mark_verified(user, "email")
+    if user.role == "user":
+        user.account_type = "teacher"
+    user.verification_status = "pending"
+    user.verification_method = "email"
+    user.verification_note = None
+    user.verification_submitted_at = datetime.now(timezone.utc)
     if not user.email:
         taken = (await db.execute(select(User.id).where(func.lower(User.email) == email))).scalar_one_or_none()
         if not taken:

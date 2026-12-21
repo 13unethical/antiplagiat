@@ -160,12 +160,16 @@ function DeepReport() {
                 <span className={pv === "payme" ? "text-[#33cccc]" : "text-[#0073ff]"}>{pv === "payme" ? "Payme" : "Click"}</span>
               </label>
             ))}
-            <button type="button" className="btn btn-primary h-10 px-5" disabled={busy} onClick={buy}>
-              {L("Перейти к оплате", "Toʻlovga oʻtish", "Continue to payment")}
+            <button type="button" className="btn btn-primary h-10 px-5" disabled={busy || summary.payments_open === false} onClick={buy}>
+              {summary.payments_open === false
+                ? L("Оплата скоро", "Toʻlov tez orada", "Payment coming soon")
+                : L("Перейти к оплате", "Toʻlovga oʻtish", "Continue to payment")}
             </button>
           </div>
           <p className="text-xs text-gray-500">
-            {L("Оплату подключим после регистрации ООО. Сейчас тестовая касса, деньги не списываются.", "Toʻlov MChJ roʻyxatdan oʻtgach ulanadi. Hozir test kassasi, pul yechilmaydi.", "Payment will be connected after the company is registered. This is a test checkout; no money is charged.")}
+            {summary.payments_open === false
+              ? L("Онлайн-оплату подключим позже.", "Onlayn toʻlov keyinroq ulanadi.", "Online payment will be connected later.")
+              : L("Оплату подключим после регистрации ООО. Сейчас тестовая касса, деньги не списываются.", "Toʻlov MChJ roʻyxatdan oʻtgach ulanadi. Hozir test kassasi, pul yechilmaydi.", "Payment will be connected after the company is registered. This is a test checkout; no money is charged.")}
           </p>
         </div>
       )}

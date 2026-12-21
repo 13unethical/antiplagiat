@@ -1,7 +1,7 @@
 """
 Регистрация и вход для публичного сайта:
   POST /api/v1/auth/register       — email + пароль + тип аккаунта
-  POST /api/v1/auth/otp/request    — код по SMS (Eskiz/mock: заглушка, SMS не уходит)
+  POST /api/v1/auth/otp/request    — код по SMS (DEV: код в ответе; иначе Eskiz)
   POST /api/v1/auth/otp/verify     — вход/регистрация по телефону
   POST /api/v1/auth/telegram       — Telegram Login Widget (проверка подписи)
   POST /api/v1/auth/google         — Google Identity (ID token)
@@ -27,6 +27,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.services.devmode import is_dev
 from app.core.security import create_access_token, create_refresh_token, hash_password
 from app.database import get_db
 from app.models.billing import OtpCode
@@ -150,10 +151,6 @@ class OtpRequestIn(BaseModel):
 @router.post("/otp/request")
 async def otp_request(data: OtpRequestIn, db: AsyncSession = Depends(get_db)):
     phone = normalize_phone(data.phone)
-    # Eskiz и mock пока без реальной отправки: код только при ALLOW_MOCKS (локально).
-    stub_sms = settings.SMS_PROVIDER.strip().lower() in ("mock", "eskiz")
-    if stub_sms and not settings.ALLOW_MOCKS:
-        raise HTTPException(status_code=503, detail="sms_unavailable")
     recent = (await db.execute(
         select(func.count()).where(
             OtpCode.target == phone,
@@ -171,12 +168,16 @@ async def otp_request(data: OtpRequestIn, db: AsyncSession = Depends(get_db)):
     await db.commit()
     exists = (await db.execute(select(User.id).where(User.phone == phone))).scalar_one_or_none() is not None
     out: dict = {"phone": phone, "ttl": settings.OTP_TTL_SEC, "exists": exists}
-    if stub_sms:
-        print(f"[SMS {settings.SMS_PROVIDER} stub] {phone}: код {code}")
+    if is_dev():
         out["dev_code"] = code
         out["stub"] = True
-    else:
-        logger.warning("SMS provider %s not implemented", settings.SMS_PROVIDER)
+        return out
+    from app.services.sms import SmsError, send_otp
+
+    try:
+        await send_otp(phone, code)
+    except SmsError:
+        raise HTTPException(status_code=503, detail="sms_unavailable")
     return out
 
 
@@ -290,7 +291,7 @@ class MockSocialIn(Profile):
 
 @router.post("/mock-social", response_model=SessionOut)
 async def mock_social(data: MockSocialIn, db: AsyncSession = Depends(get_db)):
-    if not settings.AUTH_MOCK_PROVIDERS:
+    if not (is_dev() and settings.AUTH_MOCK_PROVIDERS):
         raise HTTPException(status_code=404, detail="Not found")
     field = "telegram_id" if data.provider == "telegram" else "google_sub"
     value = f"mock-{data.external_id}"
@@ -300,7 +301,7 @@ async def mock_social(data: MockSocialIn, db: AsyncSession = Depends(get_db)):
 @router.get("/providers")
 async def providers():
     return {
-        "mock": settings.AUTH_MOCK_PROVIDERS,
+        "mock": is_dev() and settings.AUTH_MOCK_PROVIDERS,
         "telegram_bot": settings.TELEGRAM_LOGIN_BOT_NAME,
         "google_client_id": settings.GOOGLE_CLIENT_ID,
         "sms": settings.SMS_PROVIDER,

@@ -329,7 +329,7 @@ export function AuthFlow({ next, invite }: { next?: string | null; invite?: stri
               />
               {codeSent.dev_code && (
                 <p className="mt-1.5 text-xs text-gray-500">
-                  {L("Eskiz пока без ключей — SMS не отправляется. Код для входа:", "Eskiz kalitlari hali yoʻq — SMS yuborilmaydi. Kirish kodi:", "Eskiz has no keys yet — no SMS is sent. Sign-in code:")}{" "}
+                  {L("Режим разработки: SMS не отправляется. Код для входа:", "Ishlab chiqish rejimi: SMS yuborilmaydi. Kirish kodi:", "Development mode: no SMS is sent. Sign-in code:")}{" "}
                   <span className="font-mono text-gray-800">{codeSent.dev_code}</span>
                 </p>
               )}

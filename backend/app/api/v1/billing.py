@@ -20,7 +20,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import any_authenticated
-from app.config import settings
 from app.database import get_db
 from app.models.billing import CreditLot, Payment
 from app.models.user import User
@@ -68,6 +67,7 @@ async def summary(db: AsyncSession = Depends(get_db), user: User = Depends(any_a
         "packages": [p.__dict__ for p in bl.packages()],
         "limits": bl.limits_public(),
         "payments_mode": "mock" if pay.is_mock() else "live",
+        "payments_open": pay.payments_open(),
     }
     if user.role == "teacher" and not user.org_id:
         from app.services.teachers import weekly_usage
@@ -88,7 +88,7 @@ async def checkout(data: CheckoutIn, db: AsyncSession = Depends(get_db), user: U
         raise HTTPException(status_code=400, detail="unknown_package")
     if data.provider not in pay.PROVIDERS:
         raise HTTPException(status_code=400, detail="unknown_provider")
-    if pay.is_mock() and not settings.ALLOW_MOCKS:
+    if not pay.payments_open():
         raise HTTPException(status_code=503, detail="payments_unavailable")
     p = Payment(
         user_id=user.id,
@@ -132,7 +132,7 @@ async def get_payment(payment_id: uuid.UUID, db: AsyncSession = Depends(get_db),
 
 @router.post("/payments/{payment_id}/mock-pay")
 async def mock_pay(payment_id: uuid.UUID, db: AsyncSession = Depends(get_db), user: User = Depends(any_authenticated)):
-    if not pay.is_mock() or not settings.ALLOW_MOCKS:
+    if not pay.is_mock() or not pay.payments_open():
         raise HTTPException(status_code=404, detail="Not found")
     p = await _own_payment(db, payment_id, user)
     if p.status not in ("pending", "paid"):

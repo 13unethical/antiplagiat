@@ -75,6 +75,9 @@ async def quick_ai(
         language=language,
         word_count=analyzed,
         ai_percent=ai_percent,
+        status="done",
+        total_words=total_words,
+        truncated=truncated,
         page="cabinet",
     ))
     await db.commit()

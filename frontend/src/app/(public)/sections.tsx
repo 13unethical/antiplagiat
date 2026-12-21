@@ -225,9 +225,9 @@ export function Faq() {
     [
       L("Что входит в бесплатную проверку?", "Bepul tekshiruvga nima kiradi?", "What does the free check include?"),
       L(
-        "Процент ИИ для текста до 1 000 слов, 3 раза в день. Антиплагиат и разбор по разделам — в платном отчёте.",
-        "1 000 tagacha soʻzli matn uchun SI foizi, kuniga 3 marta. Antiplagiat va boʻlimlar boʻyicha tahlil — pullik hisobotda.",
-        "The AI percentage for up to 1,000 words, 3 times a day. The plagiarism check and section breakdown are in the paid report.",
+        "Процент ИИ для текста до 3 000 слов, 5 раз в день. Результат помечен как бета. Антиплагиат и разбор по разделам — в платном отчёте.",
+        "3 000 tagacha soʻzli matn uchun SI foizi, kuniga 5 marta. Natija beta deb belgilangan. Antiplagiat va boʻlimlar boʻyicha tahlil — pullik hisobotda.",
+        "The AI percentage for up to 3,000 words, 5 times a day. The result is marked as beta. The plagiarism check and section breakdown are in the paid report.",
       ),
     ],
     [
@@ -257,9 +257,9 @@ export function Faq() {
     [
       L("Как преподавателю проверять бесплатно?", "Oʻqituvchi qanday bepul tekshiradi?", "How do teachers check for free?"),
       L(
-        "Зарегистрируйтесь как преподаватель и подтвердите статус. Быстрее всего — по почте вуза. Ещё можно по приглашению коллеги или по фото удостоверения, его мы проверим вручную.",
-        "Oʻqituvchi sifatida roʻyxatdan oʻting va maqomingizni tasdiqlang. Eng tezi — OTM pochtasi orqali. Hamkasb taklifi yoki guvohnoma surati bilan ham mumkin, suratni qoʻlda tekshiramiz.",
-        "Sign up as a teacher and verify your status. A university email is the fastest way. A colleague’s invitation or a photo of your ID also works; we review photos by hand.",
+        "Загрузите справку с работы или подтвердите корпоративную почту вуза. Заявку одобряет администратор. До одобрения доступен обычный бесплатный режим. По приглашению коллеги статус подтверждается сразу.",
+        "Ish joyidan maʼlumotnoma yuklang yoki OTM korporativ pochtasini tasdiqlang. Arizani administrator tasdiqlaydi. Tasdiqlanguncha oddiy bepul rejim ishlaydi. Hamkasb taklifi bilan maqom darhol tasdiqlanadi.",
+        "Upload a work certificate or confirm a university email. An administrator reviews the request. Until then you stay in the regular free mode. A colleague’s invitation verifies you straight away.",
       ),
     ],
   ];
