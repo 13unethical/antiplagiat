@@ -591,4 +591,4 @@ UZ-only crawl **active** 20w: total **1.17M** pages; crawl **150k** (+~43k/6h, ~
 **Трогал:** прод `/root/markly/backend/.env` + restart `markly-api`; новая и старая index VM; `index_service/INFRA.md`, `backend/.env.example`, `PROJECT_LOG.md`, `ops/monitoring/README.md`; `antiplagiat-own-index/index_service/app/{api,db,fw_ingest,hplt_ingest,wiki_ingest}.py`.
 
 2026-12-21 site: `feature/site` — кабинет `/home`, вход Telegram/Google/SMS Eskiz stub, пакеты 1/3/10, черновики оферты и privacy; локально http://localhost:3000, без деплоя.
-2026-12-21 site: `feature/site` — DEV-моки, Eskiz без флага, демо 5/сутки и 3000 слов, очередь, верификация преподавателя суперадмином; самопроверки и демо не в базе. Без деплоя.
+2026-12-21 site: `feature/site` — DEV-моки, Eskiz без флага, демо 5/сутки и 3000 слов, очередь, верификация преподавателя суперадмином; самопроверки и демо не в базе. Rebase на `feature/report-fixes` без конфликтов. Без деплоя.

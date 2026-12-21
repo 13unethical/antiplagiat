@@ -16,8 +16,9 @@ http://localhost:3000 · API :8000.
 Тесты: `tests/test_site_isolation.py`, `tests/test_signup_flow.py`, `tests/test_api_pricing.py` — 16 passed. `tsc --noEmit` чисто.
 
 ## Не доделано
-Ключи Eskiz и Turnstile пользователь кладёт в `.env` сам. Реальная оплата после ООО. Rebase на `feature/report-fixes` — см. запись ниже после rebase.
-Прод не трогали.
+Ключи Eskiz и Turnstile пользователь кладёт в `.env` сам. Реальная оплата после ООО.
+`feature/site` перебазирована на `feature/report-fixes` (`4aa281b`): конфликтов не было. Экран отчёта `checks/[id]/page.tsx` совпадает с `feature/report-fixes`, в нём остались счётчик слов и «нет работ для сравнения». `tsc` чистый, тесты site + `test_report_fixes` — 15 passed.
+Прод не трогали. Незакоммиченные правки в worktree `antiplagiat-report-fixes` в rebase не входили.
 
 ## Трогал
 `backend/app/{config.py,api/v1/*,services/*}`, миграция `032`, `worker_checks.py`, фронт кабинета и публичных страниц, `ops/local/local.env`, `logs/site.md`. Калибровку, предобработку ИИ, `ops/deploy.sh` не трогал.
