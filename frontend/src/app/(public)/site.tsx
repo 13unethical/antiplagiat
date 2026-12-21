@@ -276,7 +276,7 @@ export function SiteFooter() {
     {
       title: L("Документы", "Hujjatlar", "Legal"),
       links: [
-        ["/terms", L("Оферта и условия", "Oferta va shartlar", "Terms of use")],
+        ["/terms", L("Публичная оферта", "Ommaviy oferta", "Public offer")],
         ["/privacy", L("Конфиденциальность", "Maxfiylik", "Privacy")],
       ],
     },

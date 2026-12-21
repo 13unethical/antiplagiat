@@ -176,15 +176,15 @@ class Settings(BaseSettings):
     ALLOW_MOCKS: bool = False
     OTP_TTL_SEC: int = 300
     OTP_MAX_ATTEMPTS: int = 5
-    # SMS-провайдер: mock (код в ответе и в консоли) | eskiz (TODO ключи)
-    SMS_PROVIDER: str = "mock"
+    # SMS-провайдер: mock | eskiz. Eskiz пока заглушка: SMS не уходит.
+    SMS_PROVIDER: str = "eskiz"
     TELEGRAM_LOGIN_BOT_TOKEN: str = ""
     TELEGRAM_LOGIN_BOT_NAME: str = ""
     GOOGLE_CLIENT_ID: str = ""
 
     # Баланс проверок (самопроверка)
     # Пакеты: code:credits:price_sum через запятую
-    PACKAGES: str = "single:1:5000,pack10:10:45000,pack100:100:400000"
+    PACKAGES: str = "single:1:20000,pack3:3:50000,pack10:10:140000"
     CREDITS_VALID_DAYS: int = 365
     WORDS_PER_CREDIT: int = 25000
     MAX_CREDITS_PER_CHECK: int = 2

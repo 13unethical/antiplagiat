@@ -141,6 +141,16 @@ function AccountMenu({ user }: { user: AuthUser }) {
             <Icon name="home" className="text-gray-500" />
             {t("На сайт")}
           </Link>
+          <Link href="/settings" className={row}>
+            <Icon name="user" className="text-gray-500" />
+            {t("Профиль")}
+          </Link>
+          {user.role === "teacher" && !user.org_id && (
+            <Link href="/teacher" className={row}>
+              <Icon name="shield" className="text-gray-500" />
+              {t("Мой статус")}
+            </Link>
+          )}
           {DEMO && (
             <Link href="/design" className={row}>
               <Icon name="grid" className="text-gray-500" />
@@ -261,10 +271,9 @@ type NavItem = { href: string; label: string; icon: IconName; soon?: boolean; gr
 
 const NAV: Record<AuthUser["role"], NavItem[]> = {
   user: [
-    { href: "/checks/new", label: "Новая проверка", icon: "plus" },
-    { href: "/checks", label: "История проверок", icon: "clock" },
+    { href: "/home", label: "Главная", icon: "home" },
+    { href: "/checks", label: "История", icon: "clock" },
     { href: "/account", label: "Баланс", icon: "plans" },
-    { href: "/settings", label: "Профиль", icon: "user" },
   ],
   teacher: [
     { href: "/checks/new", label: "Новая проверка", icon: "plus" },
@@ -304,12 +313,9 @@ const NAV: Record<AuthUser["role"], NavItem[]> = {
 
 // Преподаватель без вуза (Free Teacher): статус, квота недели, баланс
 const NAV_FREE_TEACHER: NavItem[] = [
-  { href: "/checks/new", label: "Новая проверка", icon: "plus" },
-  { href: "/checks", label: "История проверок", icon: "clock" },
-  { href: "/teacher", label: "Мой статус", icon: "shield" },
-  { href: "/groups", label: "Группы и классы", icon: "users" },
+  { href: "/home", label: "Главная", icon: "home" },
+  { href: "/checks", label: "История", icon: "clock" },
   { href: "/account", label: "Баланс", icon: "plans" },
-  { href: "/settings", label: "Профиль", icon: "user" },
 ];
 
 const ROLE_LABELS: Record<string, string> = {
@@ -348,6 +354,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   function isActive(href: string) {
     if (href === "/checks") return pathname === "/checks";
+    if (href === "/home") return pathname === "/home";
     if (href === "/admin") return pathname === "/admin";
     if (href === "/super") return pathname === "/super";
     return pathname.startsWith(href);

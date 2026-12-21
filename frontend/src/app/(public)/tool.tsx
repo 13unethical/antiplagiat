@@ -246,7 +246,7 @@ export function DetectorTool({ page }: { page: "ai" | "antiplagiat" }) {
 
   const words = countWords(text);
   const max = config.demo.max_words;
-  const single = config.packages?.find((p) => p.code === "single")?.price ?? 5000;
+  const single = config.packages?.find((p) => p.code === "single")?.price ?? 20000;
   const weekly = (config.limits ?? DEFAULT_CONFIG.limits!).teacher_free_weekly;
   const limitReached = remaining === 0;
   const ready = file ? true : words >= 40;

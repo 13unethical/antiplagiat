@@ -13,6 +13,11 @@ function Buy() {
   const next = params.get("next") ?? undefined;
   const [summary, setSummary] = useState<BillingSummary | null>(null);
   const [code, setCode] = useState(params.get("package") ?? "single");
+  const payNote = L(
+    "Оплату подключим после регистрации ООО. Сейчас касса тестовая — деньги не списываются.",
+    "Toʻlov MChJ roʻyxatdan oʻtgach ulanadi. Hozir test kassasi — pul yechilmaydi.",
+    "Payment will be connected after the company is registered. This checkout is a test — no money is charged.",
+  );
   const [provider, setProvider] = useState<"payme" | "click">("payme");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -77,9 +82,7 @@ function Buy() {
           <button type="button" className="btn btn-primary h-10 px-5" onClick={pay} disabled={busy || !pkg}>
             {pkg ? L(`Оплатить ${formatSum(pkg.price, locale)} сум`, `${formatSum(pkg.price, locale)} soʻm toʻlash`, `Pay ${formatSum(pkg.price, locale)} UZS`) : L("Оплатить", "Toʻlash", "Pay")}
           </button>
-          {summary?.payments_mode === "mock" && (
-            <span className="text-xs text-gray-500">{L("Тестовый режим: деньги не списываются.", "Test rejimi: pul yechilmaydi.", "Test mode: no money is charged.")}</span>
-          )}
+          <span className="text-xs text-gray-500">{payNote}</span>
         </div>
       </div>
     </>

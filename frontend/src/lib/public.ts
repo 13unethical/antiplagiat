@@ -108,9 +108,9 @@ export const DEFAULT_CONFIG: PublicConfig = {
   demo: { max_words: 1000, daily_limit: 3 },
   captcha: { provider: "mock", site_key: "" },
   packages: [
-    { code: "single", credits: 1, price: 5000 },
-    { code: "pack10", credits: 10, price: 45000 },
-    { code: "pack100", credits: 100, price: 400000 },
+    { code: "single", credits: 1, price: 20000 },
+    { code: "pack3", credits: 3, price: 50000 },
+    { code: "pack10", credits: 10, price: 140000 },
   ],
   limits: {
     words_per_credit: 25000,

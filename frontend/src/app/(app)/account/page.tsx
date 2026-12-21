@@ -26,7 +26,7 @@ export default function AccountPage() {
   return (
     <>
       <PageHeader title={L("Баланс", "Balans", "Balance")}>
-        <Link href="/checks/new" className="btn btn-primary">{L("Новая проверка", "Yangi tekshiruv", "New check")}</Link>
+        <Link href="/home" className="btn btn-primary">{L("Проверить работу", "Ishni tekshirish", "Check a paper")}</Link>
       </PageHeader>
       {error && <Notice kind="err">{error}</Notice>}
 
@@ -77,6 +77,13 @@ export default function AccountPage() {
         </div>
         <div>
           <p className="text-xs font-medium text-gray-500 mb-2">{L("Купить проверки", "Tekshiruv sotib olish", "Buy checks")}</p>
+          <p className="text-xs text-gray-500 mb-3">
+            {L(
+              "Пакеты 1 / 3 / 10. Онлайн-оплату подключим после регистрации ООО.",
+              "Paketlar 1 / 3 / 10. Onlayn toʻlov MChJ roʻyxatdan oʻtgach ulanadi.",
+              "Packages of 1 / 3 / 10. Online payment will be connected after the company is registered.",
+            )}
+          </p>
           <div className="grid sm:grid-cols-3 gap-2">
             {(summary?.packages ?? []).map((p) => (
               <Link

@@ -24,10 +24,15 @@ interface Providers {
   sms: string;
 }
 
+export function personalCabinet(user: AuthUser) {
+  return user.role === "user" || (user.role === "teacher" && !user.org_id);
+}
+
 export function homeFor(user: AuthUser) {
   if (user.role === "superadmin") return "/super";
   if (user.role === "school_admin") return "/admin";
-  return "/checks/new";
+  if (user.role === "teacher" && user.org_id) return "/checks/new";
+  return "/home";
 }
 
 function safeNext(next: string | null) {
@@ -97,6 +102,7 @@ export function AuthFlow({ next, invite }: { next?: string | null; invite?: stri
       "Invalid email or password": L("Неверный email или пароль.", "Email yoki parol notoʻgʻri.", "Wrong email or password."),
       "Account is deactivated": L("Аккаунт отключён.", "Hisob oʻchirilgan.", "This account is disabled."),
       invite_invalid: L("Приглашение недействительно.", "Taklif yaroqsiz.", "This invitation isn’t valid."),
+      sms_unavailable: L("SMS через Eskiz пока не подключено.", "Eskiz orqali SMS hali ulanmagan.", "Eskiz SMS is not connected yet."),
     };
     return map[c] ?? L("Не получилось. Попробуйте ещё раз.", "Boʻlmadi. Qayta urining.", "Something went wrong. Please try again.");
   }
@@ -281,7 +287,7 @@ export function AuthFlow({ next, invite }: { next?: string | null; invite?: stri
 
         <div className="my-5 flex items-center gap-3 text-xs text-gray-500">
           <span className="h-px flex-1 bg-gray-200" />
-          {L("или по телефону", "yoki telefon orqali", "or by phone")}
+          {L("или SMS (Eskiz)", "yoki SMS (Eskiz)", "or SMS (Eskiz)")}
           <span className="h-px flex-1 bg-gray-200" />
         </div>
 
@@ -323,7 +329,7 @@ export function AuthFlow({ next, invite }: { next?: string | null; invite?: stri
               />
               {codeSent.dev_code && (
                 <p className="mt-1.5 text-xs text-gray-500">
-                  {L("Тестовый режим — SMS не отправляется. Код:", "Test rejimi — SMS yuborilmaydi. Kod:", "Test mode, no SMS is sent. Code:")}{" "}
+                  {L("Eskiz пока без ключей — SMS не отправляется. Код для входа:", "Eskiz kalitlari hali yoʻq — SMS yuborilmaydi. Kirish kodi:", "Eskiz has no keys yet — no SMS is sent. Sign-in code:")}{" "}
                   <span className="font-mono text-gray-800">{codeSent.dev_code}</span>
                 </p>
               )}

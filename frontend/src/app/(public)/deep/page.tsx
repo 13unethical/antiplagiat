@@ -32,7 +32,7 @@ function DeepReport() {
       return;
     }
     if (user.role === "superadmin" || user.role === "school_admin") {
-      router.replace("/checks/new");
+      router.replace("/home");
       return;
     }
     getSummary().then(setSummary).catch(() => {});
@@ -124,7 +124,7 @@ function DeepReport() {
         ) : (
           <p className="text-sm text-gray-600">
             {L("Работа для проверки не найдена.", "Tekshiriladigan ish topilmadi.", "No paper found to check.")}{" "}
-            <Link href="/checks/new" className="link">{L("Загрузить работу", "Ishni yuklash", "Upload a paper")}</Link>
+            <Link href="/home" className="link">{L("Загрузить работу", "Ishni yuklash", "Upload a paper")}</Link>
           </p>
         )}
         <div className="mt-4 pt-4 border-t flex items-center justify-between text-sm">
@@ -165,7 +165,7 @@ function DeepReport() {
             </button>
           </div>
           <p className="text-xs text-gray-500">
-            {L("После оплаты вы вернётесь сюда и запустите проверку.", "Toʻlovdan soʻng shu yerga qaytib, tekshiruvni boshlaysiz.", "After paying you’ll come back here to start the check.")}
+            {L("Оплату подключим после регистрации ООО. Сейчас тестовая касса, деньги не списываются.", "Toʻlov MChJ roʻyxatdan oʻtgach ulanadi. Hozir test kassasi, pul yechilmaydi.", "Payment will be connected after the company is registered. This is a test checkout; no money is charged.")}
           </p>
         </div>
       )}

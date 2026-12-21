@@ -78,6 +78,8 @@ export const DICT: Record<string, [string, string]> = {
   "Выйти / сменить аккаунт": ["Chiqish / akkauntni almashtirish", "Log out / switch account"],
   "Новая проверка": ["Yangi tekshiruv", "New check"],
   "История проверок": ["Tekshiruvlar tarixi", "Check history"],
+  "Главная": ["Bosh sahifa", "Home"],
+  "История": ["Tarix", "History"],
   "Группы и классы": ["Guruhlar va sinflar", "Groups and classes"],
   "Обзор школы": ["Maktab sharhi", "School overview"],
   "Учителя": ["Oʻqituvchilar", "Teachers"],

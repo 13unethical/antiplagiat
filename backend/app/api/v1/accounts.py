@@ -1,7 +1,7 @@
 """
 Регистрация и вход для публичного сайта:
   POST /api/v1/auth/register       — email + пароль + тип аккаунта
-  POST /api/v1/auth/otp/request    — код по SMS (SMS_PROVIDER=mock: код в ответе)
+  POST /api/v1/auth/otp/request    — код по SMS (Eskiz/mock: заглушка, SMS не уходит)
   POST /api/v1/auth/otp/verify     — вход/регистрация по телефону
   POST /api/v1/auth/telegram       — Telegram Login Widget (проверка подписи)
   POST /api/v1/auth/google         — Google Identity (ID token)
@@ -150,7 +150,9 @@ class OtpRequestIn(BaseModel):
 @router.post("/otp/request")
 async def otp_request(data: OtpRequestIn, db: AsyncSession = Depends(get_db)):
     phone = normalize_phone(data.phone)
-    if settings.SMS_PROVIDER == "mock" and not settings.ALLOW_MOCKS:
+    # Eskiz и mock пока без реальной отправки: код только при ALLOW_MOCKS (локально).
+    stub_sms = settings.SMS_PROVIDER.strip().lower() in ("mock", "eskiz")
+    if stub_sms and not settings.ALLOW_MOCKS:
         raise HTTPException(status_code=503, detail="sms_unavailable")
     recent = (await db.execute(
         select(func.count()).where(
@@ -169,11 +171,11 @@ async def otp_request(data: OtpRequestIn, db: AsyncSession = Depends(get_db)):
     await db.commit()
     exists = (await db.execute(select(User.id).where(User.phone == phone))).scalar_one_or_none() is not None
     out: dict = {"phone": phone, "ttl": settings.OTP_TTL_SEC, "exists": exists}
-    if settings.SMS_PROVIDER == "mock":
-        print(f"[SMS mock] {phone}: код {code}")
+    if stub_sms:
+        print(f"[SMS {settings.SMS_PROVIDER} stub] {phone}: код {code}")
         out["dev_code"] = code
+        out["stub"] = True
     else:
-        # TODO: Eskiz / PlayMobile — отправка SMS после получения ключей
         logger.warning("SMS provider %s not implemented", settings.SMS_PROVIDER)
     return out
 

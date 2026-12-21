@@ -185,7 +185,7 @@ export default function ChecksHistoryPage() {
           <Icon name="download" className="text-gray-500" />
           {t("Экспорт CSV")}
         </button>
-        <button onClick={() => router.push("/checks/new")} className="btn btn-primary">
+        <button onClick={() => router.push(user?.role === "teacher" && user.org_id ? "/checks/new" : "/home")} className="btn btn-primary">
           <Icon name="plus" />
           {t("Новая проверка")}
         </button>
