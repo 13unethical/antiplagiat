@@ -114,6 +114,16 @@ _STRINGS: dict[str, dict[ReportLang, str]] = {
         "uz": "stilometriya",
         "en": "stylometry",
     },
+    "sty_none": {
+        "ru": "нет работ для сравнения",
+        "uz": "taqqoslash uchun ish yo‘q",
+        "en": "no papers to compare",
+    },
+    "sty_cap_none": {
+        "ru": "стилометрия: нет работ для сравнения",
+        "uz": "stilometriya: taqqoslash uchun ish yo‘q",
+        "en": "stylometry: no papers to compare",
+    },
     "sty_cap_diff": {
         "ru": "стилометрия: отличие от прошлых работ студента",
         "uz": "stilometriya: talabaning oldingi ishlaridan farq",

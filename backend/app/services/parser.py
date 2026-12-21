@@ -181,6 +181,13 @@ def _parse_pdf(path: str) -> ParseResult:
             pages.append(text)
 
     cleaned_pages = strip_repeating_headers(pages)
+    # Доп. вычищение номеров страниц меняет текст для ИИ — только под флагом (калибровка).
+    from app.config import settings
+
+    if settings.AI_PDF_STRUCTURE:
+        from app.services.text_structure import strip_page_number_lines
+
+        cleaned_pages = strip_page_number_lines(cleaned_pages)
     # Абзацы: сначала по страницам (сохраняем разрыв страницы как \n\n), потом склейка строк
     merged_pages = [merge_pdf_lines(p) for p in cleaned_pages]
     raw_text = "\n\n".join(p for p in merged_pages if p.strip())

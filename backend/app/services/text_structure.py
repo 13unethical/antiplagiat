@@ -38,6 +38,59 @@ _AUTHOR_LINE = re.compile(
 )
 
 
+def strip_page_number_lines(page_texts: list[str]) -> list[str]:
+    """Убрать одиночные номера страниц. Только при AI_PDF_STRUCTURE (иначе текст ИИ не трогаем)."""
+    out: list[str] = []
+    for page in page_texts:
+        kept = [ln for ln in page.splitlines() if not _PAGE_NUM.match(ln)]
+        out.append("\n".join(kept))
+    return out
+
+
+def header_char_spans(text: str) -> list[tuple[int, int]]:
+    """Диапазоны колонтитулов и номеров страниц в уже сохранённом тексте (для подсчёта совпадений)."""
+    if not text:
+        return []
+    spans: list[tuple[int, int]] = []
+    pos = 0
+    for line in text.splitlines(keepends=True):
+        raw = line.rstrip("\r\n")
+        if raw.strip() and (
+            _PAGE_NUM.match(raw)
+            or _ISSN.search(raw)
+            or _COPY.search(raw)
+        ):
+            start = pos + (len(raw) - len(raw.lstrip()))
+            end = pos + len(raw.rstrip())
+            if end > start:
+                spans.append((start, end))
+        pos += len(line)
+    return spans
+
+
+def drop_header_matches(text: str, matches: list) -> list:
+    """Убрать совпадения, которые целиком лежат в колонтитуле / номере страницы / шапке журнала."""
+    headers = header_char_spans(text or "")
+    if not headers or not matches:
+        return matches
+    kept = []
+    for m in matches:
+        start = int(getattr(m, "start_char", 0) or 0)
+        end = int(getattr(m, "end_char", 0) or 0)
+        if end <= start:
+            continue
+        length = end - start
+        covered = 0
+        for hs, he in headers:
+            a, b = max(start, hs), min(end, he)
+            if b > a:
+                covered += b - a
+        if covered * 2 >= length:
+            continue
+        kept.append(m)
+    return kept
+
+
 def strip_repeating_headers(page_texts: list[str], *, min_pages: int = 2) -> list[str]:
     """Удаляет строки, повторяющиеся на ≥2 страницах (колонтитулы, ISSN, ©, номер)."""
     if len(page_texts) < min_pages:

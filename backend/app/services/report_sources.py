@@ -163,16 +163,13 @@ def build_source_rows(text: str, matches: list) -> list[SourceRow]:
     weights = [float(counts[k]) for k in keys_sorted]
     ints = _largest_remainder_ints(weights, overall)
 
-    # Источник с 0% после округления не показываем (иначе zenodo «0%» без фрагмента).
-    # Если overall=0, но покрытие есть — оставляем с share 0 и фрагментом для «<1%».
+    # Источник с 0% в списке не показываем.
     rows: list[SourceRow] = []
     num = 0
     for idx, key in enumerate(keys_sorted):
         share = float(ints[idx])
         info = meta.get(key, {})
-        if share <= 0 and overall > 0:
-            continue
-        if share <= 0 and overall == 0 and not info.get("fragment"):
+        if share <= 0:
             continue
         num += 1
         url = info.get("url")

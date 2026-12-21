@@ -295,7 +295,9 @@ def _meta_grid(check: Check, full_text: Optional[str], st, esc):
     from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
     from reportlab.lib.units import mm
 
-    words = check.word_count or (len((full_text or "").split()) if full_text else 0)
+    from app.services.report_view import report_word_count
+
+    words = report_word_count(check, full_text)
     chars = len(full_text) if full_text else 0
     pages = estimate_pages(chars)
     checked = _fmt_dt(check.completed_at or check.created_at)
@@ -409,6 +411,9 @@ def _plagiarism_page1(check, matches, flags, full_text, st, esc) -> list:
     from reportlab.lib.colors import HexColor
     from reportlab.lib.units import mm
 
+    from app.services.text_structure import drop_header_matches
+
+    matches = drop_header_matches(full_text or "", list(matches or []))
     rows = build_source_rows(full_text or "", matches)
     types = type_breakdown(rows)
     sim, sources_count = similarity_headline(
@@ -633,9 +638,10 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
     ai_cap = f"{ai_pct_txt}% текста · {n_fmt} из {total_fmt} слов"
     ai_detail = f"{format_int(ai_paras_n, 'ru')} из {format_int(total_paras, 'ru')} абзацев"
 
+    from app.services.report_view import stylometry_caption
+
     sty = check.stylometry_score
-    sty_txt = format_percent(sty, "ru", digits=2) if sty is not None else "—"
-    sty_cap = "стилометрия: отличие от прошлых работ студента" if sty is not None else "стилометрия"
+    sty_txt, sty_cap = stylometry_caption(sty, "ru")
 
     if check.mt_flag:
         mt_txt = "да"
@@ -734,7 +740,10 @@ def _highlighted_body(full_text, spans, segmentize_fn, st, esc, *, prefix_nums: 
         Spacer(1, 4),
     ]
 
-    para_markups: list[str] = [""]
+    from app.services.report_view import glue_report_lines
+
+    raw_lines: list[str] = []
+    line_bits: list[list[str]] = [[]]
     for seg in segmentize_fn(full_text, spans):
         seg_text = seg[0]
         color = seg[1] if len(seg) > 1 else None
@@ -742,7 +751,7 @@ def _highlighted_body(full_text, spans, segmentize_fn, st, esc, *, prefix_nums: 
         parts = seg_text.split("\n")
         for i, part in enumerate(parts):
             if i > 0:
-                para_markups.append("")
+                line_bits.append([])
             piece = esc(part)
             if color and part:
                 prefix = ""
@@ -751,11 +760,11 @@ def _highlighted_body(full_text, spans, segmentize_fn, st, esc, *, prefix_nums: 
                     img = _badge_png(int(src_num), badge, 26)
                     prefix = f'<img src="{img}" width="11" height="11" valign="middle"/>&nbsp;'
                 piece = f'{prefix}<font backColor="#{color}">{piece}</font>'
-            para_markups[-1] += piece
-
-    for mk in para_markups:
-        if mk.strip():
-            items.append(Paragraph(mk, st["body_text"]))
+            line_bits[-1].append(piece)
+    raw_lines = ["".join(bits) for bits in line_bits]
+    for para in glue_report_lines(raw_lines):
+        if para.strip():
+            items.append(Paragraph(para, st["body_text"]))
         else:
             items.append(Spacer(1, 5))
     return items
@@ -822,19 +831,10 @@ def render_pdf_report(
         story.append(Paragraph(esc(check.work_title or check.filename or "Документ"), st["title"]))
         story.extend(_meta_grid(check, full_text, st, esc))
         story.append(Spacer(1, 12))
-        fp = getattr(check, "flagged_percent", None)
-        if fp is None and flags and full_text:
-            from app.services.flagged import FlagResult, flagged_coverage_percent
-            tmp = [
-                FlagResult(type=f.type, severity=f.severity, count=f.count, details=f.details or {})
-                for f in flags
-            ]
-            fp = flagged_coverage_percent(full_text, tmp)
-        fp = float(fp or 0.0)
-        story.append(Paragraph(f"{format_percent_headline(fp, 'ru')}%", st["big_pct"]))
+        story.append(Paragraph("Признаки обхода", st["section"]))
         story.append(Paragraph(
-            f"доля текста с признаками обхода · {len(flags)} сигналов",
-            st["big_label"],
+            "Список найденных признаков с уровнем риска. Процент обхода не выводится.",
+            st["hint"],
         ))
         labels = {
             "homoglyph": "Подмена букв",
@@ -843,13 +843,19 @@ def render_pdf_report(
             "spaced_text": "Разрядка",
             "quote_abuse": "Цитаты в кавычках",
         }
+        sev = {"high": "высокий риск", "medium": "средний риск", "low": "низкий риск"}
         for f in flags:
             story.append(Paragraph(
-                f"• {esc(labels.get(f.type, f.type))} — {esc(f.severity)} · {f.count}",
+                f"• {esc(labels.get(f.type, f.type))}: {esc(sev.get(f.severity, f.severity))}",
                 st["body"],
             ))
         if not flags:
             story.append(Paragraph("Подозрительных приёмов не найдено.", st["body"]))
+        elif any(getattr(f, "type", None) == "homoglyph" for f in flags):
+            story.append(Paragraph(
+                "Текст не чистый: найдена подмена букв (латиница внутри кириллицы).",
+                st["body"],
+            ))
     else:
         story.extend(_plagiarism_page1(check, matches, flags, full_text, st, esc))
         if full_text:

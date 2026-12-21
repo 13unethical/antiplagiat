@@ -190,6 +190,8 @@ class Settings(BaseSettings):
     MAX_CREDITS_PER_CHECK: int = 2
     # Отчёт для обычных платных пользователей: ИИ только по разделам, без подсветки предложений
     REPORT_AI_SENTENCE_HIGHLIGHT_PUBLIC: bool = False
+    # Доп. очистка PDF (номера страниц / шапка) в тексте для ИИ. По умолчанию выкл. до конца калибровки.
+    AI_PDF_STRUCTURE: bool = False
 
     # Оплата: mock (кнопка «Оплатить» сразу успешна) | live (Payme / Click)
     PAYMENTS_MODE: str = "mock"

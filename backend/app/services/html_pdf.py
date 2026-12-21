@@ -83,7 +83,9 @@ def _icon_uri(name: str) -> str:
 
 
 def _meta(check, full_text: Optional[str], lang: str):
-    words = check.word_count or (len((full_text or "").split()) if full_text else 0)
+    from app.services.report_view import report_word_count
+
+    words = report_word_count(check, full_text)
     chars = len(full_text) if full_text else 0
     pages = estimate_pages(chars)
     checked = _fmt_dt(check.completed_at or check.created_at, lang)
@@ -211,20 +213,13 @@ def _escape_preserve_nl(s: str) -> str:
 
 
 def _paras(inner: str) -> str:
+    from app.services.report_view import glue_report_lines
+
     blocks = inner.split("<br/>")
-    # group into paragraphs on blank lines
-    paras: list[str] = []
-    buf: list[str] = []
-    for line in blocks:
-        if line.strip() == "":
-            if buf:
-                paras.append("<p>" + "<br/>".join(buf) + "</p>")
-                buf = []
-        else:
-            buf.append(line)
-    if buf:
-        paras.append("<p>" + "<br/>".join(buf) + "</p>")
-    return "".join(paras) or f"<p>{inner}</p>"
+    glued = glue_report_lines(blocks)
+    if not glued:
+        return f"<p>{inner}</p>"
+    return "".join(f"<p>{p}</p>" for p in glued)
 
 
 def _highlight_ai_html(text: str, spans: list[tuple[int, int]]) -> str:
@@ -333,11 +328,10 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
         )
         ai_words, total_words = count_ai_words(full_text or "", spans)
         ai_paras_n, total_paras = count_ai_paragraphs(full_text or "", spans)
+        from app.services.report_view import stylometry_caption
+
         sty = check.stylometry_score
-        sty_txt = (
-            format_percent(sty, lang, digits=2) if sty is not None else "—"
-        )
-        sty_cap = tr("sty_cap_diff", lang) if sty is not None else tr("sty_cap", lang)
+        sty_txt, sty_cap = stylometry_caption(sty, lang)
         if check.mt_flag:
             mt_txt, mt_cap = tr("mt_yes", lang), tr("mt_cap_yes", lang)
             if check.mt_percent is not None:
@@ -379,6 +373,18 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
         })
         return base
 
+    if kind == "flagged":
+        found = _flag_rows(flags, lang, only_found=True)
+        base.update({
+            "found_flags": found,
+            "flags": found,
+            "body_html": "",
+        })
+        return base
+
+    from app.services.text_structure import drop_header_matches
+
+    matches = drop_header_matches(full_text or "", list(matches or []))
     rows = build_source_rows(full_text or "", matches)
     total_share = sum(r.share_percent for r in rows) or 1
     sim_val, sources_count = similarity_headline(
@@ -388,14 +394,8 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
     sim_display = format_percent_headline(sim_val, lang)
     src_rows = []
     for r in rows:
-        # 0% после округления при overall <1% — показываем «<1» + фрагмент
-        share_disp = format_percent_headline(
-            r.share_percent if r.share_percent > 0 else (0.1 if r.fragment else 0.0),
-            lang,
-        )
+        share_disp = format_percent_headline(r.share_percent, lang)
         title = (r.title or "")[:80]
-        if r.share_percent <= 0 and r.fragment:
-            title = f"{title} — «{r.fragment[:100]}»"
         src_rows.append({
             "num": r.num,
             "badge": r.badge,
@@ -528,6 +528,7 @@ def render_html_pdf(
         ctx["kind_title"] = kind_title
         ctx["found_flags"] = _flag_rows(flags, lang, only_found=True)
         ctx["flags"] = ctx["found_flags"]
+        ctx["homoglyph_found"] = any(getattr(f, "type", None) == "homoglyph" for f in (flags or []))
         html = _render_html("flagged", ctx)
     else:
         ctx = _build_context(check, flags, matches, mt_segments, full_text, k)

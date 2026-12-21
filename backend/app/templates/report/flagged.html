@@ -47,6 +47,9 @@
         </span>
       </div>
       {% endfor %}
+      {% if homoglyph_found %}
+      <p class="hint">Текст не чистый: найдена подмена букв (латиница внутри кириллицы).</p>
+      {% endif %}
     {% else %}
       <p class="empty">{{ L.none }}</p>
     {% endif %}

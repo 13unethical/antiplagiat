@@ -343,6 +343,7 @@ export const DICT: Record<string, [string, string]> = {
     "The text looks like it was run through a translator chain (any languages). This is often used to hide AI writing — the AI score accounts for that signal.",
   ],
   "Стиль отличается от предыдущих работ": ["Uslub oldingi ishlardan farq qiladi", "The style differs from earlier papers"],
+  "нет работ для сравнения": ["Taqqoslash uchun ish yoʻq", "No papers to compare"],
   "коэффициент похожести {pct}%. Возможно, текст написан другим автором.": ["oʻxshashlik koeffitsiyenti {pct}%. Ehtimol, matnni boshqa muallif yozgan.", "similarity score {pct}%. The text may have been written by someone else."],
   "Исключено источников: {n}.": ["Chiqarilgan manbalar: {n}.", "Sources excluded: {n}."],
   "Пересчитанный процент совпадений: {pct}%.": ["Qayta hisoblangan moslik foizi: {pct}%.", "Recalculated similarity: {pct}%."],

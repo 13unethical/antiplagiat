@@ -600,6 +600,19 @@ def _apply_match_filters(
         filtered.append(m)
 
     if full_text:
+        from app.services.report_sources import build_source_rows, source_group_key
+        from app.services.text_structure import drop_header_matches
+
+        filtered = drop_header_matches(full_text, filtered)
+        visible = {
+            r.key for r in build_source_rows(full_text, filtered)
+        }
+        filtered = [
+            m for m in filtered
+            if source_group_key(m.source_url, m.source_title) in visible
+        ]
+
+    if full_text:
         sim = similarity_percent_by_words(full_text, filtered)
     else:
         # без полного текста — доля покрытых символов относительно max end (fallback)
@@ -759,6 +772,11 @@ async def get_check(
     out["similarity_sources_count"] = srcs
     if check.excluded_sources:
         out["similarity_percent"] = sim
+    if full_text:
+        from app.services.report_view import bypass_percent_for_report, report_word_count
+
+        out["word_count"] = report_word_count(check, full_text)
+        out["flagged_percent"] = bypass_percent_for_report(flags, check.flagged_percent)
     # PDF прогрев не запускаем здесь — Playwright на каждый GET /checks/{id}
     # вешает API. Кэш строится после проверки или при первом скачивании.
     return CheckDetailOut(
@@ -988,8 +1006,11 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
         meta_parts.append(f"Группа: <strong>{html_lib.escape(check.group_name)}</strong>")
     if check.language:
         meta_parts.append(f"Язык: {html_lib.escape(LANG_LABELS.get(check.language, check.language))}")
-    if check.word_count:
-        meta_parts.append(f"{check.word_count} слов")
+    from app.services.report_view import report_word_count
+
+    _wc = report_word_count(check, full_text)
+    if _wc:
+        meta_parts.append(f"{_wc} слов")
     meta_line = " &nbsp;·&nbsp; ".join(meta_parts)
 
     return f"""<!DOCTYPE html>
@@ -1091,6 +1112,8 @@ def _render_text_report(check: Check, flags: list[FlagOut], matches: list[MatchO
         + (f" · {LANG_LABELS.get(check.language, check.language)}" if check.language else "")
         + (f" · {check.word_count} слов" if check.word_count else ""),
     ]
+    if check.stylometry_score is None:
+        lines.append("Стилометрия: нет работ для сравнения")
     if check.student_name:
         lines.append(f"Студент: {check.student_name}" + (f" · {check.group_name}" if check.group_name else ""))
     lines += [
@@ -1423,7 +1446,9 @@ def _shade_run(run, fill_hex: str) -> None:
 
 
 def _docx_meta_lines(doc, check: Check, full_text: Optional[str]) -> None:
-    words = check.word_count or (len((full_text or "").split()) if full_text else 0)
+    from app.services.report_view import report_word_count
+
+    words = report_word_count(check, full_text)
     chars = len(full_text) if full_text else 0
     pages = estimate_pages(chars)
     checked = (
@@ -1496,8 +1521,10 @@ def _render_docx_report(
         )
         ai_words, total_words = count_ai_words(full_text or "", spans_ai)
         ai_paras_n, total_paras = count_ai_paragraphs(full_text or "", spans_ai)
+        from app.services.report_view import stylometry_caption
+
         sty = check.stylometry_score
-        sty_txt = f"{sty:.2f}".replace(".", ",") if sty is not None else "—"
+        sty_txt, _sty_cap = stylometry_caption(sty, "ru")
         mt_txt = "да" if check.mt_flag else "нет"
         p = doc.add_paragraph()
         p.add_run(
@@ -1521,6 +1548,9 @@ def _render_docx_report(
         _add_flags_section(doc, flags)
 
     else:
+        from app.services.text_structure import drop_header_matches
+
+        matches = drop_header_matches(full_text or "", list(matches or []))
         rows = build_source_rows(full_text or "", matches)
         types = type_breakdown(rows)
         sim = check.similarity_percent if check.similarity_percent is not None else sum(

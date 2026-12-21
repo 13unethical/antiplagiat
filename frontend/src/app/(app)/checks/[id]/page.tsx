@@ -136,6 +136,18 @@ function simColor(pct: number) {
   return "text-green-700";
 }
 
+function isVisibleMatch(check: CheckDetail, m: Match): boolean {
+  if (Math.round(m.score * 100) <= 0) return false;
+  const docWords = check.word_count || 0;
+  if (!docWords) return true;
+  const frag = (m.matched_text || "").trim().split(/\s+/).filter(Boolean).length;
+  return Math.round((100 * frag) / docWords) > 0;
+}
+
+function visibleMatches(check: CheckDetail): Match[] {
+  return check.matches.filter((m) => isVisibleMatch(check, m));
+}
+
 // ─── Highlighted text ───────────────────────────────────────────────────────
 
 interface Segment {
@@ -673,6 +685,11 @@ export default function CheckDetailPage() {
           )}
 
           {/* Stylometry alert */}
+          {check.stylometry_score === null && (
+            <div className="bg-gray-50 rounded-xl px-4 py-3 text-sm text-gray-600">
+              {t("нет работ для сравнения")}
+            </div>
+          )}
           {check.stylometry_score !== null && check.stylometry_score < 0.45 && (
             <div className="bg-orange-50 rounded-xl px-4 py-3 text-sm text-orange-800">
               <span className="font-medium">{t("Стиль отличается от предыдущих работ")}</span>
@@ -739,13 +756,14 @@ export default function CheckDetailPage() {
       )}
 
       {/* ── Matches list ──────────────────────────────────────────────── */}
-      {check.matches.length > 0 && (
+      {visibleMatches(check).length > 0 && (
         <div>
           <h2 className="text-base font-semibold mb-4">
-            {t("Источники совпадений ({n})", { n: check.matches.length })}
+            {t("Источники совпадений ({n})", { n: visibleMatches(check).length })}
           </h2>
           <div className="space-y-2">
             {check.matches.map((m, i) => {
+              if (!isVisibleMatch(check, m)) return null;
               const isActive = activeMatch === i;
               return (
                 <div
@@ -834,7 +852,7 @@ export default function CheckDetailPage() {
         </div>
       )}
 
-      {check.status === "done" && check.matches.length === 0 && (
+      {check.status === "done" && visibleMatches(check).length === 0 && (
         <div className="bg-surface border rounded-xl p-6 text-center">
           <Icon name="check" className="mx-auto mb-2 text-green-700" />
           <p className="font-medium text-green-700">{t("Совпадений с корпусом не найдено")}</p>

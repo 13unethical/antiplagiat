@@ -151,16 +151,29 @@ def _check_homoglyphs(text: str) -> FlagResult | None:
             ]
             add(word, match.start(), "mixed_script", details_chars)
 
-    # (2) confusable Latin в кириллическом контексте (абзац)
-    for para in re.split(r"\n+", text):
-        if not para.strip():
+    # (2) confusable Latin в кириллическом контексте: абзац или окно соседних слов
+    windows: list[tuple[int, str]] = []
+    offset = 0
+    for para in re.split(r"(\n+)", text):
+        if para and not para.startswith("\n") and para.strip():
+            windows.append((offset, para))
+        offset += len(para)
+    # скользящее окно ~240 символов — ловит латиницу внутри кириллицы после склейки строк
+    step = 120
+    win = 240
+    if len(text) >= 20:
+        for i in range(0, max(1, len(text) - 19), step):
+            windows.append((i, text[i : i + win]))
+
+    seen_windows: set[tuple[int, int]] = set()
+    for para_start, para in windows:
+        key = (para_start, para_start + len(para))
+        if key in seen_windows:
             continue
+        seen_windows.add(key)
         lat_n, cyr_n = _paragraph_script_ratio(para)
         total = lat_n + cyr_n
         if total < 20 or cyr_n / total < 0.55:
-            continue
-        para_start = text.find(para)
-        if para_start < 0:
             continue
         for match in word_re.finditer(para):
             word = match.group()
@@ -194,6 +207,15 @@ def _check_homoglyphs(text: str) -> FlagResult | None:
                         if c.isalpha()
                     ],
                 )
+
+    # (3) латинская буква-двойник внутри кириллического окружения (даже одна-две)
+    for match in word_re.finditer(text):
+        word = match.group()
+        chars = [c for c in word if c not in UZ_APOSTROPHES]
+        has_latin = any(_char_script(c) == "latin" for c in chars)
+        has_cyrillic = any(_char_script(c) == "cyrillic" for c in chars)
+        if has_latin and has_cyrillic:
+            add(word, match.start(), "mixed_script")
 
     if not flagged:
         return None

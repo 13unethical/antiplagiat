@@ -292,6 +292,9 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                 drop_boilerplate_matches, normalized, all_matches
             )
             all_matches = drop_insignificant_matches(normalized, all_matches)
+            from app.services.text_structure import drop_header_matches
+
+            all_matches = drop_header_matches(normalized, all_matches)
 
             # Дневной лимит Brave исчерпан → не молча без веба: отчёт готов
             # по базе, веб-часть уходит в ночную очередь и допишется сама.
@@ -747,6 +750,9 @@ async def process_deferred_web_check(check_id: uuid.UUID) -> str:
                                      source_url=m.source_url, source_title=m.source_title,
                                      match_kind=m.match_kind)
                      for m in existing] + kept
+        from app.services.text_structure import drop_header_matches
+
+        all_spans = drop_header_matches(normalized, all_spans)
         if all_spans:
             from app.services.report_format import sources_count_for_report
 
