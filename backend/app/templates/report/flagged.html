@@ -3,9 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <title>Markly — {{ kind_title }}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
-  <style>{{ css }}</style>
+  <style>{{ css | safe }}</style>
 </head>
 <body>
   <div class="sheet">
@@ -47,8 +45,15 @@
         </span>
       </div>
       {% endfor %}
-      {% if homoglyph_found %}
-      <p class="hint">Текст не чистый: найдена подмена букв (латиница внутри кириллицы).</p>
+      {% if homoglyph_summary %}
+      <p class="hint">{{ homoglyph_summary }}.</p>
+      {% if homoglyph_examples %}
+      <p class="hg-examples">
+        {% for ex in homoglyph_examples %}
+        <span class="hg-word">{{ ex|safe }}</span>{% if not loop.last %} · {% endif %}
+        {% endfor %}
+      </p>
+      {% endif %}
       {% endif %}
     {% else %}
       <p class="empty">{{ L.none }}</p>

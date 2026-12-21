@@ -773,10 +773,34 @@ async def get_check(
     if check.excluded_sources:
         out["similarity_percent"] = sim
     if full_text:
-        from app.services.report_view import bypass_percent_for_report, report_word_count
+        from app.services.report_view import (
+            bypass_percent_for_report,
+            report_word_count,
+            similarity_split,
+        )
 
         out["word_count"] = report_word_count(check, full_text)
         out["flagged_percent"] = bypass_percent_for_report(flags, check.flagged_percent)
+        inet, repo = similarity_split(full_text, matches)
+        out["internet_percent"] = inet
+        out["repo_percent"] = repo
+    if check.student_name:
+        from sqlalchemy import func, select
+        from app.models.check import Check as CheckModel
+
+        prev_n = (
+            await db.execute(
+                select(func.count())
+                .select_from(CheckModel)
+                .where(
+                    CheckModel.org_id == check.org_id,
+                    CheckModel.student_name == check.student_name,
+                    CheckModel.id != check.id,
+                    CheckModel.status == "done",
+                )
+            )
+        ).scalar_one()
+        out["stylometry_prev_count"] = int(prev_n or 0)
     # PDF прогрев не запускаем здесь — Playwright на каждый GET /checks/{id}
     # вешает API. Кэш строится после проверки или при первом скачивании.
     return CheckDetailOut(
@@ -880,7 +904,6 @@ def _build_highlighted_html(text: str, matches: list[MatchOut]) -> str:
 def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchOut], full_text: Optional[str]) -> str:
     date_str = check.completed_at.strftime("%d.%m.%Y %H:%M") if check.completed_at else "—"
     created_str = check.created_at.strftime("%d.%m.%Y") if check.created_at else "—"
-    from app.services.ai_model import detector_version_for_display
     from app.services.report_format import format_percent_headline
 
     sim_pct = (
@@ -893,7 +916,6 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
         else "#d97706" if (check.similarity_percent or 0) >= 20
         else "#16a34a"
     )
-    ai_ver_disp = detector_version_for_display(check.ai_model_version)
     ai_pct_disp = (
         f"{format_percent_headline(check.ai_percent)}%"
         if check.ai_percent is not None
@@ -1100,12 +1122,19 @@ def _render_html_report(check: Check, flags: list[FlagOut], matches: list[MatchO
 </html>"""
 
 
-def _render_text_report(check: Check, flags: list[FlagOut], matches: list[MatchOut], mt_segments: list[MTSegmentOut] = []) -> str:
-    from app.services.ai_model import detector_version_for_display
+def _render_text_report(
+    check: Check,
+    flags: list[FlagOut],
+    matches: list[MatchOut],
+    mt_segments: list[MTSegmentOut] = [],
+    full_text: Optional[str] = None,
+) -> str:
     from app.services.report_format import format_percent_headline
+    from app.services.report_view import similarity_split, similarity_split_lines, stylometry_alert_text
 
     date_str = check.completed_at.strftime("%d.%m.%Y") if check.completed_at else "—"
-    ai_ver = detector_version_for_display(check.ai_model_version)
+    inet, repo = similarity_split(full_text, matches)
+    inet_line, repo_line = similarity_split_lines(inet, repo, "ru")
     lines = [
         f"Проверка {str(check.id).upper()[:8]} · {date_str}",
         f"Работа: {check.work_title or check.filename}"
@@ -1123,6 +1152,8 @@ def _render_text_report(check: Check, flags: list[FlagOut], matches: list[MatchO
             else "Совпадения: —"
         )
         + (f" ({check.similarity_sources_count} источников)" if check.similarity_sources_count else ""),
+        inet_line,
+        repo_line,
         (
             f"Вероятный ИИ-текст: упрощённая оценка (эвристика) — процент не является основным результатом"
             if (check.ai_model_version or "").startswith("heuristic")
@@ -1137,12 +1168,12 @@ def _render_text_report(check: Check, flags: list[FlagOut], matches: list[MatchO
                     else "Вероятный ИИ-текст: —"
                 )
             )
-        )
-        + (f" · модель: {ai_ver}" if ai_ver else ""),
+        ),
         (f"Машинный перевод: вероятно, {len(mt_segments)} фрагментов"
          if check.mt_flag else ""),
-        (f"Стилометрия: резкое отличие от предыдущих работ (score={check.stylometry_score:.2f})"
-         if check.stylometry_score is not None and check.stylometry_score < 0.45 else ""),
+        (stylometry_alert_text(
+            check.stylometry_score, getattr(check, "stylometry_prev_count", None)
+        ) or ""),
         f"Flagged: {len(flags)}"
         + ((" — " + ", ".join(FLAG_LABELS.get(f.type, f.type) for f in flags)) if flags else ""),
     ]
@@ -1207,9 +1238,13 @@ FLAG_HOW = {
 def _flag_where(f: FlagOut) -> str:
     d = f.details or {}
     if f.type == "homoglyph":
+        from app.services.report_view import homoglyph_caption
+
+        cap = homoglyph_caption(f) or ""
         exs = d.get("examples") or []
-        parts = [f"«{e.get('word')}» (поз. {e.get('position')})" for e in exs[:6] if isinstance(e, dict)]
-        return "; ".join(parts)
+        parts = [f"«{e.get('word')}»" for e in exs[:5] if isinstance(e, dict)]
+        extra = "; ".join(parts)
+        return f"{cap}. {extra}".strip() if extra else cap
     if f.type == "invisible_char":
         bt = d.get("by_type") or {}
         return ", ".join(f"{k}: {v}×" for k, v in bt.items())
@@ -1243,7 +1278,7 @@ def _add_flags_section(doc, flags: list[FlagOut]) -> None:
             _small(w, color="374151", size=10)
         how = FLAG_HOW.get(f.type)
         if how:
-            h = doc.add_paragraph(f"Как обходит: {how}")
+            h = doc.add_paragraph(f"Почему это важно: {how}")
             _small(h, color="6B7280", size=9)
     doc.add_paragraph()
 
@@ -1324,7 +1359,6 @@ def _add_blue_box(doc, title: str, body: str) -> None:
 
 # ── Подсветка полного текста ─────────────────────────────────────────────────
 
-from app.services.ai_model import detector_version_for_display
 from app.services.report_format import format_int, format_percent_headline
 from app.services.report_sources import (
     AI_HL,
@@ -1524,7 +1558,9 @@ def _render_docx_report(
         from app.services.report_view import stylometry_caption
 
         sty = check.stylometry_score
-        sty_txt, _sty_cap = stylometry_caption(sty, "ru")
+        sty_txt, _sty_cap = stylometry_caption(
+            sty, "ru", getattr(check, "stylometry_prev_count", None)
+        )
         mt_txt = "да" if check.mt_flag else "нет"
         p = doc.add_paragraph()
         p.add_run(
@@ -1706,7 +1742,22 @@ async def _serve_pdf_report(
         "min_match_words", "ai_model_version",
     ):
         getattr(check, attr, None)
+    prev_n = 0
+    if check.student_name:
+        prev_n = (
+            await db.execute(
+                select(func.count())
+                .select_from(Check)
+                .where(
+                    Check.org_id == check.org_id,
+                    Check.student_name == check.student_name,
+                    Check.id != check.id,
+                    Check.status == "done",
+                )
+            )
+        ).scalar_one()
     db.expunge(check)
+    check.stylometry_prev_count = int(prev_n or 0)
     try:
         await asyncio.to_thread(
             render_and_cache_pdf,
@@ -1806,8 +1857,23 @@ async def get_report(
     id_short = str(check_id).upper()[:8]
 
     if format == "text":
+        prev_n = 0
+        if check.student_name:
+            prev_n = (
+                await db.execute(
+                    select(func.count())
+                    .select_from(Check)
+                    .where(
+                        Check.org_id == check.org_id,
+                        Check.student_name == check.student_name,
+                        Check.id != check.id,
+                        Check.status == "done",
+                    )
+                )
+            ).scalar_one()
+        check.stylometry_prev_count = int(prev_n or 0)
         return PlainTextResponse(
-            _render_text_report(check, flags, matches, mt_segments),
+            _render_text_report(check, flags, matches, mt_segments, full_text),
             headers={"Content-Disposition": f'attachment; filename="report-{id_short}.txt"'},
         )
 

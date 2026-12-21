@@ -55,6 +55,9 @@ interface CheckDetail {
   mt_flag: boolean | null;
   mt_percent: number | null;
   stylometry_score: number | null;
+  stylometry_prev_count?: number | null;
+  internet_percent?: number | null;
+  repo_percent?: number | null;
   excluded_sources: string[];
   created_at: string;
   completed_at: string | null;
@@ -620,9 +623,6 @@ export default function CheckDetailPage() {
                     <span className="text-xs font-medium uppercase tracking-wide text-amber-700">{t("бета")}</span>
                   </p>
                   <p className="text-xs text-gray-500 mt-1">{t("Вероятный ИИ-текст")}</p>
-                  {check.ai_model_version && (
-                    <p className="text-[11px] text-gray-400 mt-0.5">{check.ai_model_version}</p>
-                  )}
                 </>
               ) : (
                 <>
@@ -664,9 +664,7 @@ export default function CheckDetailPage() {
 
           {/* Disclaimer */}
           <p className="text-xs text-gray-600 bg-gray-50 rounded-xl px-4 py-3">
-            {check.ai_disclaimer
-              ? `${check.ai_disclaimer}${check.ai_model_version ? ` · ${check.ai_model_version}` : ""}. `
-              : ""}
+            {check.ai_disclaimer ? `${check.ai_disclaimer}. ` : ""}
             {t("Проценты совпадений — доля отмеченного текста, не доказательство. Перед выводами откройте подсветку и поговорите со студентом.")}
           </p>
 
@@ -679,22 +677,23 @@ export default function CheckDetailPage() {
                 {t("фрагментов: {n} ({pct}% текста). Текст мог быть переведён с другого языка.", { n: check.mt_segments.length, pct: check.mt_percent != null ? pctHeadline(check.mt_percent) : "—" })}
               </p>
               <p>
-                {t("Текст похож на перегонку через переводчик (любая цепочка языков). Такой приём часто используют, чтобы скрыть ИИ — оценка ИИ учитывает этот сигнал.")}
+                {t("Текст похож на перегонку через переводчик (любая цепочка языков). Такой приём часто используют, чтобы скрыть ИИ.")}
               </p>
             </div>
           )}
 
-          {/* Stylometry alert */}
-          {check.stylometry_score === null && (
-            <div className="bg-gray-50 rounded-xl px-4 py-3 text-sm text-gray-600">
-              {t("нет работ для сравнения")}
-            </div>
-          )}
-          {check.stylometry_score !== null && check.stylometry_score < 0.45 && (
+          {/* Stylometry alert — только при ≥3 прошлых работах */}
+          {check.stylometry_score !== null &&
+            (check.stylometry_prev_count ?? 0) >= 3 &&
+            check.stylometry_score < 0.45 && (
             <div className="bg-orange-50 rounded-xl px-4 py-3 text-sm text-orange-800">
-              <span className="font-medium">{t("Стиль отличается от предыдущих работ")}</span>
-              {" — "}
-              {t("коэффициент похожести {pct}%. Возможно, текст написан другим автором.", { pct: (check.stylometry_score * 100).toFixed(0) })}
+              {t(
+                "Стиль заметно отличается от {n} предыдущих работ студента (сходство {pct}%). Это не доказательство — сравните сами и поговорите со студентом",
+                {
+                  n: check.stylometry_prev_count ?? 0,
+                  pct: (check.stylometry_score * 100).toFixed(0),
+                }
+              )}
             </div>
           )}
         </>
@@ -852,12 +851,17 @@ export default function CheckDetailPage() {
         </div>
       )}
 
-      {check.status === "done" && visibleMatches(check).length === 0 && (
-        <div className="bg-surface border rounded-xl p-6 text-center">
-          <Icon name="check" className="mx-auto mb-2 text-green-700" />
-          <p className="font-medium text-green-700">{t("Совпадений с корпусом не найдено")}</p>
-          <p className="text-sm text-gray-400 mt-1">
-            {t("Корпус пока небольшой — результат улучшится по мере его роста")}
+      {check.status === "done" && (
+        <div className="bg-surface border rounded-xl px-4 py-3 text-sm text-gray-700 space-y-1">
+          <p>
+            {t("Интернет-источники: {pct}%", {
+              pct: pctHeadline(check.internet_percent ?? 0),
+            })}
+          </p>
+          <p>
+            {(check.repo_percent ?? 0) > 0
+              ? t("База работ: {pct}%", { pct: pctHeadline(check.repo_percent ?? 0) })
+              : t("База работ: совпадений нет")}
           </p>
         </div>
       )}
@@ -892,7 +896,7 @@ export default function CheckDetailPage() {
                 </div>
                 {FLAG_HOW[flag.type] && (
                   <p className="mt-2 text-xs opacity-90">
-                    <span className="font-semibold">{t("Как обходит систему:")} </span>
+                    <span className="font-semibold">{t("Почему это важно:")} </span>
                     {t(FLAG_HOW[flag.type])}
                   </p>
                 )}
@@ -906,6 +910,23 @@ export default function CheckDetailPage() {
   );
 }
 
+function HomoglyphWord({ word }: { word: string }) {
+  return (
+    <span>
+      {Array.from(word).map((ch, i) => {
+        const latin = /[A-Za-z\u00C0-\u024F]/.test(ch);
+        return latin ? (
+          <mark key={i} className="bg-red-200 text-red-900 rounded-sm px-0.5">
+            {ch}
+          </mark>
+        ) : (
+          <span key={i}>{ch}</span>
+        );
+      })}
+    </span>
+  );
+}
+
 function FlagDetails({
   type,
   details,
@@ -914,21 +935,32 @@ function FlagDetails({
   details: Record<string, unknown>;
 }) {
   const { t } = useT();
-  if (type === "homoglyph" && details.examples) {
-    const examples = details.examples as Array<{ word: string; position: number }>;
+  if (type === "homoglyph") {
+    const n = Number(details.word_count ?? 0);
+    const pct = Number(details.word_percent ?? 0);
+    const note =
+      (typeof details.note === "string" && details.note) ||
+      t("Подмена букв: {n} слов ({pct}%) содержат латинские буквы внутри кириллических слов", {
+        n,
+        pct: Number.isInteger(pct) ? pct : pct.toFixed(1),
+      });
+    const examples = (details.examples as Array<{ word: string; position?: number }> | undefined) ?? [];
     return (
-      <div className="mt-1 text-xs">
-        <div className="flex flex-wrap gap-1">
-          {examples.slice(0, 8).map((ex, i) => (
-            <code
-              key={i}
-              title={t("позиция {n}", { n: ex.position })}
-              className="bg-surface bg-opacity-60 px-1.5 py-0.5 rounded"
-            >
-              {ex.word} <span className="opacity-50">· {t("поз. {n}", { n: ex.position })}</span>
-            </code>
-          ))}
-        </div>
+      <div className="mt-1 text-xs space-y-1.5">
+        <p>{note}.</p>
+        {examples.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {examples.slice(0, 5).map((ex, i) => (
+              <code
+                key={i}
+                title={ex.position != null ? t("позиция {n}", { n: ex.position }) : undefined}
+                className="bg-surface bg-opacity-60 px-1.5 py-0.5 rounded"
+              >
+                <HomoglyphWord word={ex.word} />
+              </code>
+            ))}
+          </div>
+        )}
       </div>
     );
   }

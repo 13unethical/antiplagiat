@@ -37,7 +37,26 @@ _ASSETS = Path(__file__).resolve().parents[1] / "assets"
 _TEMPLATES = Path(__file__).resolve().parents[1] / "templates" / "report"
 _LOGO = _ASSETS / "markly-pdf" / "markly-logo.png"
 _ICONS = _ASSETS / "markly-pdf" / "icons-png"
-_CSS = (_TEMPLATES / "base.css").read_text(encoding="utf-8")
+def _embedded_font_css() -> str:
+    """Локальный DejaVu с кириллицей: без Google Fonts и без Liberation ToUnicode."""
+    faces = []
+    for weight, name in ((400, "DejaVuSans.ttf"), (700, "DejaVuSans-Bold.ttf")):
+        raw = (_ASSETS / name).read_bytes()
+        b64 = base64.b64encode(raw).decode("ascii")
+        faces.append(
+            "@font-face{"
+            "font-family:'DejaVu Sans';"
+            f"src:url(data:font/ttf;base64,{b64}) format('truetype');"
+            f"font-weight:{weight};font-style:normal;font-display:block;"
+            "}"
+        )
+    faces.append(
+        "html,body,.hg-word{font-family:'DejaVu Sans',sans-serif !important;}"
+    )
+    return "\n".join(faces)
+
+
+_CSS = (_TEMPLATES / "base.css").read_text(encoding="utf-8") + "\n" + _embedded_font_css()
 
 _browser_lock = threading.Lock()
 _browser = None
@@ -302,25 +321,8 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
     }
 
     if kind == "ai":
-        from app.services.ai_detector import (
-            ai_spans,
-            is_experimental_version,
-            is_heuristic_version,
-        )
-        from app.services.ai_model import is_experimental_lang
+        from app.services.ai_detector import ai_spans
 
-        from app.services.ai_model import detector_version_for_display
-
-        stored_ver = getattr(check, "ai_model_version", None)
-        model_ver = detector_version_for_display(stored_ver)
-        heuristic = is_heuristic_version(stored_ver)
-        experimental = (
-            not heuristic
-            and (
-                is_experimental_version(stored_ver)
-                or is_experimental_lang(getattr(check, "language", None))
-            )
-        )
         ai_pct = float(check.ai_percent) if check.ai_percent is not None else 0.0
         spans = (
             ai_spans(full_text, check.language or "unknown", check_id=check.id)
@@ -331,7 +333,9 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
         from app.services.report_view import stylometry_caption
 
         sty = check.stylometry_score
-        sty_txt, sty_cap = stylometry_caption(sty, lang)
+        sty_txt, sty_cap = stylometry_caption(
+            sty, lang, getattr(check, "stylometry_prev_count", None)
+        )
         if check.mt_flag:
             mt_txt, mt_cap = tr("mt_yes", lang), tr("mt_cap_yes", lang)
             if check.mt_percent is not None:
@@ -351,9 +355,6 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
         base.update({
             "ai_pct": ai_pct_disp,
             "ai_pct_bar": max(0.0, min(100.0, ai_pct)),
-            "ai_heuristic": heuristic,
-            "ai_experimental": experimental,
-            "ai_model_version": model_ver,
             "ai_disclaimer": tr("ai_prob_disclaimer", lang),
             "ai_n": ai_words,
             "total_n": total_words,
@@ -409,9 +410,15 @@ def _build_context(check, flags, matches, mt_segments, full_text, kind: str) -> 
             "fragment": r.fragment,
         })
     body = _highlight_plagiarism_html(full_text, matches) if full_text else ""
+    from app.services.report_view import similarity_split, similarity_split_lines
+
+    inet, repo = similarity_split(full_text, matches)
+    inet_line, repo_line = similarity_split_lines(inet, repo, lang)
     base.update({
         "sim": sim_display,
         "sim_value": sim_val,
+        "inet_line": inet_line,
+        "repo_line": repo_line,
         "sources_count": sources_count,
         "rows": src_rows,
         "types": _type_rows(
@@ -440,6 +447,24 @@ def _render_html(kind: str, ctx: dict) -> str:
         autoescape=select_autoescape(["html"]),
     )
     return env.get_template(_template_name(kind)).render(**ctx)
+
+
+def close_html_pdf_browser() -> None:
+    global _browser
+    with _browser_lock:
+        if _browser is None:
+            return
+        pw = getattr(_browser, "_pw", None)
+        try:
+            _browser.close()
+        except Exception:
+            pass
+        if pw is not None:
+            try:
+                pw.stop()
+            except Exception:
+                pass
+        _browser = None
 
 
 def _get_browser():
@@ -480,8 +505,11 @@ def html_to_pdf_bytes(
     try:
         # load, не networkidle — Google Fonts иначе может висеть минутами
         page.set_content(html, wait_until="load", timeout=45_000)
+        page.evaluate("() => document.fonts.ready")
+        font_css = _embedded_font_css()
         header = f"""
-        <div style="width:100%;font-family:Inter,system-ui,sans-serif;padding:0 18mm;display:flex;justify-content:space-between;align-items:flex-end;border-bottom:0.6px solid #E5E7EB;padding-bottom:6px;">
+        <style>{font_css}</style>
+        <div style="width:100%;font-family:'DejaVu Sans',sans-serif;padding:0 18mm;display:flex;justify-content:space-between;align-items:flex-end;border-bottom:0.6px solid #E5E7EB;padding-bottom:6px;">
           <img src="{logo_data_uri}" style="height:22px;"/>
           <div style="text-align:right;font-size:8.5pt;line-height:1.3;">
             <div style="color:#111827;">{html_lib.escape(kind_title)}</div>
@@ -490,7 +518,8 @@ def html_to_pdf_bytes(
         </div>
         """
         footer = f"""
-        <div style="width:100%;font-family:Inter,system-ui,sans-serif;padding:0 18mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#6B7280;border-top:0.6px solid #E5E7EB;padding-top:6px;">
+        <style>{font_css}</style>
+        <div style="width:100%;font-family:'DejaVu Sans',sans-serif;padding:0 18mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#6B7280;border-top:0.6px solid #E5E7EB;padding-top:6px;">
           <span>{html_lib.escape(verify_label)}</span>
           <span>{html_lib.escape(sid)}  ·  <span class="pageNumber"></span></span>
         </div>
@@ -528,7 +557,17 @@ def render_html_pdf(
         ctx["kind_title"] = kind_title
         ctx["found_flags"] = _flag_rows(flags, lang, only_found=True)
         ctx["flags"] = ctx["found_flags"]
-        ctx["homoglyph_found"] = any(getattr(f, "type", None) == "homoglyph" for f in (flags or []))
+        hg = next((f for f in (flags or []) if getattr(f, "type", None) == "homoglyph"), None)
+        from app.services.report_view import homoglyph_caption, homoglyph_highlight_html
+
+        ctx["homoglyph_found"] = hg is not None
+        ctx["homoglyph_summary"] = homoglyph_caption(hg) if hg else None
+        examples = ((getattr(hg, "details", None) or {}).get("examples") or [])[:5] if hg else []
+        ctx["homoglyph_examples"] = [
+            homoglyph_highlight_html(str(ex.get("word") or ""))
+            for ex in examples
+            if isinstance(ex, dict) and ex.get("word")
+        ]
         html = _render_html("flagged", ctx)
     else:
         ctx = _build_context(check, flags, matches, mt_segments, full_text, k)

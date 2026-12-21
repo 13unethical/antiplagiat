@@ -3,9 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <title>Markly — {{ kind_title }}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
-  <style>{{ css }}</style>
+  <style>{{ css | safe }}</style>
 </head>
 <body>
   <div class="sheet">
@@ -57,7 +55,7 @@
 
     <div class="warn">
       <div class="wt">{{ ai_disclaimer or L.warn_title }}</div>
-      <div class="wb">{{ L.warn_body }}{% if ai_model_version %} · {{ ai_model_version }}{% endif %}</div>
+      <div class="wb">{{ L.warn_body }}</div>
     </div>
 
     <div class="footer-line">

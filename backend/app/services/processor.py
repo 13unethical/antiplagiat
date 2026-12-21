@@ -461,7 +461,7 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                     .limit(5)
                 )
                 prev_texts = [t for t in prev_texts_q.scalars().all() if t]
-            # Стилометрия только при явном имени автора и ≥2 прошлых работах
+            # Стилометрия только при явном имени автора и ≥3 прошлых работах
             author = (check.student_name or "").strip()
             if use_bypass and author and prev_texts:
                 stylometry_result = await asyncio.to_thread(compute_stylometry, normalized, prev_texts)
@@ -503,11 +503,10 @@ async def _process_check_locked(check_id: uuid.UUID) -> None:
                 ai_pct = span_coverage_percent(_ai_base, ai_span_ranges)
             mt_pct = float(mt_result.mt_percent or 0.0)
             wash = float(getattr(mt_result, "wash_score", 0.0) or 0.0)
+            from app.services.report_view import report_ai_percent
+
+            ai_pct = report_ai_percent(ai_pct, mt_pct, wash) or 0.0
             ai_version = str(ai_result.model_version or "")[:50]
-            if wash >= 0.40 or mt_pct >= 15.0:
-                if "+mt-wash" not in ai_version:
-                    # String(50): обрезаем хвост, тег wash сохраняем
-                    ai_version = (ai_version[:42].rstrip("+") + "+mt-wash")[:50]
 
             # Обновляем запись проверки
             check.status = "done"

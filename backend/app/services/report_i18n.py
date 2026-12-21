@@ -69,6 +69,21 @@ _STRINGS: dict[str, dict[ReportLang, str]] = {
         "uz": "Moslik topilmadi.",
         "en": "No matches found.",
     },
+    "inet_sources": {
+        "ru": "Интернет-источники: {pct}%",
+        "uz": "Internet manbalari: {pct}%",
+        "en": "Internet sources: {pct}%",
+    },
+    "repo_sources": {
+        "ru": "База работ: {pct}%",
+        "uz": "Ishlar bazasi: {pct}%",
+        "en": "Paper database: {pct}%",
+    },
+    "repo_none": {
+        "ru": "База работ: совпадений нет",
+        "uz": "Ishlar bazasi: moslik yoʻq",
+        "en": "Paper database: no matches",
+    },
     "verify": {
         "ru": "Проверить подлинность отчёта: {url}",
         "uz": "Hisobot haqiqiyligini tekshirish: {url}",

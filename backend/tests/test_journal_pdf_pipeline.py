@@ -63,6 +63,11 @@ def test_stylometry_none_without_history():
     assert r.score is None
     r2 = compute_stylometry("Длинный текст работы студента " * 40, ["one short"])
     assert r2.score is None
+    r3 = compute_stylometry(
+        "Длинный текст работы студента " * 40,
+        ["one " * 40, "two " * 40],
+    )
+    assert r3.score is None
 
 
 @pytest.mark.skipif(not DIAG.exists(), reason="diag PDF not downloaded")

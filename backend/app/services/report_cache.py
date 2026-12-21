@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 PDF_KINDS = ("plagiarism", "ai", "flagged")
 # bump при смене формата цифр/дат/подписей — старый кэш не отдаём
-PDF_CACHE_VERSION = "4"
+PDF_CACHE_VERSION = "5"
 _TICKET_TTL = 180
 
 
@@ -219,7 +219,24 @@ async def _load_pdf_bundle(check_id: uuid.UUID):
             "mt_flag", "mt_percent", "stylometry_score",
         ):
             getattr(check, attr, None)
+        prev_n = 0
+        if check.student_name:
+            from sqlalchemy import func
+
+            prev_n = (
+                await db.execute(
+                    select(func.count())
+                    .select_from(Check)
+                    .where(
+                        Check.org_id == check.org_id,
+                        Check.student_name == check.student_name,
+                        Check.id != check.id,
+                        Check.status == "done",
+                    )
+                )
+            ).scalar_one()
         db.expunge(check)
+        check.stylometry_prev_count = int(prev_n or 0)
         return check, flags, matches, mt_segments, full_text
 
 

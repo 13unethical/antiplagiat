@@ -3,9 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <title>Markly — {{ kind_title }}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
-  <style>{{ css }}</style>
+  <style>{{ css | safe }}</style>
 </head>
 <body>
   <div class="sheet">
@@ -42,6 +40,8 @@
     <p class="hint" style="margin-top:2px;">{{ sources_count }} {% if lang == 'en' %}sources{% elif lang == 'uz' %}manba{% else %}источников{% endif %}</p>
     {% endif %}
     <p class="hint">{{ L.similarity_hint }}</p>
+    <p class="hint">{{ inet_line }}</p>
+    <p class="hint">{{ repo_line }}</p>
 
     <div class="bar">
       {% for r in rows %}

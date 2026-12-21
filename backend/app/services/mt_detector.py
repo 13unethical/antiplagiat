@@ -299,16 +299,6 @@ def detect_mt(text: str, language: str = "unknown") -> MTDetectorResult:
 
 
 def ai_floor_from_mt(mt_percent: float, wash_score: float = 0.0) -> float:
-    """
-    Пол AI при следе перегонки: метод wash не должен давать «чистый» отчёт.
-    """
-    # Нужен явный MT% или сильный документный wash — иначе человеческий текст не трогаем
-    if mt_percent < 20 and wash_score < 0.40:
-        return 0.0
-    strength = max(mt_percent, wash_score * 100.0)
-    floor = 38.0 + 0.55 * strength
-    if wash_score >= 0.45 or mt_percent >= 30:
-        floor = max(floor, 55.0)
-    if wash_score >= 0.60 or mt_percent >= 50:
-        floor = max(floor, 68.0)
-    return round(min(floor, 88.0), 1)
+    """Сигнал MT не поднимает процент ИИ."""
+    _ = (mt_percent, wash_score)
+    return 0.0

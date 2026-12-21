@@ -13,7 +13,7 @@
 Возвращает: StylometryResult(score 0-1, alert, details)
   score = 1.0 → стиль идентичен предыдущим работам
   score = 0.0 → стиль полностью другой
-  alert = True если score < 0.45 и есть хотя бы 2 предыдущих работы
+  alert = True если score < 0.45 и есть хотя бы 3 предыдущих работы
 
 Вызывать через asyncio.to_thread.
 """
@@ -117,7 +117,7 @@ def compute_stylometry(
     Compare current text features to previous works.
     Returns StylometryResult. score=None если нет достаточно прошлых работ автора.
     """
-    if not previous_texts or len(previous_texts) < 2:
+    if not previous_texts or len(previous_texts) < 3:
         return StylometryResult(score=None, alert=False, details={"note": "insufficient_history"})
 
     current_features = _extract_features(current_text)

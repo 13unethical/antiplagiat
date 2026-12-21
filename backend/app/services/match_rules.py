@@ -13,7 +13,14 @@ from typing import Iterable, Protocol
 from app.services.stop_phrases import contains_stop_phrase
 
 
-_WORD_RE = re.compile(r"\w+", re.UNICODE)
+# Слова как в MS Word: узбекские апострофы и дефисы внутри слова не режут токен.
+_APOSTROPHES = "'\u2018\u2019\u02BB\u02BC\u0060\u02B9"
+_INWORD_HYPHEN = "-\u2010\u2011"
+_WORD_CORE = rf"\w+(?:[{re.escape(_APOSTROPHES)}]\w+)*"
+_WORD_RE = re.compile(
+    rf"{_WORD_CORE}(?:[{re.escape(_INWORD_HYPHEN)}]{_WORD_CORE})*",
+    re.UNICODE,
+)
 
 # Только строки, похожие на библиографическую запись
 _BIB_NUMBERED = re.compile(

@@ -29,6 +29,9 @@ class CheckOut(BaseModel):
     mt_flag: Optional[bool] = None
     mt_percent: Optional[float] = None
     stylometry_score: Optional[float] = None
+    stylometry_prev_count: Optional[int] = None
+    internet_percent: Optional[float] = None
+    repo_percent: Optional[float] = None
     save_to_repository: bool = False
     excluded_sources: list = []
     exclude_quotes: bool = False

@@ -93,18 +93,18 @@ def _verify_short(check: Check) -> str:
 
 def _updated_banner_flowables(check: Check, st, esc) -> list:
     """Плашка «Отчёт обновлён …» первой страницей (пусто для v1)."""
-    from app.services.report_updates import updated_banner_text
-
-    text = updated_banner_text(check)
-    if not text:
+    version = int(getattr(check, "report_version", 1) or 1)
+    updated_at = getattr(check, "report_updated_at", None)
+    if version <= 1 or updated_at is None:
         return []
     from reportlab.platypus import Paragraph, Spacer
 
+    date = updated_at.strftime("%d.%m.%Y")
+    text = f"Отчёт обновлён {date}"
     return [
         Spacer(1, 8),
         Paragraph(
-            f'<font color="#1e3a8a">{esc(text)} · версия отчёта '
-            f'v{int(getattr(check, "report_version", 1) or 1)}</font>',
+            f'<font color="#1e3a8a">{esc(text)} · версия отчёта v{version}</font>',
             st["body"],
         ),
     ]
@@ -446,6 +446,12 @@ def _plagiarism_page1(check, matches, flags, full_text, st, esc) -> list:
         "Такая часть работы совпадает с другими текстами, повторы засчитаны один раз",
         st["hint"],
     ))
+    from app.services.report_view import similarity_split, similarity_split_lines
+
+    inet, repo = similarity_split(full_text, matches)
+    inet_line, repo_line = similarity_split_lines(inet, repo, "ru")
+    items.append(Paragraph(esc(inet_line), st["hint"]))
+    items.append(Paragraph(esc(repo_line), st["hint"]))
     items.append(Spacer(1, 4))
     items.append(_color_bar(rows))
     items.append(Spacer(1, 14))
@@ -576,7 +582,8 @@ def _plagiarism_page1(check, matches, flags, full_text, st, esc) -> list:
         items.append(row_tbl)
 
     if not rows:
-        items.append(Paragraph("Совпадений не найдено.", st["body"]))
+        items.append(Paragraph(esc(inet_line), st["body"]))
+        items.append(Paragraph(esc(repo_line), st["body"]))
 
     return items
 
@@ -641,7 +648,9 @@ def _ai_page1(check, mt_segments, full_text, st, esc, ai_span_ranges) -> list:
     from app.services.report_view import stylometry_caption
 
     sty = check.stylometry_score
-    sty_txt, sty_cap = stylometry_caption(sty, "ru")
+    sty_txt, sty_cap = stylometry_caption(
+        sty, "ru", getattr(check, "stylometry_prev_count", None)
+    )
 
     if check.mt_flag:
         mt_txt = "да"
@@ -851,11 +860,21 @@ def render_pdf_report(
             ))
         if not flags:
             story.append(Paragraph("Подозрительных приёмов не найдено.", st["body"]))
-        elif any(getattr(f, "type", None) == "homoglyph" for f in flags):
-            story.append(Paragraph(
-                "Текст не чистый: найдена подмена букв (латиница внутри кириллицы).",
-                st["body"],
-            ))
+        else:
+            hg = next((f for f in flags if getattr(f, "type", None) == "homoglyph"), None)
+            if hg:
+                from app.services.report_view import homoglyph_caption, homoglyph_highlight_rl
+
+                cap = homoglyph_caption(hg) or ""
+                story.append(Paragraph(esc(cap) + ".", st["body"]))
+                examples = ((getattr(hg, "details", None) or {}).get("examples") or [])[:5]
+                bits = [
+                    homoglyph_highlight_rl(str(ex.get("word") or ""), esc)
+                    for ex in examples
+                    if isinstance(ex, dict) and ex.get("word")
+                ]
+                if bits:
+                    story.append(Paragraph(" · ".join(bits), st["body"]))
     else:
         story.extend(_plagiarism_page1(check, matches, flags, full_text, st, esc))
         if full_text:

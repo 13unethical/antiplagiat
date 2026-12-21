@@ -112,127 +112,125 @@ def _paragraph_script_ratio(para: str) -> tuple[int, int]:
     return lat, cyr
 
 
+HOMOGLYPH_MIN_WORDS = 5
+HOMOGLYPH_MIN_PERCENT = 2.0
+
+_HOMO_WORD_RE = re.compile(
+    r"[0-9A-Za-z\u00C0-\u024F\u0400-\u04FF\u02BB\u02BC'’‘\-]+"
+)
+_FORMULA_MARK = re.compile(r"[=<>^_{}\\]|\\frac")
+
+
+def _latin_letters(word: str) -> list[str]:
+    return [c for c in word if _char_script(c) == "latin"]
+
+
+def _cyr_letters(word: str) -> list[str]:
+    return [c for c in word if _char_script(c) == "cyrillic"]
+
+
+def _is_homoglyph_exception(word: str) -> bool:
+    """Исключения: числа+латиница, формулы, слова целиком на латинице, аббревиатуры."""
+    letters = [c for c in word if c.isalpha() and c not in UZ_APOSTROPHES]
+    if not letters:
+        return True
+    lat = _latin_letters(word)
+    cyr = _cyr_letters(word)
+    if not lat or not cyr:
+        return True
+    if _FORMULA_MARK.search(word):
+        return True
+    # 4K / COVID-19: латиница только рядом с цифрой
+    if re.search(r"\d", word):
+        latin_only_with_digits = True
+        for i, c in enumerate(word):
+            if _char_script(c) != "latin":
+                continue
+            prev_d = i > 0 and word[i - 1].isdigit()
+            next_d = i + 1 < len(word) and word[i + 1].isdigit()
+            if not (prev_d or next_d):
+                latin_only_with_digits = False
+                break
+        if latin_only_with_digits:
+            return True
+    # аббревиатура: короткое слово из заглавных, латиница не «двойники» внутри кириллицы
+    if (
+        len(letters) <= 5
+        and all(c.isupper() for c in letters)
+        and any(c in _LATIN_NON_CONFUSABLE for c in lat)
+    ):
+        return True
+    return False
+
+
+def _mixed_script_hit(word: str) -> bool:
+    if _is_homoglyph_exception(word):
+        return False
+    chars = [c for c in word if c not in UZ_APOSTROPHES]
+    has_latin = any(_char_script(c) == "latin" for c in chars)
+    has_cyrillic = any(_char_script(c) == "cyrillic" for c in chars)
+    return has_latin and has_cyrillic
+
+
+def homoglyph_report_sentence(word_count: int, word_percent: float) -> str:
+    pct = f"{word_percent:.1f}".rstrip("0").rstrip(".")
+    return (
+        f"Подмена букв: {word_count} слов ({pct}%) содержат латинские буквы "
+        f"внутри кириллических слов"
+    )
+
+
 def _check_homoglyphs(text: str) -> FlagResult | None:
     """
-    Флаг: подмена букв латиница↔кириллица.
-    1) Смешение письменностей внутри одного слова.
-    2) В кириллическом абзаце — латинские слова из confusable-букв
-       (o/e/a/c/p/y/x/… вместо кириллических омографов).
+    Флаг: латинские буквы внутри кириллических слов.
+    Высокий риск только если ≥5 таких слов и ≥2% слов документа.
     """
-    word_re = re.compile(r"[a-zA-Z\u00C0-\u024F\u0400-\u04FF\u02BB\u02BC]+")
+    from app.services.match_rules import count_words
+
     flagged: list[dict] = []
     seen_pos: set[int] = set()
-
-    def add(word: str, pos: int, reason: str, chars: list[dict] | None = None) -> None:
+    for match in _HOMO_WORD_RE.finditer(text):
+        word = match.group()
+        if not _mixed_script_hit(word):
+            continue
+        pos = match.start()
         if pos in seen_pos:
-            return
+            continue
         seen_pos.add(pos)
-        if chars is None:
-            chars = [
-                {"char": c, "cp": f"U+{ord(c):04X}", "script": _char_script(c)}
-                for c in word
-                if _char_script(c) in ("latin", "cyrillic")
-            ]
         flagged.append(
-            {"word": word, "position": pos, "reason": reason, "chars": chars}
+            {
+                "word": word,
+                "position": pos,
+                "reason": "mixed_script",
+                "chars": [
+                    {"char": c, "cp": f"U+{ord(c):04X}", "script": _char_script(c)}
+                    for c in word
+                    if _char_script(c) in ("latin", "cyrillic")
+                ],
+            }
         )
-
-    # (1) смешанные слова — по всему тексту
-    for match in word_re.finditer(text):
-        word = match.group()
-        chars = [c for c in word if c not in UZ_APOSTROPHES]
-        has_latin = any(_char_script(c) == "latin" for c in chars)
-        has_cyrillic = any(_char_script(c) == "cyrillic" for c in chars)
-        if has_latin and has_cyrillic:
-            details_chars = [
-                {"char": c, "cp": f"U+{ord(c):04X}", "script": _char_script(c)}
-                for c in chars
-                if _char_script(c) in ("latin", "cyrillic")
-            ]
-            add(word, match.start(), "mixed_script", details_chars)
-
-    # (2) confusable Latin в кириллическом контексте: абзац или окно соседних слов
-    windows: list[tuple[int, str]] = []
-    offset = 0
-    for para in re.split(r"(\n+)", text):
-        if para and not para.startswith("\n") and para.strip():
-            windows.append((offset, para))
-        offset += len(para)
-    # скользящее окно ~240 символов — ловит латиницу внутри кириллицы после склейки строк
-    step = 120
-    win = 240
-    if len(text) >= 20:
-        for i in range(0, max(1, len(text) - 19), step):
-            windows.append((i, text[i : i + win]))
-
-    seen_windows: set[tuple[int, int]] = set()
-    for para_start, para in windows:
-        key = (para_start, para_start + len(para))
-        if key in seen_windows:
-            continue
-        seen_windows.add(key)
-        lat_n, cyr_n = _paragraph_script_ratio(para)
-        total = lat_n + cyr_n
-        if total < 20 or cyr_n / total < 0.55:
-            continue
-        for match in word_re.finditer(para):
-            word = match.group()
-            letters = [c for c in word if c.isalpha() and c not in UZ_APOSTROPHES]
-            if len(letters) < 3:
-                continue
-            if any(_char_script(c) == "cyrillic" for c in letters):
-                # уже покрыто mixed, если есть латиница
-                continue
-            if not all(_char_script(c) == "latin" for c in letters):
-                continue
-            # Есть «настоящая» латиница (D, F, R…) — это EN/аббревиатура, не подмена
-            if any(c in _LATIN_NON_CONFUSABLE for c in letters):
-                continue
-            conf = sum(1 for c in letters if c in _CONFUSABLE_LATIN)
-            # все буквы — визуальные двойники кириллицы
-            if conf == len(letters) and conf >= 4:
-                mapped = word.translate(_CONFUSABLE_MAP)
-                add(
-                    word,
-                    para_start + match.start(),
-                    "latin_confusable_in_cyrillic",
-                    [
-                        {
-                            "char": c,
-                            "cp": f"U+{ord(c):04X}",
-                            "script": "latin",
-                            "maps_to": mapped[i] if i < len(mapped) else None,
-                        }
-                        for i, c in enumerate(word)
-                        if c.isalpha()
-                    ],
-                )
-
-    # (3) латинская буква-двойник внутри кириллического окружения (даже одна-две)
-    for match in word_re.finditer(text):
-        word = match.group()
-        chars = [c for c in word if c not in UZ_APOSTROPHES]
-        has_latin = any(_char_script(c) == "latin" for c in chars)
-        has_cyrillic = any(_char_script(c) == "cyrillic" for c in chars)
-        if has_latin and has_cyrillic:
-            add(word, match.start(), "mixed_script")
 
     if not flagged:
         return None
 
-    total_suspicious = sum(max(1, len(w.get("chars") or [])) for w in flagged)
-    examples = sorted(flagged, key=lambda x: x["position"])[:25]
+    mixed_n = len(flagged)
+    total_words = max(count_words(text), 1)
+    percent = 100.0 * mixed_n / total_words
+    if mixed_n < HOMOGLYPH_MIN_WORDS or percent < HOMOGLYPH_MIN_PERCENT:
+        return None
+
+    examples = sorted(flagged, key=lambda x: x["position"])
+    note = homoglyph_report_sentence(mixed_n, percent)
     return FlagResult(
         type="homoglyph",
         severity="high",
-        count=total_suspicious,
+        count=mixed_n,
         details={
-            "word_count": len(flagged),
+            "word_count": mixed_n,
+            "word_percent": round(percent, 1),
+            "total_words": total_words,
             "examples": examples,
-            "note": (
-                f"Подмена букв: {len(flagged)} слов "
-                f"(смешение письменностей / латинские двойники в кириллическом тексте)."
-            ),
+            "note": note,
         },
     )
 
