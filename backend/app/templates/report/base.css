@@ -1,24 +1,6 @@
 @page {
   size: A4;
   margin: 18mm 18mm 16mm 18mm;
-  @top-left {
-    content: element(page-header-left);
-  }
-  @top-right {
-    content: element(page-header-right);
-  }
-  @bottom-left {
-    content: "Проверить подлинность отчёта: " attr(data-verify);
-    font-family: "DejaVu Sans", sans-serif;
-    font-size: 7.5pt;
-    color: #6B7280;
-  }
-  @bottom-right {
-    content: attr(data-sid) "  ·  " counter(page);
-    font-family: "DejaVu Sans", sans-serif;
-    font-size: 7.5pt;
-    color: #6B7280;
-  }
 }
 
 * { box-sizing: border-box; }

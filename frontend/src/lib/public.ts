@@ -21,7 +21,7 @@ export function deviceId(): string {
 
 export interface PublicConfig {
   demo: { max_words: number; daily_limit: number };
-  captcha: { provider: "mock" | "turnstile"; site_key: string };
+  captcha: { provider: "mock" | "turnstile"; site_key: string; ready?: boolean };
   packages?: Package[];
   limits?: Limits;
   dev?: boolean;
@@ -108,7 +108,7 @@ export function matchBundle(codes: ApiServiceCode[]): ApiBundle | null {
 
 export const DEFAULT_CONFIG: PublicConfig = {
   demo: { max_words: 3000, daily_limit: 5 },
-  captcha: { provider: "turnstile", site_key: "" },
+  captcha: { provider: "turnstile", site_key: "", ready: false },
   packages: [
     { code: "single", credits: 1, price: 20000 },
     { code: "pack3", credits: 3, price: 50000 },

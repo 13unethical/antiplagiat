@@ -300,9 +300,14 @@ async def mock_social(data: MockSocialIn, db: AsyncSession = Depends(get_db)):
 
 @router.get("/providers")
 async def providers():
+    from app.services.sms import eskiz_configured
+
+    telegram_bot = settings.TELEGRAM_LOGIN_BOT_NAME.strip()
+    telegram_token = settings.TELEGRAM_LOGIN_BOT_TOKEN.strip()
     return {
         "mock": is_dev() and settings.AUTH_MOCK_PROVIDERS,
-        "telegram_bot": settings.TELEGRAM_LOGIN_BOT_NAME,
-        "google_client_id": settings.GOOGLE_CLIENT_ID,
+        "telegram_bot": telegram_bot if telegram_bot and telegram_token else "",
+        "google_client_id": settings.GOOGLE_CLIENT_ID.strip(),
         "sms": settings.SMS_PROVIDER,
+        "sms_ready": bool(is_dev() or eskiz_configured()),
     }

@@ -146,7 +146,7 @@ function session(accountType: string | undefined) {
 /** undefined — путь не наш, пусть отвечает основной demoData. */
 export function demoSite(p: string, method: string, payload: Record<string, unknown>, query: URLSearchParams): unknown {
   // Публичный сайт
-  if (p === "/api/v1/public/config") return { demo: { max_words: 3000, daily_limit: 5 }, captcha: { provider: "mock", site_key: "" }, packages, limits, dev: true, payments_open: true };
+  if (p === "/api/v1/public/config") return { demo: { max_words: 3000, daily_limit: 5 }, captcha: { provider: "mock", site_key: "", ready: true }, packages, limits, dev: true, payments_open: true };
   if (p === "/api/v1/public/demo/quota") return { limit: 5, remaining: 5 };
   if (p === "/api/v1/public/demo") {
     return {
@@ -163,7 +163,7 @@ export function demoSite(p: string, method: string, payload: Record<string, unkn
   if (p === "/api/v1/public/leads") return { id: "lead-demo" };
 
   // Вход и регистрация
-  if (p === "/api/v1/auth/providers") return { mock: true, telegram_bot: "", google_client_id: "", sms: "eskiz" };
+  if (p === "/api/v1/auth/providers") return { mock: true, telegram_bot: "", google_client_id: "", sms: "eskiz", sms_ready: true };
   if (p === "/api/v1/auth/otp/request") return { phone: payload.phone, ttl: 300, exists: false, dev_code: "123456" };
   if (["/api/v1/auth/otp/verify", "/api/v1/auth/register", "/api/v1/auth/mock-social", "/api/v1/auth/telegram", "/api/v1/auth/google"].includes(p)) {
     return session(payload.invite_code ? "teacher" : undefined);

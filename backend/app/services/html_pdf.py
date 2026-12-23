@@ -519,9 +519,11 @@ def html_to_pdf_bytes(
         """
         footer = f"""
         <style>{font_css}</style>
-        <div style="width:100%;font-family:'DejaVu Sans',sans-serif;padding:0 18mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#6B7280;border-top:0.6px solid #E5E7EB;padding-top:6px;">
-          <span>{html_lib.escape(verify_label)}</span>
-          <span>{html_lib.escape(sid)}  ·  <span class="pageNumber"></span></span>
+        <div style="box-sizing:border-box;width:100%;font-family:'DejaVu Sans',sans-serif;padding:4px 18mm 0;font-size:7.5pt;line-height:1.35;color:#6B7280;border-top:0.6px solid #E5E7EB;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+            <div style="min-width:0;flex:1;overflow-wrap:anywhere;">{html_lib.escape(verify_label)}</div>
+            <div style="flex:none;white-space:nowrap;">{html_lib.escape(sid)} · <span class="pageNumber"></span></div>
+          </div>
         </div>
         """
         pdf = page.pdf(
@@ -530,7 +532,7 @@ def html_to_pdf_bytes(
             display_header_footer=True,
             header_template=header,
             footer_template=footer,
-            margin={"top": "22mm", "right": "18mm", "bottom": "16mm", "left": "18mm"},
+            margin={"top": "22mm", "right": "18mm", "bottom": "20mm", "left": "18mm"},
         )
         return pdf
     finally:

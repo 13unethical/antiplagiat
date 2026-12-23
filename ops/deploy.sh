@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Деплой Markly backend на Hostinger VPS целиком из main.
+# Деплой Markly backend и frontend на Hostinger VPS целиком из main.
 #
 # Использование (с ноутбука, где есть SSH к проду):
 #   ./ops/deploy.sh
@@ -14,6 +14,8 @@
 #   6) systemctl restart markly-api markly-worker
 #   7) healthcheck: короткая текстовая проверка → status=done
 #   8) при провале healthcheck — откат rsync из бэкапа + restart
+#   9) фронт: бэкап исходников и .next, rsync, npm ci && npm run build на сервере,
+#      restart markly-web. Сборка на Mac не нужна. При провале — откат фронта и backend.
 #   Перед выкладкой: регрессия ИИ на 40 текстах holdout. Деплой стоп,
 #   если средний % на ИИ-текстах < 60 или на человеческих > 20.
 #   Плюс гейт v7: на научных статьях до 2022-11 ложных ≥50% не больше 2%.
@@ -26,6 +28,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HOST="${MARKLY_HOST:-root@76.13.248.62}"
 REMOTE_DIR="${MARKLY_REMOTE_DIR:-/root/markly}"
 REMOTE_BACKEND="$REMOTE_DIR/backend"
+REMOTE_FRONTEND="$REMOTE_DIR/frontend"
 BRANCH="${MARKLY_BRANCH:-main}"
 HEALTH_TIMEOUT_SEC="${MARKLY_HEALTH_TIMEOUT_SEC:-360}"
 SSH_OPTS=( -o BatchMode=yes -o ConnectTimeout=25 )
@@ -52,6 +55,26 @@ fi
 " || true
 }
 
+
+rollback_frontend() {
+  log "Rolling back frontend"
+  ssh_r "set -e
+cd $REMOTE_DIR
+if [ -d frontend.prev-src ]; then
+  rsync -a --delete \
+    --exclude 'node_modules/' --exclude '.next/' --exclude '.next.prev/' \
+    --exclude '.env' --exclude '.env.*' \
+    frontend.prev-src/ frontend/
+fi
+if [ -d frontend/.next.prev ]; then
+  rm -rf frontend/.next
+  mv frontend/.next.prev frontend/.next
+fi
+systemctl restart markly-web
+sleep 2
+systemctl is-active markly-web
+" || true
+}
 
 ssh_r() { ssh "${SSH_OPTS[@]}" "$HOST" "$@"; }
 
@@ -264,6 +287,63 @@ echo "$HEALTH_OUT" | grep -q HEALTH_OK || {
 # confirm no ImportError shortly after
 ssh_r "journalctl -u markly-worker --since '45 sec ago' --no-pager | grep -q ImportError && exit 1 || exit 0" \
   || { rollback; die "ImportError in worker logs after deploy"; }
+
+log "Backend OK: $TARGET"
+
+git archive "$TARGET" frontend | tar -x -C "$STAGING"
+test -d "$STAGING/frontend" || die "git archive produced no frontend/"
+test -f "$STAGING/frontend/package-lock.json" || die "в коммите нет frontend/package-lock.json"
+
+FE_BACKUP="frontend.prev-${PREV_SHA}"
+log "Backup frontend sources and .next → $FE_BACKUP"
+ssh_r "set -e
+cd $REMOTE_DIR
+rm -rf frontend.prev-src '$FE_BACKUP'
+mkdir -p frontend.prev-src
+rsync -a \
+  --exclude 'node_modules' --exclude '.next' --exclude '.next.prev' \
+  --exclude '.env' --exclude '.env.*' \
+  frontend/ frontend.prev-src/
+mkdir -p '$FE_BACKUP'
+rsync -a \
+  --exclude 'node_modules' --exclude '.next' --exclude '.next.prev' \
+  frontend/ '$FE_BACKUP/'
+rm -rf frontend/.next.prev
+if [ -d frontend/.next ]; then
+  cp -a frontend/.next frontend/.next.prev
+fi
+echo '$PREV_SHA' > '$FE_BACKUP/.from_commit'
+"
+
+log "Rsync frontend from $TARGET"
+rsync -az --delete \
+  --exclude 'node_modules/' \
+  --exclude '.next/' \
+  --exclude '.next.prev/' \
+  --exclude '.env' \
+  --exclude '.env.*' \
+  -e "ssh ${SSH_OPTS[*]}" \
+  "$STAGING/frontend/" "$HOST:$REMOTE_FRONTEND/"
+
+log "Build frontend on server and restart markly-web"
+if ! ssh_r "set -e
+cd $REMOTE_FRONTEND
+test -f .env.production
+npm ci
+NODE_OPTIONS=--max-old-space-size=2048 npm run build
+systemctl restart markly-web
+sleep 3
+systemctl is-active markly-web
+code=\$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/)
+test \"\$code\" = 200
+code=\$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/login)
+test \"\$code\" = 200
+echo '$TARGET' > $REMOTE_DIR/.deployed_frontend_commit
+"; then
+  rollback_frontend
+  rollback
+  die "deploy rolled back after frontend build/restart failure"
+fi
 
 log "Deploy OK: $TARGET"
 echo "$TARGET"

@@ -234,7 +234,7 @@ class _MarklyDocTemplate:
         self._doc = BaseDocTemplate(
             buf, pagesize=A4,
             leftMargin=18 * mm, rightMargin=18 * mm,
-            topMargin=22 * mm, bottomMargin=16 * mm,
+            topMargin=22 * mm, bottomMargin=20 * mm,
             title=title, author="Markly",
         )
         frame = Frame(
@@ -272,12 +272,12 @@ class _MarklyDocTemplate:
         canvas.setLineWidth(0.6)
         canvas.line(18 * mm, h - 17.5 * mm, w - 18 * mm, h - 17.5 * mm)
 
-        canvas.line(18 * mm, 11 * mm, w - 18 * mm, 11 * mm)
+        canvas.line(18 * mm, 14 * mm, w - 18 * mm, 14 * mm)
         canvas.setFillColor(HexColor(MUTED))
         canvas.setFont("DejaVu", 7)
-        left = f"Проверить подлинность отчёта: {self.verify_path}"
-        canvas.drawString(18 * mm, 6.2 * mm, left)
-        canvas.drawRightString(w - 18 * mm, 6.2 * mm, f"{self.submission_id}  ·  {page}")
+        canvas.drawString(18 * mm, 9.2 * mm, "Проверить подлинность отчёта:")
+        canvas.drawString(18 * mm, 5.2 * mm, self.verify_path)
+        canvas.drawRightString(w - 18 * mm, 9.2 * mm, f"{self.submission_id}  ·  {page}")
 
     def build(self, story):
         self._doc.build(story)

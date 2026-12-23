@@ -253,7 +253,8 @@ export function DetectorTool({ page }: { page: "ai" | "antiplagiat" }) {
   const weekly = (config.limits ?? DEFAULT_CONFIG.limits!).teacher_free_weekly;
   const limitReached = remaining === 0;
   const ready = file ? true : words >= 40;
-  const canRun = !busy && !limitReached && !!captcha && ready;
+  const captchaReady = config.captcha.provider !== "turnstile" || (!!config.captcha.site_key && config.captcha.ready !== false);
+  const canRun = !busy && !limitReached && !!captcha && ready && captchaReady;
 
   // Проверка на робота — только когда есть что проверять; спрятали — токен сбрасываем
   useEffect(() => {
@@ -402,16 +403,22 @@ export function DetectorTool({ page }: { page: "ai" | "antiplagiat" }) {
               )}
             </span>
           )}
-          {ready && <Captcha config={config.captcha} onToken={setCaptcha} />}
+          {ready && captchaReady && <Captcha config={config.captcha} onToken={setCaptcha} />}
           <div className={`flex items-center gap-2 ${text && !file ? "max-sm:w-full" : ""}`}>
             {!file && text && (
               <button type="button" onClick={clearText} disabled={busy} className="btn btn-ghost h-9 px-3">
                 {L("Очистить", "Tozalash", "Clear")}
               </button>
             )}
-            <button type="button" className="btn h-9 px-4 bg-[#17181b] text-white hover:bg-[#34363d] max-sm:flex-1" disabled={!canRun} onClick={submit}>
-              {busy ? L("Проверяем…", "Tekshirilmoqda…", "Checking…") : L("Проверить на ИИ", "SI ga tekshirish", "Check for AI")}
-            </button>
+            {captchaReady ? (
+              <button type="button" className="btn h-9 px-4 bg-[#17181b] text-white hover:bg-[#34363d] max-sm:flex-1" disabled={!canRun} onClick={submit}>
+                {busy ? L("Проверяем…", "Tekshirilmoqda…", "Checking…") : L("Проверить на ИИ", "SI ga tekshirish", "Check for AI")}
+              </button>
+            ) : (
+              <span className="btn h-9 px-4 bg-[#17181b] text-white max-sm:flex-1 opacity-70 cursor-default">
+                {L("Скоро", "Tez orada", "Coming soon")}
+              </span>
+            )}
           </div>
         </div>
       </div>

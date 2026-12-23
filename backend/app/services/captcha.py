@@ -25,9 +25,12 @@ def captcha_provider() -> str:
 
 def captcha_public_config() -> dict:
     provider = captcha_provider()
+    site_key = settings.TURNSTILE_SITE_KEY.strip() if provider == "turnstile" else ""
+    secret = settings.TURNSTILE_SECRET_KEY.strip()
     return {
         "provider": provider,
-        "site_key": settings.TURNSTILE_SITE_KEY if provider == "turnstile" else "",
+        "site_key": site_key,
+        "ready": provider != "turnstile" or bool(site_key and secret),
     }
 
 

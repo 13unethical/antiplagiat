@@ -22,6 +22,7 @@ interface Providers {
   telegram_bot: string;
   google_client_id: string;
   sms: string;
+  sms_ready?: boolean;
 }
 
 export function personalCabinet(user: AuthUser) {
@@ -172,8 +173,15 @@ export function AuthFlow({ next, invite }: { next?: string | null; invite?: stri
   // Настоящие виджеты Telegram / Google — если заданы ключи и мок выключен
   const tgBox = useRef<HTMLDivElement>(null);
   const googleBox = useRef<HTMLDivElement>(null);
+  const mockAuth = !!providers?.mock;
   const realTelegram = !!providers && !providers.mock && !!providers.telegram_bot;
   const realGoogle = !!providers && !providers.mock && !!providers.google_client_id;
+  const smsReady = !!providers && (providers.mock || !!providers.sms_ready);
+  const emailPrimary = !!providers && !mockAuth && !realTelegram && !realGoogle && !smsReady;
+
+  useEffect(() => {
+    if (emailPrimary) setShowEmail(true);
+  }, [emailPrimary]);
 
   useEffect(() => {
     if (!realTelegram || !tgBox.current) return;
@@ -234,10 +242,11 @@ export function AuthFlow({ next, invite }: { next?: string | null; invite?: stri
           </p>
         )}
 
+        {(realTelegram || realGoogle || mockAuth) && (
         <div className="mt-6 grid gap-2.5">
           {realTelegram ? (
             <div ref={tgBox} className="flex justify-center" />
-          ) : (
+          ) : mockAuth ? (
             <button
               type="button"
               className="btn h-12 text-base font-semibold text-white bg-[#229ED9] hover:bg-[#1c8dc3] justify-center gap-2.5"
@@ -246,8 +255,8 @@ export function AuthFlow({ next, invite }: { next?: string | null; invite?: stri
               {TG_ICON}
               {L("Войти через Telegram", "Telegram orqali kirish", "Continue with Telegram")}
             </button>
-          )}
-          {mockSocial === "telegram" && (
+          ) : null}
+          {mockAuth && mockSocial === "telegram" && (
             <form
               className="grid gap-3 p-3 rounded-[12px] bg-gray-50"
               onSubmit={(e) => {
@@ -263,13 +272,13 @@ export function AuthFlow({ next, invite }: { next?: string | null; invite?: stri
 
           {realGoogle ? (
             <div ref={googleBox} className="flex justify-center" />
-          ) : (
+          ) : mockAuth ? (
             <button type="button" className="btn btn-secondary h-11 justify-center gap-2.5" onClick={() => setMockSocial(mockSocial === "google" ? null : "google")}>
               {GOOGLE_ICON}
               {L("Войти через Google", "Google orqali kirish", "Continue with Google")}
             </button>
-          )}
-          {mockSocial === "google" && (
+          ) : null}
+          {mockAuth && mockSocial === "google" && (
             <form
               className="grid gap-3 p-3 rounded-[12px] bg-gray-50"
               onSubmit={(e) => {
@@ -284,7 +293,10 @@ export function AuthFlow({ next, invite }: { next?: string | null; invite?: stri
             </form>
           )}
         </div>
+        )}
 
+        {smsReady && (
+        <>
         <div className="my-5 flex items-center gap-3 text-xs text-gray-500">
           <span className="h-px flex-1 bg-gray-200" />
           {L("или SMS (Eskiz)", "yoki SMS (Eskiz)", "or SMS (Eskiz)")}
@@ -339,6 +351,8 @@ export function AuthFlow({ next, invite }: { next?: string | null; invite?: stri
             {!codeSent ? L("Получить код", "Kod olish", "Send code") : L("Войти", "Kirish", "Sign in")}
           </button>
         </form>
+        </>
+        )}
 
         <div className="mt-5 text-center">
           {!showEmail ? (
