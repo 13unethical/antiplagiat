@@ -56,7 +56,8 @@ async function apiFetchInternal<T>(
 
   const res = await fetch(`${BASE_URL}${path}`, { ...fetchOptions, headers });
 
-  if (res.status === 401 && !retry && !authToken) {
+  const hadSession = Boolean(token || getRefreshToken());
+  if (res.status === 401 && !retry && !authToken && hadSession) {
     const newToken = await tryRefresh();
     if (newToken) {
       return apiFetchInternal<T>(path, { ...options, authToken: newToken }, true);
