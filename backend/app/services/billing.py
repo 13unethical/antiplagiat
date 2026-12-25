@@ -58,15 +58,15 @@ def estimate_words(path: str, filename: str) -> int:
         if suffix == ".txt":
             return len(Path(path).read_text(encoding="utf-8", errors="replace").split())
         if suffix == ".docx":
-            from docx import Document
+            from app.services.parser import open_docx
 
-            doc = Document(path)
-            n = sum(len(p.text.split()) for p in doc.paragraphs)
-            for table in doc.tables:
-                for row in table.rows:
-                    for cell in row.cells:
-                        n += len(cell.text.split())
-            return n
+            with open_docx(path) as doc:
+                n = sum(len(p.text.split()) for p in doc.paragraphs)
+                for table in doc.tables:
+                    for row in table.rows:
+                        for cell in row.cells:
+                            n += len(cell.text.split())
+                return n
         if suffix == ".pdf":
             from pypdf import PdfReader
 

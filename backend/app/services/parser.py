@@ -11,12 +11,19 @@
 """
 from __future__ import annotations
 
+import os
+import re
+import tempfile
 import zipfile
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 
 _W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+_REL_TAG = re.compile(r"<Relationship\b[^>]*/>", re.IGNORECASE)
+_REL_ATTR = re.compile(r'\b(Target|TargetMode)="([^"]*)"')
 
 
 @dataclass
@@ -61,11 +68,100 @@ def _docx_notes_text(path: str) -> str:
     return "\n".join(parts)
 
 
-def _parse_docx(path: str) -> ParseResult:
+def _rels_base(rels_name: str) -> str:
+    if "/_rels/" in rels_name:
+        return rels_name.split("/_rels/", 1)[0]
+    return ""
+
+
+def _resolve_part(base: str, target: str) -> str:
+    target = unquote(target.split("?", 1)[0]).replace("\\", "/")
+    raw = target.lstrip("/") if target.startswith("/") else (f"{base}/{target}" if base else target)
+    parts: list[str] = []
+    for piece in raw.split("/"):
+        if piece in ("", "."):
+            continue
+        if piece == "..":
+            if parts:
+                parts.pop()
+            continue
+        parts.append(piece)
+    return "/".join(parts)
+
+
+def _drop_missing_relationships(rels_xml: bytes, base: str, names: set[str]) -> bytes | None:
+    text = rels_xml.decode("utf-8")
+    changed = False
+
+    def keep(match: re.Match[str]) -> str:
+        nonlocal changed
+        tag = match.group(0)
+        attrs = {key: value for key, value in _REL_ATTR.findall(tag)}
+        if attrs.get("TargetMode") == "External":
+            return tag
+        target = attrs.get("Target") or ""
+        if target.startswith(("#", "http://", "https://", "mailto:", "file:")):
+            return tag
+        if _resolve_part(base, target) in names:
+            return tag
+        changed = True
+        return ""
+
+    repaired = _REL_TAG.sub(keep, text)
+    if not changed:
+        return None
+    return repaired.encode("utf-8")
+
+
+def _repair_docx(path: str) -> str | None:
+    """Копия DOCX без связей на отсутствующие части. None — чинить нечего."""
+    try:
+        with zipfile.ZipFile(path) as zf:
+            names = set(zf.namelist())
+            replacements: dict[str, bytes] = {}
+            for name in names:
+                if not name.endswith(".rels"):
+                    continue
+                repaired = _drop_missing_relationships(zf.read(name), _rels_base(name), names)
+                if repaired is not None:
+                    replacements[name] = repaired
+            if not replacements:
+                return None
+            fd, tmp_path = tempfile.mkstemp(suffix=".docx")
+            os.close(fd)
+            try:
+                with zipfile.ZipFile(tmp_path, "w") as out:
+                    for info in zf.infolist():
+                        data = replacements.get(info.filename, zf.read(info.filename))
+                        out.writestr(info, data)
+            except Exception:
+                os.unlink(tmp_path)
+                raise
+            return tmp_path
+    except (OSError, zipfile.BadZipFile, UnicodeDecodeError):
+        return None
+
+
+@contextmanager
+def open_docx(path: str):
     from docx import Document
+
+    repaired = _repair_docx(path)
+    try:
+        yield Document(repaired or path)
+    finally:
+        if repaired:
+            os.unlink(repaired)
+
+
+def _parse_docx(path: str) -> ParseResult:
+    with open_docx(path) as doc:
+        return _parse_docx_document(doc, path)
+
+
+def _parse_docx_document(doc, path: str) -> ParseResult:
     from docx.oxml.ns import qn
 
-    doc = Document(path)
     paragraphs: list[str] = []
     hidden_paras: list[str] = []
     position_map: list[dict] = []

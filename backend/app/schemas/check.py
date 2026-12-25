@@ -46,6 +46,7 @@ class CheckOut(BaseModel):
     # Для незавершённых: 0 — уже обрабатывается, N — перед ней N проверок
     queue_position: Optional[int] = None
     eta_seconds: Optional[int] = None
+    error_message: Optional[str] = None
     created_at: datetime
     completed_at: Optional[datetime]
 
